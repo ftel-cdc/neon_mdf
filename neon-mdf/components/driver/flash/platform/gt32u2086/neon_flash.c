@@ -72,7 +72,7 @@ void neon_flash_get_default_config(neon_flash_config_t *config) {
 }
 
 /** @copydoc neon_flash_init */
-neon_status_t neon_flash_init(const neon_flash_config_t *config) {
+FLASH_RAMFUNC neon_status_t neon_flash_init(const neon_flash_config_t *config) {
     neon_status_t status;
     uint32_t primask;
 
@@ -240,6 +240,11 @@ FLASH_RAMFUNC neon_status_t neon_flash_program_word(uint32_t address, uint32_t d
 
     FLASH_REG32(address) = data;
     __DSB();
+    status = flash_wait_command_complete(0U);
+    if (status != NEON_OK) {
+        flash_exit_critical(primask);
+        return status;
+    }
 
     if (g_flash_config.verify_after_write != 0U && FLASH_REG32(address) != data) {
         g_flash_error |= NEON_FLASH_ERROR_VERIFY;
@@ -318,13 +323,21 @@ neon_status_t neon_flash_erase_region(uint32_t address, uint32_t size) {
 
 /** @copydoc neon_flash_erase_chip */
 FLASH_RAMFUNC neon_status_t neon_flash_erase_chip(void) {
+    uint32_t primask;
     neon_status_t status = flash_ensure_initialized();
     if (status != NEON_OK) {
         return status;
     }
+    /* Keep IRQs masked across chip erase and verify: after Flash is erased,
+     * any vector fetch into main Flash would HardFault. */
+    primask = flash_enter_critical();
     status =
         flash_run_command(FLASH_FLASHC_OP_CHIP_ERASE, FLASH_STATUS_CHIP_ERASE_DONE_Msk, NEON_FLASH_STATE_BUSY_ERASE);
-    if ((status == NEON_OK) && (g_flash_config.verify_after_write != 0U)) {
+    if (status != NEON_OK) {
+        flash_exit_critical(primask);
+        return status;
+    }
+    if (g_flash_config.verify_after_write != 0U) {
         for (uint32_t offset = 0U; offset < NEON_FLASH_TOTAL_SIZE; offset += sizeof(uint32_t)) {
             if (FLASH_REG32(FLASH_BASE + offset) != 0xFFFFFFFFU) {
                 g_flash_error |= NEON_FLASH_ERROR_VERIFY;
@@ -332,7 +345,9 @@ FLASH_RAMFUNC neon_status_t neon_flash_erase_chip(void) {
             }
         }
     }
-    return status;
+    /* Leave IRQs masked after a successful full-chip erase; caller runs from RAM/XIP. */
+    (void)primask;
+    return NEON_OK;
 }
 
 /** @copydoc neon_flash_enter_deep_power_standby */
@@ -409,6 +424,11 @@ FLASH_RAMFUNC neon_status_t neon_flash_program_nvr_word(uint32_t address, uint32
 
     FLASH_REG32(address) = data;
     __DSB();
+    status = flash_wait_command_complete(0U);
+    if (status != NEON_OK) {
+        flash_exit_critical(primask);
+        return status;
+    }
     if ((g_flash_config.verify_after_write != 0U) && (FLASH_REG32(address) != data)) {
         g_flash_error |= NEON_FLASH_ERROR_VERIFY;
         g_flash_state = NEON_FLASH_STATE_READY;
@@ -436,6 +456,11 @@ FLASH_RAMFUNC neon_status_t neon_flash_erase_nvr_sector(uint32_t address) {
     }
     sector_base = address & ~(NEON_FLASH_NVR_SLOT_SIZE - 1U);
     primask = flash_enter_critical();
+    if ((FLASH_REG32(sector_base) & 0x3U) != 0x3U) {
+        g_flash_error |= NEON_FLASH_ERROR_PROTECTED;
+        flash_exit_critical(primask);
+        return NEON_LOCKED;
+    }
     FLASH_CTRL->CMD_ADDR = sector_base;
     status = flash_run_command(FLASH_FLASHC_OP_SECTOR_ERASE, FLASH_STATUS_SECTOR_ERASE_DONE_Msk,
                                NEON_FLASH_STATE_BUSY_ERASE);
@@ -492,8 +517,9 @@ FLASH_RAMFUNC neon_status_t neon_flash_issue_nvr_slot(uint8_t slot, uint8_t mark
             return NEON_OK;
         }
     }
+    status = flash_timeout();
     flash_exit_critical(primask);
-    return flash_timeout();
+    return status;
 }
 
 /** @copydoc neon_flash_erase_bank */

@@ -25,13 +25,6 @@ config NEON_MDF_DRIVER_CRC
         Includes CRC-8 driver (NEON_CRC_Calculate) - real port from src_gt32u2086/gt32u2086_crc.c. Disabled to reduce
         Flash usage if the app is not in use.
 
-config NEON_MDF_DRIVER_EFUSE
-    bool
-    default n
-    help
-        Old sdkconfig compatible symbol; OTP source kept at driver/efuse. GT32U2086 ROM v5 save security policy
-        and public key in Flash NVR; use Flash driver's NVR API, not old OTP address.
-
 config NEON_MDF_DRIVER_ADC
     bool "Compile ADC driver (adc/neon_adc_gt32u2086.c)"
     default y

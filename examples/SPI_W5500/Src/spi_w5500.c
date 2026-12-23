@@ -249,9 +249,10 @@ static int w5500_read_sram32(uint32_t *data) {
     if (status != NEON_OK || neon_spi_transmit_receive_words(SPI0, tx, rx, 8U, SPI_TIMEOUT) != NEON_OK) {
         goto failed;
     }
+    const volatile uint32_t *rx_words = rx;
     for (uint32_t index = 0U; index < 29U; ++index) {
         uint32_t position = index + 3U;
-        data[index] = (rx[position / 4U] >> (24U - 8U * (position % 4U))) & 0xFFU;
+        data[index] = (rx_words[position / 4U] >> (24U - 8U * (position % 4U))) & 0xFFU;
     }
     spi_w5500_ticks();
     /* Finish with three dummy bytes and release CS after the last bit. */

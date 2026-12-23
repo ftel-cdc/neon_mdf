@@ -65,7 +65,7 @@ LoopFillZerobss:
         /* Initialize the system and enter the application. */
         bl          SystemInit
         bl          main
-        bx          lr
+        b           .
 
         .size       Reset_Handler, .-Reset_Handler
         .ltorg

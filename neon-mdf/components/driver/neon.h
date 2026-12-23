@@ -35,10 +35,6 @@
 #include "crc/neon_crc.h"
 #endif
 
-#if NEON_EFUSE_MODULE_ENABLED == 1
-#include "efuse/neon_efuse.h"
-#endif
-
 #if NEON_ADC_MODULE_ENABLED == 1
 #include "adc/neon_adc.h"
 #endif

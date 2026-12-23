@@ -73,8 +73,9 @@ static neon_status_t eeprom_read(uint32_t address, uint32_t *data, uint32_t coun
         status = neon_i2c_master_receive(&i2c, DEVICE_ADDRESS, (uint8_t *)packed, count, TIMEOUT);
     }
     if (status == NEON_OK) {
+        const volatile uint32_t *packed_words = packed;
         for (uint32_t i = 0U; i < count; ++i) {
-            data[i] = (packed[i / 4U] >> (8U * (i % 4U))) & 0xFFU;
+            data[i] = (packed_words[i / 4U] >> (8U * (i % 4U))) & 0xFFU;
         }
     }
     return status;

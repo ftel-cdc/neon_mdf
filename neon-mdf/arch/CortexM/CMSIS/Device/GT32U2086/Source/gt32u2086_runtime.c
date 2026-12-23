@@ -21,22 +21,62 @@
 *                                         GLOBAL FUNCTIONS
 ==================================================================================================*/
 
+/* Forward byte/word copy safe for overlapping ranges when out < in. */
+static void runtime_copy_forward(uint8_t *out, const uint8_t *in, size_t count) {
+    while ((count != 0U) && (((uintptr_t)out & 3U) != 0U)) {
+        neon_utils_memory_write8(out++, neon_utils_memory_read8(in++));
+        --count;
+    }
+    volatile uint32_t *dst_words = (volatile uint32_t *)(uintptr_t)out;
+    if (((uintptr_t)in & 3U) == 0U) {
+        const volatile uint32_t *src_words = (const volatile uint32_t *)(uintptr_t)in;
+        while (count >= sizeof(uint32_t)) {
+            *dst_words++ = *src_words++;
+            count -= sizeof(uint32_t);
+        }
+        in = (const uint8_t *)(uintptr_t)src_words;
+    } else {
+        while (count >= sizeof(uint32_t)) {
+            uint32_t word = neon_utils_memory_read8(in) | (neon_utils_memory_read8(in + 1U) << 8U) |
+                            (neon_utils_memory_read8(in + 2U) << 16U) | (neon_utils_memory_read8(in + 3U) << 24U);
+            *dst_words++ = word;
+            in += sizeof(uint32_t);
+            count -= sizeof(uint32_t);
+        }
+    }
+    out = (uint8_t *)(uintptr_t)dst_words;
+    while (count != 0U) {
+        neon_utils_memory_write8(out++, neon_utils_memory_read8(in++));
+        --count;
+    }
+}
+
 /** @copydoc memset */
 void *memset(void *destination, int value, size_t count) {
     uint8_t *bytes = destination;
-    for (size_t index = 0; index < count; ++index) {
-        neon_utils_memory_write8(bytes + index, (uint32_t)value);
+    uint32_t byte_val = (uint32_t)value & 0xFFU;
+    uint32_t word_val = byte_val | (byte_val << 8U) | (byte_val << 16U) | (byte_val << 24U);
+
+    while ((count != 0U) && (((uintptr_t)bytes & 3U) != 0U)) {
+        neon_utils_memory_write8(bytes++, byte_val);
+        --count;
+    }
+    volatile uint32_t *words = (volatile uint32_t *)(uintptr_t)bytes;
+    while (count >= sizeof(uint32_t)) {
+        *words++ = word_val;
+        count -= sizeof(uint32_t);
+    }
+    bytes = (uint8_t *)(uintptr_t)words;
+    while (count != 0U) {
+        neon_utils_memory_write8(bytes++, byte_val);
+        --count;
     }
     return destination;
 }
 
 /** @copydoc memcpy */
 void *memcpy(void *destination, const void *source, size_t count) {
-    uint8_t *out = destination;
-    const uint8_t *in = source;
-    for (size_t index = 0; index < count; ++index) {
-        neon_utils_memory_write8(out + index, neon_utils_memory_read8(in + index));
-    }
+    runtime_copy_forward((uint8_t *)destination, (const uint8_t *)source, count);
     return destination;
 }
 
@@ -44,8 +84,22 @@ void *memcpy(void *destination, const void *source, size_t count) {
 void *memmove(void *destination, const void *source, size_t count) {
     uint8_t *out = destination;
     const uint8_t *in = source;
-    if ((uintptr_t)out <= (uintptr_t)in) {
-        return memcpy(destination, source, count);
+    if ((out == in) || (count == 0U)) {
+        return destination;
+    }
+    if ((uintptr_t)out < (uintptr_t)in) {
+        runtime_copy_forward(out, in, count);
+        return destination;
+    }
+    while ((count != 0U) && ((((uintptr_t)(out + count)) & 3U) != 0U)) {
+        --count;
+        neon_utils_memory_write8(out + count, neon_utils_memory_read8(in + count));
+    }
+    if ((((uintptr_t)(in + count)) & 3U) == 0U) {
+        while (count >= sizeof(uint32_t)) {
+            count -= sizeof(uint32_t);
+            *(volatile uint32_t *)(uintptr_t)(out + count) = *(const volatile uint32_t *)(uintptr_t)(in + count);
+        }
     }
     while (count != 0U) {
         --count;

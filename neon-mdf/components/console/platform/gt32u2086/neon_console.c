@@ -35,7 +35,6 @@ static neon_uart_handle_t default_uart;
 static uint32_t default_uart_dirty;
 static uint32_t console_timeout;
 static volatile uint32_t console_busy;
-static volatile uint32_t write_busy;
 static neon_status_t console_status = NEON_ERROR;
 static uint32_t previous_char;
 
@@ -46,8 +45,10 @@ static uint32_t previous_char;
 static uint32_t console_enter_critical(void);
 static void console_exit_critical(uint32_t saved);
 static int console_acquire(void);
+static void console_release(void);
 static int console_ensure_uart(void);
 static int console_transmit_byte(uint32_t value);
+static int console_write_locked(const char *data, int length);
 static int console_emit(uint32_t value, int *count);
 static int console_repeat(uint32_t value, uint32_t length, int *count);
 static uint32_t console_read_char(const char *text);
@@ -78,8 +79,9 @@ neon_status_t neon_console_attach_uart(neon_uart_handle_t *uart, uint32_t timeou
     if (!console_acquire()) {
         return NEON_BUSY;
     }
+    neon_status_t result = NEON_OK;
     if (neon_uart_get_state(uart) != NEON_UART_STATE_READY) {
-        console_status = NEON_BUSY;
+        result = NEON_BUSY;
     } else {
         console_uart = uart;
         console_timeout = timeout_polls;
@@ -88,8 +90,9 @@ neon_status_t neon_console_attach_uart(neon_uart_handle_t *uart, uint32_t timeou
         }
         previous_char = 0U;
     }
-    console_busy = 0U;
-    return console_status;
+    console_status = result;
+    console_release();
+    return result;
 }
 
 /** @copydoc neon_console_detach_uart */
@@ -99,7 +102,8 @@ neon_status_t neon_console_detach_uart(void) {
     }
     console_uart = NULL;
     previous_char = 0U;
-    console_busy = 0U;
+    console_status = NEON_OK;
+    console_release();
     return NEON_OK;
 }
 
@@ -119,40 +123,17 @@ neon_uart_handle_t *neon_console_get_uart(void) {
  */
 int _write(int file, char *data, int length) {
     if ((file != 1 && file != 2) || length < 0 || (data == NULL && length != 0)) {
-        console_status = NEON_INVALID_PARAM;
         return -1;
     }
     if (length == 0) {
         return 0;
     }
-    uint32_t saved = console_enter_critical();
-    if (write_busy != 0U) {
-        console_status = NEON_BUSY;
-        console_exit_critical(saved);
+    if (!console_acquire()) {
         return -1;
     }
-    write_busy = 1U;
-    console_exit_critical(saved);
-    int written = 0;
-    console_status = NEON_OK;
-    if (console_ensure_uart()) {
-        for (; written < length; ++written) {
-            uint32_t value = 0U;
-            memcpy(&value, data + written, 1U);
-            if (value == '\n' && previous_char != '\r') {
-                if (!console_transmit_byte('\r')) {
-                    break;
-                }
-                previous_char = '\r';
-            }
-            if (!console_transmit_byte(value)) {
-                break;
-            }
-            previous_char = value;
-        }
-    }
-    write_busy = 0U;
-    return written != 0 || console_status == NEON_OK ? written : -1;
+    int result = console_write_locked(data, length);
+    console_release();
+    return result;
 }
 
 /**
@@ -174,7 +155,7 @@ int vprintf(const char *text, va_list args) {
         result = console_format(text, copy);
         va_end(copy);
     }
-    console_busy = 0U;
+    console_release();
     return result;
 }
 
@@ -205,7 +186,7 @@ int putchar(int character) {
     if (console_emit((uint32_t)character & 0xFFU, &count)) {
         result = (unsigned char)character;
     }
-    console_busy = 0U;
+    console_release();
     return result;
 }
 
@@ -235,8 +216,8 @@ static void console_exit_critical(uint32_t saved) {
 
 static int console_acquire(void) {
     uint32_t saved = console_enter_critical();
-    if (console_busy != 0U || write_busy != 0U) {
-        console_status = NEON_BUSY;
+    if (console_busy != 0U) {
+        /* Never clobber console_status while another owner is in flight. */
         console_exit_critical(saved);
         return 0;
     }
@@ -244,6 +225,33 @@ static int console_acquire(void) {
     console_exit_critical(saved);
     console_status = NEON_OK;
     return 1;
+}
+
+static void console_release(void) {
+    uint32_t saved = console_enter_critical();
+    console_busy = 0U;
+    console_exit_critical(saved);
+}
+
+static int console_write_locked(const char *data, int length) {
+    int written = 0;
+    if (console_ensure_uart()) {
+        for (; written < length; ++written) {
+            uint32_t value = 0U;
+            memcpy(&value, data + written, 1U);
+            if (value == '\n' && previous_char != '\r') {
+                if (!console_transmit_byte('\r')) {
+                    break;
+                }
+                previous_char = '\r';
+            }
+            if (!console_transmit_byte(value)) {
+                break;
+            }
+            previous_char = value;
+        }
+    }
+    return written != 0 || console_status == NEON_OK ? written : -1;
 }
 
 static int console_ensure_uart(void) {
@@ -290,7 +298,7 @@ static int console_emit(uint32_t value, int *count) {
         return 0;
     }
     uint32_t word = value & 0xFFU;
-    if (_write(1, (char *)&word, 1) != 1) {
+    if (console_write_locked((const char *)&word, 1) != 1) {
         return 0;
     }
     ++*count;
@@ -359,7 +367,8 @@ static uint32_t console_divide_small(uint64_t *number, uint32_t base) {
 
 static int console_print_number(uint64_t number, uint32_t negative, uint32_t base, uint32_t upper, uint32_t flags,
                                 uint32_t width, int precision, uint32_t pointer, int *count) {
-    uint32_t digits[64];
+    /* Max 64-bit octal is 22 digits; 24 words keeps stack usage tight on Cortex-M0. */
+    uint32_t digits[24];
     uint32_t length = 0U;
     uint32_t nonzero = number != 0U;
     if (number != 0U || precision != 0) {

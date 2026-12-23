@@ -60,8 +60,9 @@ static bool adc_read_batch(uint32_t length, uint32_t *samples) {
     }
 
     printf("[ADC] channel=%u, batch=%lu: ", (unsigned int)config.channel, (unsigned long)length);
+    const volatile uint32_t *sample_words = samples;
     for (uint32_t i = 0U; i < length; ++i) {
-        const uint32_t value = (samples[i / 2U] >> ((i % 2U) * 16U)) & 0xFFFFU;
+        const uint32_t value = (sample_words[i / 2U] >> ((i % 2U) * 16U)) & 0xFFFFU;
 
         printf("%u%s", (unsigned int)value, (i + 1U == length) ? "" : ", ");
         if (value > 4095U) {

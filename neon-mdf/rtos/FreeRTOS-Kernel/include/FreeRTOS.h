@@ -3388,6 +3388,21 @@ typedef struct xSTATIC_STREAM_BUFFER
 /* Message buffers are built on stream buffers. */
 typedef StaticStreamBuffer_t StaticMessageBuffer_t;
 
+#if defined( GT32U2086 ) || defined( NEON_ARCH_WORD_ONLY_SRAM )
+    #if ( ( configMAX_TASK_NAME_LEN % 4 ) != 0 )
+        #error Word-only SRAM targets require configMAX_TASK_NAME_LEN to be a multiple of 4.
+    #endif
+    #if ( configCHECK_HANDLER_INSTALLATION != 0 )
+        #error Word-only SRAM targets require configCHECK_HANDLER_INSTALLATION == 0.
+    #endif
+    #if ( configENABLE_MPU != 0 )
+        #error Word-only SRAM targets require configENABLE_MPU == 0.
+    #endif
+    #if ( configUSE_PORT_OPTIMISED_TASK_SELECTION != 0 )
+        #error Word-only SRAM targets require configUSE_PORT_OPTIMISED_TASK_SELECTION == 0.
+    #endif
+#endif
+
 /* *INDENT-OFF* */
 #ifdef __cplusplus
     }

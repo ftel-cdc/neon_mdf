@@ -72,14 +72,6 @@
 #endif
 #endif
 
-#ifndef NEON_EFUSE_MODULE_ENABLED
-#if 0
-#define NEON_EFUSE_MODULE_ENABLED 1
-#else
-#define NEON_EFUSE_MODULE_ENABLED 0
-#endif
-#endif
-
 #ifndef NEON_ADC_MODULE_ENABLED
 #if defined(GT32U2086) && (!NEON_CONFIG_HAS_SDKCONFIG || defined(CONFIG_NEON_MDF_DRIVER_ADC))
 #define NEON_ADC_MODULE_ENABLED 1

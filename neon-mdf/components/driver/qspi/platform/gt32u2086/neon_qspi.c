@@ -16,6 +16,12 @@
 /*==================================================================================================
 *                                        DEFINES AND MACROS
 ==================================================================================================*/
+#if defined(__GNUC__)
+#define QSPI_RAMFUNC __attribute__((section(".ramfunc"), noinline))
+#else
+#define QSPI_RAMFUNC
+#endif
+
 #define QSPI_SCLK_DIV_MASK 0x7U
 #define QSPI_CFG_RESET_VALUE 0x00001C30U
 #define QSPI_CFG_FMODE_MASK (3U << 4)
@@ -54,11 +60,11 @@ static uint32_t qspi_saved_clock;
 /*==================================================================================================
 *                                   PRIVATE FUNCTION PROTOTYPES
 ==================================================================================================*/
-static uint32_t qspi_enter_critical(void);
-static void qspi_exit_critical(uint32_t primask);
+static QSPI_RAMFUNC uint32_t qspi_enter_critical(void);
+static QSPI_RAMFUNC void qspi_exit_critical(uint32_t primask);
 static neon_status_t qspi_build_command(const neon_qspi_command_t *cmd, uint32_t mapped, uint32_t *ccr);
-static uint32_t qspi_unavailable(QSPI_TypeDef *instance);
-static void qspi_finish_command(QSPI_TypeDef *instance);
+static QSPI_RAMFUNC uint32_t qspi_unavailable(QSPI_TypeDef *instance);
+static QSPI_RAMFUNC void qspi_finish_command(QSPI_TypeDef *instance);
 
 /*==================================================================================================
 *                                         GLOBAL FUNCTIONS
@@ -74,7 +80,7 @@ void neon_qspi_get_default_config(neon_qspi_config_t *config) {
 }
 
 /** @copydoc neon_qspi_init */
-neon_status_t neon_qspi_init(QSPI_TypeDef *instance, const neon_qspi_config_t *init) {
+QSPI_RAMFUNC neon_status_t neon_qspi_init(QSPI_TypeDef *instance, const neon_qspi_config_t *init) {
     if (instance != QSPI_APB || init == 0 || init->clock_divider > QSPI_SCLK_DIV_MASK ||
         (uint32_t)init->pin_config > NEON_QSPI_PIN_CONFIG_KEEP ||
         (init->clock_mode != NEON_QSPI_CLOCK_MODE_0 && init->clock_mode != NEON_QSPI_CLOCK_MODE_3) ||
@@ -127,9 +133,18 @@ neon_status_t neon_qspi_init(QSPI_TypeDef *instance, const neon_qspi_config_t *i
 }
 
 /** @copydoc neon_qspi_deinit */
-neon_status_t neon_qspi_deinit(QSPI_TypeDef *instance) {
+QSPI_RAMFUNC neon_status_t neon_qspi_deinit(QSPI_TypeDef *instance) {
     if (instance != QSPI_APB) {
         return NEON_INVALID_PARAM;
+    }
+    uint32_t clock_enabled = 0U;
+    neon_status_t status = neon_crm_is_peripheral_clock_enabled(NEON_CRM_PERIPHERAL_QSPI, (uint8_t *)&clock_enabled);
+    if (status != NEON_OK) {
+        return status;
+    }
+    if (clock_enabled == 0U) {
+        gt32u2086_syscsr_release_pins(&qspi_pins);
+        return NEON_OK;
     }
     uint32_t saved_state = qspi_enter_critical();
     if (qspi_unavailable(instance) || (instance->CFG & QSPI_CFG_FMODE_MASK) != QSPI_CFG_INDIRECT ||
@@ -137,7 +152,7 @@ neon_status_t neon_qspi_deinit(QSPI_TypeDef *instance) {
         qspi_exit_critical(saved_state);
         return NEON_BUSY;
     }
-    neon_status_t status = neon_crm_peripheral_reset(NEON_CRM_PERIPHERAL_QSPI);
+    status = neon_crm_peripheral_reset(NEON_CRM_PERIPHERAL_QSPI);
     if (status == NEON_OK) {
         gt32u2086_syscsr_release_pins(&qspi_pins);
     }
@@ -146,7 +161,7 @@ neon_status_t neon_qspi_deinit(QSPI_TypeDef *instance) {
 }
 
 /** @copydoc neon_qspi_send_command */
-neon_status_t neon_qspi_send_command(QSPI_TypeDef *instance, const neon_qspi_command_t *cmd) {
+QSPI_RAMFUNC neon_status_t neon_qspi_send_command(QSPI_TypeDef *instance, const neon_qspi_command_t *cmd) {
     uint32_t ccr;
     if (instance != QSPI_APB || qspi_build_command(cmd, 0U, &ccr) != NEON_OK) {
         return NEON_INVALID_PARAM;
@@ -188,6 +203,9 @@ neon_status_t neon_qspi_send_command(QSPI_TypeDef *instance, const neon_qspi_com
                 break;
             }
             if (remaining-- == 0U) {
+                uint32_t cleanup_state = qspi_enter_critical();
+                qspi_finish_command(instance);
+                qspi_exit_critical(cleanup_state);
                 return NEON_TIMEOUT;
             }
         }
@@ -331,7 +349,7 @@ neon_status_t neon_qspi_wait_ready(QSPI_TypeDef *instance, uint32_t timeout_poll
 }
 
 /** @copydoc neon_qspi_enable_memory_mapped */
-neon_status_t neon_qspi_enable_memory_mapped(QSPI_TypeDef *instance, const neon_qspi_command_t *cmd) {
+QSPI_RAMFUNC neon_status_t neon_qspi_enable_memory_mapped(QSPI_TypeDef *instance, const neon_qspi_command_t *cmd) {
     uint32_t ccr;
     if (instance != QSPI_APB || qspi_build_command(cmd, 1U, &ccr) != NEON_OK) {
         return NEON_INVALID_PARAM;
@@ -359,17 +377,20 @@ neon_status_t neon_qspi_enable_memory_mapped(QSPI_TypeDef *instance, const neon_
 }
 
 /** @copydoc neon_qspi_abort */
-neon_status_t neon_qspi_abort(QSPI_TypeDef *instance, uint32_t timeout_polls) {
+QSPI_RAMFUNC neon_status_t neon_qspi_abort(QSPI_TypeDef *instance, uint32_t timeout_polls) {
     if (instance != QSPI_APB) {
         return NEON_INVALID_PARAM;
     }
+    uint32_t saved_state = qspi_enter_critical();
     if (instance->CFG & QSPI_CFG_DMA_ENABLE) {
+        qspi_exit_critical(saved_state);
         return NEON_BUSY;
     }
     instance->CAR = QSPI_CAR_ABORT;
     uint32_t remaining = timeout_polls;
     while ((instance->CAR & QSPI_CAR_ABORT) || (instance->STT & QSPI_STT_BUSY)) {
         if (remaining-- == 0U) {
+            qspi_exit_critical(saved_state);
             return NEON_TIMEOUT;
         }
     }
@@ -381,6 +402,8 @@ neon_status_t neon_qspi_abort(QSPI_TypeDef *instance, uint32_t timeout_polls) {
     qspi_bytes_remaining = 0U;
     qspi_mapped = 0U;
     __DSB();
+    __ISB();
+    qspi_exit_critical(saved_state);
     return NEON_OK;
 }
 
@@ -392,7 +415,7 @@ neon_status_t neon_qspi_abort(QSPI_TypeDef *instance, uint32_t timeout_polls) {
  * @brief Mask CPU interrupts during short configuration updates.
  * @return Previous PRIMASK value.
  */
-static uint32_t qspi_enter_critical(void) {
+static QSPI_RAMFUNC uint32_t qspi_enter_critical(void) {
     uint32_t primask = __get_PRIMASK();
     __disable_irq();
     return primask;
@@ -402,7 +425,7 @@ static uint32_t qspi_enter_critical(void) {
  * @brief Restore the caller's interrupt mask.
  * @param[in] primask Saved PRIMASK value.
  */
-static void qspi_exit_critical(uint32_t primask) {
+static QSPI_RAMFUNC void qspi_exit_critical(uint32_t primask) {
     __set_PRIMASK(primask);
 }
 
@@ -444,7 +467,7 @@ static neon_status_t qspi_build_command(const neon_qspi_command_t *cmd, uint32_t
  * @param[in] instance QSPI_APB.
  * @return Nonzero when a command, mapping or abort is active.
  */
-static uint32_t qspi_unavailable(QSPI_TypeDef *instance) {
+static QSPI_RAMFUNC uint32_t qspi_unavailable(QSPI_TypeDef *instance) {
     return qspi_pending || qspi_mapped || (instance->STT & QSPI_STT_BUSY) || (instance->CAR & QSPI_CAR_ABORT);
 }
 
@@ -452,7 +475,7 @@ static uint32_t qspi_unavailable(QSPI_TypeDef *instance) {
  * @brief Acknowledge completion and restore the divider after a command-only frame.
  * @param[in] instance QSPI_APB.
  */
-static void qspi_finish_command(QSPI_TypeDef *instance) {
+static QSPI_RAMFUNC void qspi_finish_command(QSPI_TypeDef *instance) {
     instance->ICR = QSPI_RISR_TRANSFER_COMPLETE;
     if (!qspi_has_data) {
         instance->SCLK = qspi_saved_clock;

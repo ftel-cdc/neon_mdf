@@ -74,7 +74,8 @@ static void uart_release_owner(neon_uart_handle_t *huart);
 static uint8_t uart_tx_ready(const neon_uart_handle_t *huart);
 static uint8_t uart_rx_ready(const neon_uart_handle_t *huart);
 static neon_status_t uart_wait_tx_ready(const neon_uart_handle_t *huart, uint32_t *timeout_polls);
-static neon_status_t uart_wait_rx_ready(const neon_uart_handle_t *huart, uint32_t *timeout_polls);
+static neon_status_t uart_wait_rx_ready(const neon_uart_handle_t *huart, uint32_t *timeout_polls,
+                                        uint32_t *line_status_out);
 static void uart_update_receive_errors(neon_uart_handle_t *huart, uint32_t line_status);
 static neon_status_t uart_transmit_core(neon_uart_handle_t *huart, const uint16_t *words, const uint8_t *bytes,
                                         uint16_t size, uint32_t timeout_polls);
@@ -123,9 +124,11 @@ uint32_t neon_uart_get_error(const neon_uart_handle_t *huart) {
 
 /** @copydoc neon_uart_clear_error */
 void neon_uart_clear_error(neon_uart_handle_t *huart) {
-    if (huart != 0) {
+    if (huart != NULL) {
+        uint32_t primask = uart_enter_critical();
         huart->error_code = NEON_UART_ERROR_NONE;
         huart->clock_status = 0U;
+        uart_exit_critical(primask);
     }
 }
 
@@ -286,26 +289,18 @@ neon_status_t neon_uart_set_baud_rate(neon_uart_handle_t *huart, uint32_t baud_r
 /** @copydoc neon_uart_transmit */
 neon_status_t neon_uart_transmit(neon_uart_handle_t *huart, const uint8_t *data, uint16_t size,
                                  uint32_t timeout_polls) {
-    if ((huart == 0) || (uart_is_valid_instance((huart == 0) ? 0 : huart->instance) == 0U) ||
-        ((data == 0) && (size != 0U))) {
+    if ((huart == NULL) || (uart_is_valid_instance(huart->instance) == 0U) || ((data == NULL) && (size != 0U))) {
         return NEON_INVALID_PARAM;
     }
-    if ((*uart_config(huart)).word_length == NEON_UART_WORD_LENGTH_9B) {
-        return NEON_NOT_SUPPORTED;
-    }
-    return uart_transmit_core(huart, 0, data, size, timeout_polls);
+    return uart_transmit_core(huart, NULL, data, size, timeout_polls);
 }
 
 /** @copydoc neon_uart_receive */
 neon_status_t neon_uart_receive(neon_uart_handle_t *huart, uint8_t *data, uint16_t size, uint32_t timeout_polls) {
-    if ((huart == 0) || (uart_is_valid_instance((huart == 0) ? 0 : huart->instance) == 0U) ||
-        ((data == 0) && (size != 0U))) {
+    if ((huart == NULL) || (uart_is_valid_instance(huart->instance) == 0U) || ((data == NULL) && (size != 0U))) {
         return NEON_INVALID_PARAM;
     }
-    if ((*uart_config(huart)).word_length == NEON_UART_WORD_LENGTH_9B) {
-        return NEON_NOT_SUPPORTED;
-    }
-    return uart_receive_core(huart, 0, data, size, timeout_polls);
+    return uart_receive_core(huart, NULL, data, size, timeout_polls);
 }
 
 /** @copydoc neon_uart_try_receive */
@@ -425,27 +420,19 @@ neon_status_t neon_uart_set_dma(neon_uart_handle_t *huart, neon_uart_dma_directi
 /** @copydoc neon_uart_transmit_words */
 neon_status_t neon_uart_transmit_words(neon_uart_handle_t *huart, const uint16_t *data, uint16_t size,
                                        uint32_t timeout_polls) {
-    if ((huart == 0) || (uart_is_valid_instance((huart == 0) ? 0 : huart->instance) == 0U) ||
-        ((data == 0) && (size != 0U))) {
+    if ((huart == NULL) || (uart_is_valid_instance(huart->instance) == 0U) || ((data == NULL) && (size != 0U))) {
         return NEON_INVALID_PARAM;
     }
-    if ((*uart_config(huart)).word_length != NEON_UART_WORD_LENGTH_9B) {
-        return NEON_NOT_SUPPORTED;
-    }
-    return uart_transmit_core(huart, data, 0, size, timeout_polls);
+    return uart_transmit_core(huart, data, NULL, size, timeout_polls);
 }
 
 /** @copydoc neon_uart_receive_words */
 neon_status_t neon_uart_receive_words(neon_uart_handle_t *huart, uint16_t *data, uint16_t size,
                                       uint32_t timeout_polls) {
-    if ((huart == 0) || (uart_is_valid_instance((huart == 0) ? 0 : huart->instance) == 0U) ||
-        ((data == 0) && (size != 0U))) {
+    if ((huart == NULL) || (uart_is_valid_instance(huart->instance) == 0U) || ((data == NULL) && (size != 0U))) {
         return NEON_INVALID_PARAM;
     }
-    if ((*uart_config(huart)).word_length != NEON_UART_WORD_LENGTH_9B) {
-        return NEON_NOT_SUPPORTED;
-    }
-    return uart_receive_core(huart, data, 0, size, timeout_polls);
+    return uart_receive_core(huart, data, NULL, size, timeout_polls);
 }
 
 /** @copydoc neon_uart_enable_interrupt */
@@ -923,7 +910,14 @@ static neon_status_t uart_set_baud_rate_raw(UART_TypeDef *instance, uint32_t clo
 
     divisor = clock_frequency_hz / denominator;
     remainder = clock_frequency_hz % denominator;
-    fraction = ((remainder * 16U) + (denominator / 2U)) / denominator;
+    /* Scale down before multiplying by 16 to prevent 32-bit overflow without pulling 64-bit libgcc division. */
+    uint32_t scaled_rem = remainder;
+    uint32_t scaled_den = denominator;
+    while (scaled_den >= 0x08000000U) {
+        scaled_rem >>= 1U;
+        scaled_den >>= 1U;
+    }
+    fraction = ((scaled_rem * 16U) + (scaled_den / 2U)) / scaled_den;
     if (fraction >= 16U) {
         divisor++;
         fraction = 0U;
@@ -1009,14 +1003,30 @@ static neon_status_t uart_wait_tx_ready(const neon_uart_handle_t *huart, uint32_
     return NEON_OK;
 }
 
-static neon_status_t uart_wait_rx_ready(const neon_uart_handle_t *huart, uint32_t *timeout_polls) {
-    while (uart_rx_ready(huart) == 0U) {
+static neon_status_t uart_wait_rx_ready(const neon_uart_handle_t *huart, uint32_t *timeout_polls,
+                                        uint32_t *line_status_out) {
+    for (;;) {
+        if ((*uart_config(huart)).status_source == NEON_UART_STATUS_SOURCE_FVP_MSR) {
+            if ((huart->instance->MSR & UART_FVP_MSR_RXFE) == 0U) {
+                if (line_status_out != NULL) {
+                    *line_status_out = 0U;
+                }
+                return NEON_OK;
+            }
+        } else {
+            uint32_t lsr = huart->instance->LSR;
+            if ((lsr & UART_LSR_DR_Msk) != 0U) {
+                if (line_status_out != NULL) {
+                    *line_status_out = lsr;
+                }
+                return NEON_OK;
+            }
+        }
         if (*timeout_polls == 0U) {
             return NEON_TIMEOUT;
         }
         (*timeout_polls)--;
     }
-    return NEON_OK;
 }
 
 static void uart_update_receive_errors(neon_uart_handle_t *huart, uint32_t line_status) {
@@ -1057,6 +1067,11 @@ static neon_status_t uart_transmit_core(neon_uart_handle_t *huart, const uint16_
     if (status != NEON_OK) {
         return status;
     }
+    if ((words != NULL && (*uart_config(huart)).word_length != NEON_UART_WORD_LENGTH_9B) ||
+        (words == NULL && (*uart_config(huart)).word_length == NEON_UART_WORD_LENGTH_9B)) {
+        uart_release(huart);
+        return NEON_NOT_SUPPORTED;
+    }
 
     huart->instance->LCR &= ~UART_LCR_DLAB_Msk;
     for (index = 0U; index < size; index++) {
@@ -1092,19 +1107,25 @@ static neon_status_t uart_receive_core(neon_uart_handle_t *huart, uint16_t *word
     if (status != NEON_OK) {
         return status;
     }
+    if ((words != NULL && (*uart_config(huart)).word_length != NEON_UART_WORD_LENGTH_9B) ||
+        (words == NULL && (*uart_config(huart)).word_length == NEON_UART_WORD_LENGTH_9B)) {
+        uart_release(huart);
+        return NEON_NOT_SUPPORTED;
+    }
 
     huart->error_code = NEON_UART_ERROR_NONE;
     huart->clock_status = 0U;
     huart->instance->LCR &= ~UART_LCR_DLAB_Msk;
     for (index = 0U; index < size; index++) {
-        status = uart_wait_rx_ready(huart, &timeout_polls);
+        line_status = 0U;
+        status = uart_wait_rx_ready(huart, &timeout_polls, &line_status);
         if (status != NEON_OK) {
             uart_release(huart);
             return status;
         }
 
         if ((*uart_config(huart)).status_source == NEON_UART_STATUS_SOURCE_HARDWARE) {
-            line_status = huart->instance->LSR;
+            /* Reuse the single LSR snapshot from uart_wait_rx_ready so clear-on-read errors are preserved. */
             uart_update_receive_errors(huart, line_status);
             if (((line_status & line_error_mask) != 0U) || (huart->error_code != NEON_UART_ERROR_NONE)) {
                 /* read RBR to remove error element and release FIFO before error reporting. */

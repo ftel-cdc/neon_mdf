@@ -11,3 +11,7 @@ __pycache__/
 # Local Python environment and extension build output
 /.venv/
 /vscode-extension/dist/
+
+# Graphify local knowledge graph
+/graphify-out/
+

@@ -925,7 +925,25 @@ neon_status_t neon_syscsr_get_extended_io_config(neon_syscsr_edge_t edge, uint16
 
 /** @copydoc neon_syscsr_set_jtag_mux */
 neon_status_t neon_syscsr_set_jtag_mux(uint8_t enable) {
-    return syscsr_write_boolean_field(&SYSCSR->SYS_CTRL, SYSCSR_SYS_CTRL_JTAGMUX_SEL_Msk, enable);
+    uint32_t primask;
+    uint32_t sys_ctrl;
+    uint32_t desired;
+
+    if (enable > 1U) {
+        return NEON_INVALID_PARAM;
+    }
+
+    primask = syscsr_enter_critical();
+    sys_ctrl = SYSCSR->SYS_CTRL;
+    desired = (enable != 0U) ? SYSCSR_SYS_CTRL_JTAGMUX_SEL_Msk : 0UL;
+    if (((sys_ctrl & SYSCSR_SYS_CTRL_JTAGMUX_BLOCK_Msk) != 0UL) &&
+        ((sys_ctrl & SYSCSR_SYS_CTRL_JTAGMUX_SEL_Msk) != desired)) {
+        syscsr_exit_critical(primask);
+        return NEON_LOCKED;
+    }
+    SYSCSR->SYS_CTRL = (sys_ctrl & ~SYSCSR_SYS_CTRL_JTAGMUX_SEL_Msk) | desired;
+    syscsr_exit_critical(primask);
+    return NEON_OK;
 }
 
 /** @copydoc neon_syscsr_is_jtag_mux_enabled */
@@ -958,7 +976,8 @@ __attribute__((section(".ramfunc.syscsr_reset"), noinline)) neon_status_t neon_s
     uint32_t poll;
 
     __disable_irq();
-    SYSCSR->SYS_CTRL = SYSCSR_SYS_CTRL_SW_RESET_REQ_Msk;
+    SYSCSR->SYS_CTRL |= SYSCSR_SYS_CTRL_SW_RESET_REQ_Msk;
+    __DSB();
 
     for (attempt = 0UL; attempt < SYSCSR_RESET_ATTEMPTS; ++attempt) {
         FLASH_CTRL->COMMAND = SYSCSR_FLASH_INIT_CMD;

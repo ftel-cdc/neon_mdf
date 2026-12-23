@@ -209,8 +209,9 @@ void spi_dma_run(void) {
     if (status == NEON_OK) { status = neon_spi_receive_words(SPI0, received, DATA_WORDS, 0U, SPI_TIMEOUT); }
     if (status == NEON_OK) { status = w5500_sram_end(); }
     if (status != NEON_OK) { goto failed; }
+    const volatile uint32_t *received_words = received;
     for (uint32_t i = 0U; i < 32U; ++i) {
-        uint32_t value = (received[i / 4U] >> (24U - 8U * (i % 4U))) & 0xFFU;
+        uint32_t value = (received_words[i / 4U] >> (24U - 8U * (i % 4U))) & 0xFFU;
         if (value != i) {
             printf("[DMA TX] [FAIL] byte %lu: expected=%02lX received=%02lX\n",
                 (unsigned long)i, (unsigned long)i, (unsigned long)value);
@@ -227,7 +228,7 @@ void spi_dma_run(void) {
     if (status == NEON_OK) { status = w5500_sram_end(); }
     if (status != NEON_OK) { goto failed; }
     for (uint32_t i = 0U; i < 32U; ++i) {
-        uint32_t value = (received[i / 4U] >> (24U - 8U * (i % 4U))) & 0xFFU;
+        uint32_t value = (received_words[i / 4U] >> (24U - 8U * (i % 4U))) & 0xFFU;
         if (value != i) {
             printf("[DMA RX] [FAIL] byte %lu: expected=%02lX received=%02lX\n",
                 (unsigned long)i, (unsigned long)i, (unsigned long)value);

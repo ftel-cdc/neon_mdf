@@ -7333,11 +7333,11 @@ STATIC void prvResetNextTaskUnblockTime( void )
          * printed out. */
         for( x = strlen( pcBuffer ); x < ( size_t ) ( ( size_t ) configMAX_TASK_NAME_LEN - 1U ); x++ )
         {
-            pcBuffer[ x ] = ' ';
+            portWRITE_BYTE( pcBuffer, x, ' ' );
         }
 
         /* Terminate. */
-        pcBuffer[ x ] = ( char ) 0x00;
+        portWRITE_BYTE( pcBuffer, x, 0x00U );
 
         /* Return the new end of string. */
         return &( pcBuffer[ x ] );
@@ -7389,7 +7389,7 @@ STATIC void prvResetNextTaskUnblockTime( void )
 
 
         /* Make sure the write buffer does not contain a string. */
-        *pcWriteBuffer = ( char ) 0x00;
+        portWRITE_BYTE( pcWriteBuffer, 0U, 0x00U );
 
         /* Take a snapshot of the number of tasks in case it changes while this
          * function is executing. */
@@ -7558,7 +7558,7 @@ STATIC void prvResetNextTaskUnblockTime( void )
          */
 
         /* Make sure the write buffer does not contain a string. */
-        *pcWriteBuffer = ( char ) 0x00;
+        portWRITE_BYTE( pcWriteBuffer, 0U, 0x00U );
 
         /* Take a snapshot of the number of tasks in case it changes while this
          * function is executing. */

@@ -14,6 +14,6 @@ target_link_libraries(neon_mdf_driver PUBLIC ${NEON_MDF_DEVICE_TARGET} neon_mdf_
 include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/driver_helpers.cmake)
 
 foreach(_neon_mdf_driver_peripheral
-    crm syscsr gpio flash uart i2c crc efuse adc dma spi pwm tim rtc trng aes qspi wdt)
+    crm syscsr gpio flash uart i2c crc adc dma spi pwm tim rtc trng aes qspi wdt)
   add_subdirectory(${_neon_mdf_driver_peripheral})
 endforeach()
