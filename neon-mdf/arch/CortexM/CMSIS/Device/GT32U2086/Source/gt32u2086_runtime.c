@@ -15,7 +15,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
-#include "neon_utils_memory.h"
+#include "gt32u2086_memory.h"
 
 /*==================================================================================================
 *                                         GLOBAL FUNCTIONS

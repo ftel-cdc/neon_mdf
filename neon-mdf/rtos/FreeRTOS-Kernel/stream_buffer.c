@@ -251,7 +251,7 @@ typedef struct StreamBufferDef_t
     UBaseType_t uxNotificationIndex;                               /* The index we are using for notification, by default tskDEFAULT_INDEX_TO_NOTIFY. */
 } StreamBuffer_t;
 
-#if defined( GT32U2086 )
+#if defined( NEON_WORD_ONLY_SRAM )
     _Static_assert( sizeof( StaticStreamBuffer_t ) == sizeof( StreamBuffer_t ), "GT32U2086 static stream buffer layout" );
 #endif
 

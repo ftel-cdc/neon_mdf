@@ -13,9 +13,8 @@
 ==================================================================================================*/
 #include <stdint.h>
 
-/* GT32U2086 logical narrow fields always occupy complete words in SRAM.
- * Rebuild all GT32U2086 objects when switching from the old narrow-field ABI. */
-#if defined(GT32U2086)
+/* Targets with word-only SRAM (such as GT32U2086) store logical narrow fields in 32-bit words. */
+#if defined(NEON_WORD_ONLY_SRAM)
 
 /*==================================================================================================
 *                                  STRUCTURES AND OTHER TYPEDEFS

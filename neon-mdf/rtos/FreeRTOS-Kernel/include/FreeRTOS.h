@@ -53,7 +53,7 @@
  * retain packed text/buffer layouts through the standard GT32U2086 runtime APIs.
  * Static object dummy layouts below must use the same field widths.
  */
-#if defined( GT32U2086 )
+#if defined( NEON_WORD_ONLY_SRAM )
     #include <string.h>
     /* Volatile prevents GCC from narrowing masked field reads back to LDRB. */
     typedef volatile uint32_t portByteField_t;
@@ -3388,7 +3388,7 @@ typedef struct xSTATIC_STREAM_BUFFER
 /* Message buffers are built on stream buffers. */
 typedef StaticStreamBuffer_t StaticMessageBuffer_t;
 
-#if defined( GT32U2086 ) || defined( NEON_ARCH_WORD_ONLY_SRAM )
+#if defined( NEON_WORD_ONLY_SRAM ) || defined( NEON_ARCH_WORD_ONLY_SRAM )
     #if ( ( configMAX_TASK_NAME_LEN % 4 ) != 0 )
         #error Word-only SRAM targets require configMAX_TASK_NAME_LEN to be a multiple of 4.
     #endif

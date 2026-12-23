@@ -139,7 +139,7 @@ typedef struct QueueDefinition /* The old naming convention is used to prevent b
  * name below to enable the use of older kernel aware debuggers. */
 typedef xQUEUE Queue_t;
 
-#if defined( GT32U2086 )
+#if defined( NEON_WORD_ONLY_SRAM )
     _Static_assert( sizeof( StaticQueue_t ) == sizeof( Queue_t ), "GT32U2086 static queue layout" );
 #endif
 

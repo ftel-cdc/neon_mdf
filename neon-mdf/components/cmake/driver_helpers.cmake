@@ -1,33 +1,28 @@
-# Helpers used by the CMakeLists.txt of each peripheral. Each mapping consists of a pair of FAMILY
-# SOURCE; source should be the absolute path from the CMAKE_CURRENT_LIST_DIR of the peripheral so
-# that it does not depend on the CMake scope.
-function(neon_mdf_driver_select_family_source)
-  cmake_parse_arguments(ARG "REQUIRED" "TARGET;PERIPHERAL" "SOURCES" ${ARGN})
+# Convention-based driver backend selector driven by NEON_MDF_TARGET_FAMILY.
+# Resolves <driver_root>/<peripheral>/platform/<family_lower>/neon_<peripheral>.c
+# automatically so adding a new MCU family requires no boilerplate CMake edits.
+function(neon_mdf_driver_add_family_module)
+  cmake_parse_arguments(ARG "REQUIRED" "TARGET;PERIPHERAL" "EXTRA_SOURCES" ${ARGN})
 
-  if(NOT ARG_TARGET OR NOT ARG_PERIPHERAL OR NOT ARG_SOURCES)
-    message(FATAL_ERROR "neon_mdf_driver_select_family_source: need TARGET,PERIPHERAL and SOURCES")
+  if(NOT ARG_TARGET OR NOT ARG_PERIPHERAL)
+    message(FATAL_ERROR "neon_mdf_driver_add_family_module: requires TARGET and PERIPHERAL")
   endif()
 
-  list(LENGTH ARG_SOURCES _neon_mdf_mapping_length)
-  math(EXPR _neon_mdf_mapping_remainder "${_neon_mdf_mapping_length} % 2")
-  if(_neon_mdf_mapping_remainder)
-    message(FATAL_ERROR "${ARG_PERIPHERAL}: SOURCES must include FAMILY SOURCE pairs")
+  if(DEFINED NEON_MDF_TARGET_FAMILY)
+    set(_family "${NEON_MDF_TARGET_FAMILY}")
+  else()
+    set(_family "${NEON_MDF_TARGET_${NEON_MDF_TARGET}_FAMILY}")
   endif()
+  string(TOLOWER "${_family}" _family_lower)
 
-  set(_neon_mdf_family "${NEON_MDF_TARGET_${NEON_MDF_TARGET}_FAMILY}")
-  math(EXPR _neon_mdf_last_index "${_neon_mdf_mapping_length} - 2")
-  foreach(_neon_mdf_index RANGE 0 ${_neon_mdf_last_index} 2)
-    list(GET ARG_SOURCES ${_neon_mdf_index} _neon_mdf_candidate_family)
-    math(EXPR _neon_mdf_source_index "${_neon_mdf_index} + 1")
-    list(GET ARG_SOURCES ${_neon_mdf_source_index} _neon_mdf_candidate_source)
-    if(_neon_mdf_family STREQUAL _neon_mdf_candidate_family)
-      target_sources(${ARG_TARGET} PRIVATE ${_neon_mdf_candidate_source})
-      return()
-    endif()
-  endforeach()
+  set(_source "${CMAKE_CURRENT_LIST_DIR}/${ARG_PERIPHERAL}/platform/${_family_lower}/neon_${ARG_PERIPHERAL}.c")
+  if(EXISTS "${_source}")
+    target_sources(${ARG_TARGET} PRIVATE "${_source}" ${ARG_EXTRA_SOURCES})
+    return()
+  endif()
 
   if(ARG_REQUIRED)
     message(FATAL_ERROR
-      "components/driver/${ARG_PERIPHERAL}: no implementation for family '${_neon_mdf_family}'")
+      "components/driver/${ARG_PERIPHERAL}: no implementation '${_source}' for family '${_family}'")
   endif()
 endfunction()

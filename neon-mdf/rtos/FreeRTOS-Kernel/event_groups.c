@@ -65,7 +65,7 @@
         #endif
     } EventGroup_t;
 
-    #if defined( GT32U2086 )
+    #if defined( NEON_WORD_ONLY_SRAM )
         _Static_assert( sizeof( StaticEventGroup_t ) == sizeof( EventGroup_t ), "GT32U2086 static event group layout" );
     #endif
 

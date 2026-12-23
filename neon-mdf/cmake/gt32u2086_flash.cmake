@@ -27,6 +27,9 @@ function(neon_mdf_add_gt32u2086_flash_targets target)
   if(NOT TARGET flash_uart_gt32u2086)
     add_custom_target(flash_uart_gt32u2086 DEPENDS ${target}_flash_uart_gt32u2086)
   endif()
+  if(NOT TARGET flash)
+    add_custom_target(flash DEPENDS flash_uart_gt32u2086)
+  endif()
   if(NOT TARGET serial_monitor)
     add_custom_target(serial_monitor
       COMMAND ${Python3_EXECUTABLE} "${_tool}" --monitor-only
@@ -34,5 +37,8 @@ function(neon_mdf_add_gt32u2086_flash_targets target)
       VERBATIM
       COMMENT "GT32U2086 UART monitor (NEON_MDF_SERIAL_PORT / NEON_MDF_MONITOR_BAUD)"
     )
+  endif()
+  if(NOT TARGET monitor)
+    add_custom_target(monitor DEPENDS serial_monitor)
   endif()
 endfunction()

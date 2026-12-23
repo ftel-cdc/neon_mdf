@@ -458,7 +458,7 @@ typedef struct tskTaskControlBlock       /* The old naming convention is used to
  * below to enable the use of older kernel aware debuggers. */
 typedef tskTCB TCB_t;
 
-#if defined( GT32U2086 )
+#if defined( NEON_WORD_ONLY_SRAM )
     _Static_assert( sizeof( StaticTask_t ) == sizeof( TCB_t ), "GT32U2086 static task layout" );
 #endif
 
