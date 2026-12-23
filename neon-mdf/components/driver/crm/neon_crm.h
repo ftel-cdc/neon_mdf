@@ -179,12 +179,12 @@ neon_status_t neon_crm_peripheral_clock_enable(neon_crm_peripheral_t peripheral)
  */
 neon_status_t neon_crm_peripheral_clock_disable(neon_crm_peripheral_t peripheral);
 /**
- * @brief Check CRM peripheral clock enabled.
- * @param[in] peripheral Peripheral.
- * @param[in,out] enabled Enabled.
+ * @brief Check whether a peripheral clock is enabled.
+ * @param[in] peripheral Peripheral identifier.
+ * @param[out] enabled Receives 1 if enabled, 0 if disabled.
  * @return NEON_OK on success, or a module error/status code.
  */
-neon_status_t neon_crm_is_peripheral_clock_enabled(neon_crm_peripheral_t peripheral, uint8_t *enabled);
+neon_status_t neon_crm_is_peripheral_clock_enabled(neon_crm_peripheral_t peripheral, uint32_t *enabled);
 
 /**
  * @brief Crm peripheral force reset.
@@ -207,12 +207,12 @@ neon_status_t neon_crm_peripheral_release_reset(neon_crm_peripheral_t peripheral
  */
 neon_status_t neon_crm_peripheral_reset(neon_crm_peripheral_t peripheral);
 /**
- * @brief Check CRM peripheral reset asserted.
- * @param[in] peripheral Peripheral.
- * @param[in,out] asserted Asserted.
+ * @brief Check whether a peripheral reset is currently asserted.
+ * @param[in] peripheral Peripheral identifier.
+ * @param[out] asserted Receives 1 if reset is asserted, 0 if released.
  * @return NEON_OK on success, or a module error/status code.
  */
-neon_status_t neon_crm_is_peripheral_reset_asserted(neon_crm_peripheral_t peripheral, uint8_t *asserted);
+neon_status_t neon_crm_is_peripheral_reset_asserted(neon_crm_peripheral_t peripheral, uint32_t *asserted);
 
 #ifdef __cplusplus
 }

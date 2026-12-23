@@ -32,11 +32,9 @@ extern "C" {
 ==================================================================================================*/
 #define NEON_SPI_FIFO_DEPTH 8U
 
-#ifdef GT32U2086
 /* Default pause between bytes, measured in complete SCK periods. */
 #ifndef NEON_SPI_GT32U2086_B2B_SCK_CYCLES
 #define NEON_SPI_GT32U2086_B2B_SCK_CYCLES 10U
-#endif
 #endif
 
 /*==================================================================================================
@@ -155,12 +153,10 @@ typedef struct {
     neon_field8_t rx_empty_level;
 } neon_spi_fifo_config_t;
 
-#ifdef GT32U2086
 typedef enum {
     NEON_SPI_B2B_CORE_CYCLES = 0,
     NEON_SPI_B2B_SCK_CYCLES = 1,
 } neon_spi_b2b_unit_t;
-#endif
 
 typedef struct {
     /* SS setup/hold and timeout always use core-clock cycles. */
@@ -170,11 +166,8 @@ typedef struct {
     neon_field16_t between_frames;
     /* 0 disables the hardware SS timeout. */
     neon_field16_t slave_select_timeout;
-#ifdef GT32U2086
-    /* SCK units follow divider changes; CORE units program T_B2B directly.
-     * Rebuild all objects after this structure change. */
+    /* SCK units follow divider changes; CORE units program T_B2B directly. */
     neon_spi_b2b_unit_t between_frames_unit;
-#endif
 } neon_spi_timing_t;
 
 typedef struct {
@@ -426,7 +419,7 @@ neon_status_t neon_spi_disable_interrupt(SPI_TypeDef *instance);
  * @param[in,out] enabled Enabled.
  * @return NEON_OK on success, or a module error/status code.
  */
-neon_status_t neon_spi_is_interrupt_enabled(SPI_TypeDef *instance, uint8_t *enabled);
+neon_status_t neon_spi_is_interrupt_enabled(SPI_TypeDef *instance, uint32_t *enabled);
 /**
  * @brief Read SPI active flags.
  * @param[in] instance Peripheral register instance.
@@ -441,7 +434,7 @@ neon_status_t neon_spi_get_active_flags(SPI_TypeDef *instance, uint32_t *flags);
  * @param[out] active Receives whether the selected flag is active.
  * @return NEON_OK on success, or a module error/status code.
  */
-neon_status_t neon_spi_is_active_flag(SPI_TypeDef *instance, uint32_t flags, uint8_t *active);
+neon_status_t neon_spi_is_active_flag(SPI_TypeDef *instance, uint32_t flags, uint32_t *active);
 
 /**
  * @brief Read SPI clock status.
@@ -493,17 +486,15 @@ neon_status_t neon_spi_disable_dma(SPI_TypeDef *instance);
  * @param[in,out] enabled Enabled.
  * @return NEON_OK on success, or a module error/status code.
  */
-neon_status_t neon_spi_is_dma_enabled(SPI_TypeDef *instance, uint8_t *enabled);
+neon_status_t neon_spi_is_dma_enabled(SPI_TypeDef *instance, uint32_t *enabled);
 /**
  * @brief Check SPI DMA complete.
  * @param[in] instance Peripheral register instance.
  * @param[in] direction direction.
- * @param[in,out] complete Complete.
+ * @param[out] complete Receives 1 if transfer is complete, otherwise 0.
  * @return NEON_OK on success, or a module error/status code.
- * @details
- * The done flag by 1 is complete according to the DTI register table and UVM sequence.
  */
-neon_status_t neon_spi_is_dma_complete(SPI_TypeDef *instance, neon_spi_dma_direction_t direction, uint8_t *complete);
+neon_status_t neon_spi_is_dma_complete(SPI_TypeDef *instance, neon_spi_dma_direction_t direction, uint32_t *complete);
 
 #ifdef __cplusplus
 }

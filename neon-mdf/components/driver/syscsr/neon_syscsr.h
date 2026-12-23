@@ -18,6 +18,7 @@
 /*==================================================================================================
 *                                          INCLUDE FILES
 ==================================================================================================*/
+#include "neon_arch.h"
 #include "neon_types.h"
 #include "mcu_device.h"
 
@@ -178,12 +179,12 @@ neon_status_t neon_syscsr_get_extended_pad_control(neon_syscsr_edge_t edge, uint
  */
 neon_status_t neon_syscsr_set_extended_io_config(neon_syscsr_edge_t edge, uint16_t value);
 /**
- * @brief Read SYSCSR extended io config.
- * @param[in] edge Edge.
- * @param[out] value Value.
+ * @brief Read SYSCSR extended IO config.
+ * @param[in] edge Package edge selector.
+ * @param[out] value Receives the 16-bit extended IO config value in bits [15:0].
  * @return NEON_OK on success, or a module error/status code.
  */
-neon_status_t neon_syscsr_get_extended_io_config(neon_syscsr_edge_t edge, uint16_t *value);
+neon_status_t neon_syscsr_get_extended_io_config(neon_syscsr_edge_t edge, uint32_t *value);
 
 /**
  * @brief Set SYSCSR jtag mux.
@@ -219,23 +220,13 @@ neon_status_t neon_syscsr_block_jtag_mux(void);
 /**
  * @brief Reset the subsystem and reinitialize Flash from SRAM.
  * @return NEON_OK on success, or a module error/status code.
- * @details
- * Subsystem reset does not reset the CPU but FLASHC resets. Functions are set in SRAM, cover
- * interrupt, play request, INIT FLASHC and then return.
  */
 neon_status_t neon_syscsr_request_subsystem_reset(void);
-/**
- * @brief Request SYSCSR software reset.
- * @return NEON_OK on success, or a module error/status code.
- */
-neon_status_t neon_syscsr_request_software_reset(void);
 
 /**
  * @brief Request a global system reset; this function does not return.
- * @details
- * Global reset has to reset the CPU too, so it wo n't return.
  */
-__NO_RETURN void neon_syscsr_request_global_reset(void);
+NEON_NORETURN void neon_syscsr_request_global_reset(void);
 
 #ifdef __cplusplus
 }

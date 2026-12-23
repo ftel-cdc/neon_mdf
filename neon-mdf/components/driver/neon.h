@@ -1,78 +1,74 @@
 /**
  * @file neon.h
- * @brief Optional entry header for enabled Neon MDF driver modules.
+ * @brief Optional umbrella header including enabled NEON MDF driver modules.
+ * @details
+ * Reads Kconfig macros directly from sdkconfig.h so no target-specific
+ * intermediate configuration header is required.
  */
-#ifndef __NEON_H__
-#define __NEON_H__
+
+#ifndef NEON_H
+#define NEON_H
+
+/*==================================================================================================
+*                                          INCLUDE FILES
+==================================================================================================*/
+#ifdef __has_include
+#if __has_include("sdkconfig.h")
+#include "sdkconfig.h"
+#endif
+#else
+#include "sdkconfig.h"
+#endif
+
 #include "neon_types.h"
-#include "neon_config.h"
-
-#if NEON_GPIO_MODULE_ENABLED == 1
 #include "gpio/neon_gpio.h"
-#endif
 
-#if NEON_FLASH_MODULE_ENABLED == 1
-#include "flash/neon_flash.h"
-#endif
-
-#if NEON_CRM_MODULE_ENABLED == 1
+#if defined(GT32U2086)
 #include "crm/neon_crm.h"
-#endif
-
-#if NEON_SYSCSR_MODULE_ENABLED == 1
 #include "syscsr/neon_syscsr.h"
 #endif
 
-#if NEON_UART_MODULE_ENABLED == 1
+#if defined(CONFIG_NEON_MDF_DRIVER_FLASH)
+#include "flash/neon_flash.h"
+#endif
+#if defined(CONFIG_NEON_MDF_DRIVER_UART)
 #include "uart/neon_uart.h"
 #endif
-
-#if NEON_I2C_MODULE_ENABLED == 1
+#if defined(CONFIG_NEON_MDF_DRIVER_I2C)
 #include "i2c/neon_i2c.h"
 #endif
-
-#if NEON_CRC_MODULE_ENABLED == 1
+#if defined(CONFIG_NEON_MDF_DRIVER_CRC)
 #include "crc/neon_crc.h"
 #endif
-
-#if NEON_ADC_MODULE_ENABLED == 1
+#if defined(CONFIG_NEON_MDF_DRIVER_ADC)
 #include "adc/neon_adc.h"
 #endif
-
-#if NEON_DMA_MODULE_ENABLED == 1
+#if defined(CONFIG_NEON_MDF_DRIVER_DMA)
 #include "dma/neon_dma.h"
 #endif
-
-#if NEON_SPI_MODULE_ENABLED == 1
+#if defined(CONFIG_NEON_MDF_DRIVER_SPI)
 #include "spi/neon_spi.h"
 #endif
-
-#if NEON_PWM_MODULE_ENABLED == 1
+#if defined(CONFIG_NEON_MDF_DRIVER_PWM)
 #include "pwm/neon_pwm.h"
 #endif
-
-#if NEON_TIM_MODULE_ENABLED == 1
+#if defined(CONFIG_NEON_MDF_DRIVER_TIM)
 #include "tim/neon_tim.h"
 #endif
-
-#if NEON_RTC_MODULE_ENABLED == 1
+#if defined(CONFIG_NEON_MDF_DRIVER_RTC)
 #include "rtc/neon_rtc.h"
 #endif
-
-#if NEON_TRNG_MODULE_ENABLED == 1
+#if defined(CONFIG_NEON_MDF_DRIVER_TRNG)
 #include "trng/neon_trng.h"
 #endif
-
-#if NEON_AES_MODULE_ENABLED == 1
+#if defined(CONFIG_NEON_MDF_DRIVER_AES)
 #include "aes/neon_aes.h"
 #endif
-
-#if NEON_QSPI_MODULE_ENABLED == 1
+#if defined(CONFIG_NEON_MDF_DRIVER_QSPI)
 #include "qspi/neon_qspi.h"
 #endif
-
-#if NEON_WDT_MODULE_ENABLED == 1
+#if defined(CONFIG_NEON_MDF_DRIVER_WDT)
 #include "wdt/neon_wdt.h"
 #endif
 
-#endif /* __NEON_H__ */
+#endif /* NEON_H */

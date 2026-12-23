@@ -13,21 +13,17 @@
 ==================================================================================================*/
 
 #include "uart/neon_uart.h"
-#include <string.h>
-
 #include "crm/neon_crm.h"
+#include "neon_arch.h"
 #include "syscsr/platform/gt32u2086/neon_syscsr_internal.h"
+#include <stddef.h>
+#include <string.h>
 
 /*==================================================================================================
 *                                        DEFINES AND MACROS
 ==================================================================================================*/
 #define UART_CONTEXT_PIN_AUTO (1U << 0)
 #define UART_CONTEXT_JTAG_WAS_ENABLED (1U << 1)
-
-/* FVP GT32U2086 temporarily uses MSR[5] as TXFF and MSR[4] as RXFE. On real silicon these two bits remain
- * networked meaning DSR/CTS and are absolutely not used for poll. */
-#define UART_FVP_MSR_RXFE UART_MSR_CTS_Msk
-#define UART_FVP_MSR_TXFF UART_MSR_DSR_Msk
 
 /*==================================================================================================
 *                                         LOCAL VARIABLES
@@ -44,21 +40,16 @@ static uint32_t uart_dma_mask[5];
 
 static neon_uart_config_t *uart_config(const neon_uart_handle_t *huart);
 static neon_status_t uart_apply_config(neon_uart_handle_t *huart, const neon_uart_config_t *settings);
-
-static uint32_t uart_enter_critical(void);
-static void uart_exit_critical(uint32_t primask);
 static uint8_t uart_is_valid_instance(const UART_TypeDef *instance);
 static uint32_t uart_get_index(const UART_TypeDef *instance);
 static neon_crm_peripheral_t uart_get_crm_peripheral(const UART_TypeDef *instance);
 static uint8_t uart_is_valid_config(const neon_uart_config_t *config);
-static uint8_t uart_map_contains_function(const gt32u2086_syscsr_pin_function_map_t *map, gt32u2086_syscsr_pin_function_t function);
-static neon_status_t uart_validate_physical_route(gt32u2086_syscsr_physical_pin_t tx_pin,
-                                                  gt32u2086_syscsr_pin_function_t tx_function,
-                                                  gt32u2086_syscsr_physical_pin_t rx_pin,
-                                                  gt32u2086_syscsr_pin_function_t rx_function);
-static neon_status_t uart_validate_pin_route(const neon_uart_handle_t *huart, const neon_uart_config_t *settings);
+static neon_status_t uart_compute_baud_divisor(uint32_t clock_frequency_hz, uint32_t baud_rate,
+                                               neon_uart_over_sampling_t over_sampling, uint32_t *divisor_out,
+                                               uint32_t *fraction_out);
 static neon_status_t uart_configure_two_pins(neon_uart_handle_t *huart, gt32u2086_syscsr_physical_pin_t tx_pin,
-                                             gt32u2086_syscsr_pin_function_t tx_function, gt32u2086_syscsr_physical_pin_t rx_pin,
+                                             gt32u2086_syscsr_pin_function_t tx_function,
+                                             gt32u2086_syscsr_physical_pin_t rx_pin,
                                              gt32u2086_syscsr_pin_function_t rx_function);
 static neon_status_t uart_configure_pin_route(neon_uart_handle_t *huart);
 static neon_status_t uart_reset_pin_route(neon_uart_handle_t *huart);
@@ -71,8 +62,6 @@ static neon_status_t uart_set_baud_rate_raw(UART_TypeDef *instance, uint32_t clo
 static neon_status_t uart_acquire(neon_uart_handle_t *huart, neon_uart_state_t busy_state);
 static void uart_release(neon_uart_handle_t *huart);
 static void uart_release_owner(neon_uart_handle_t *huart);
-static uint8_t uart_tx_ready(const neon_uart_handle_t *huart);
-static uint8_t uart_rx_ready(const neon_uart_handle_t *huart);
 static neon_status_t uart_wait_tx_ready(const neon_uart_handle_t *huart, uint32_t *timeout_polls);
 static neon_status_t uart_wait_rx_ready(const neon_uart_handle_t *huart, uint32_t *timeout_polls,
                                         uint32_t *line_status_out);
@@ -103,7 +92,6 @@ void neon_uart_get_default_config(neon_uart_config_t *config) {
     config->fifo_threshold = NEON_UART_FIFO_THRESHOLD_1_4;
     config->hardware_flow_control = NEON_UART_HWCONTROL_NONE;
     config->pin_config = NEON_UART_PIN_CONFIG_AUTO;
-    config->status_source = NEON_UART_STATUS_SOURCE_HARDWARE;
 }
 
 /** @copydoc neon_uart_get_state */
@@ -125,10 +113,10 @@ uint32_t neon_uart_get_error(const neon_uart_handle_t *huart) {
 /** @copydoc neon_uart_clear_error */
 void neon_uart_clear_error(neon_uart_handle_t *huart) {
     if (huart != NULL) {
-        uint32_t primask = uart_enter_critical();
+        uint32_t primask = neon_irq_save();
         huart->error_code = NEON_UART_ERROR_NONE;
         huart->clock_status = 0U;
-        uart_exit_critical(primask);
+        neon_irq_restore(primask);
     }
 }
 
@@ -137,21 +125,21 @@ neon_status_t neon_uart_init(neon_uart_handle_t *huart, neon_uart_t instance) {
     if (huart == NULL || !(uart_is_valid_instance(instance) != 0U)) {
         return NEON_INVALID_PARAM;
     }
-    uint32_t saved = uart_enter_critical();
+    uint32_t saved = neon_irq_save();
     for (uint32_t index = 0U; index < 5U; ++index) {
         if (gt32u2086_uart_owner[index] == huart) {
-            uart_exit_critical(saved);
+            neon_irq_restore(saved);
             return NEON_BUSY;
         }
     }
     if (gt32u2086_uart_owner[uart_get_index(instance)] != NULL) {
-        uart_exit_critical(saved);
+        neon_irq_restore(saved);
         return NEON_BUSY;
     }
     memset(huart, 0, sizeof(*huart));
     huart->instance = instance;
     huart->state = NEON_UART_STATE_INITIALIZED;
-    uart_exit_critical(saved);
+    neon_irq_restore(saved);
     return NEON_OK;
 }
 
@@ -167,9 +155,18 @@ neon_status_t neon_uart_set_config(neon_uart_handle_t *huart, const neon_uart_co
         (config->word_length == NEON_UART_WORD_LENGTH_5B && config->stop_bits == NEON_UART_STOP_BITS_2)) {
         return NEON_NOT_SUPPORTED;
     }
-    neon_status_t route_status = uart_validate_pin_route(huart, config);
-    if (route_status != NEON_OK) {
-        return route_status;
+    if (config->pin_config == NEON_UART_PIN_CONFIG_AUTO && config->hardware_flow_control != NEON_UART_HWCONTROL_NONE) {
+        return NEON_NOT_MAPPED;
+    }
+    /* Validate baud divisor before tearing down an already-active UART handle. */
+    uint32_t clock_hz =
+        (config->clock_frequency_hz != 0U) ? config->clock_frequency_hz : neon_crm_get_system_clock_frequency();
+    uint32_t divisor = 0U;
+    uint32_t fraction = 0U;
+    neon_status_t baud_status =
+        uart_compute_baud_divisor(clock_hz, config->baud_rate, config->over_sampling, &divisor, &fraction);
+    if (baud_status != NEON_OK) {
+        return baud_status;
     }
     if (huart->state == NEON_UART_STATE_READY) {
         neon_status_t status = neon_uart_deinit(huart);
@@ -186,7 +183,7 @@ neon_status_t neon_uart_get_config(const neon_uart_handle_t *huart, neon_uart_co
     if (huart == NULL || config == NULL || !(uart_is_valid_instance(huart->instance) != 0U)) {
         return NEON_INVALID_PARAM;
     }
-    uint32_t saved = uart_enter_critical();
+    uint32_t saved = neon_irq_save();
     neon_status_t status = NEON_ERROR;
     if (gt32u2086_uart_owner[uart_get_index(huart->instance)] == huart) {
         status = NEON_BUSY;
@@ -195,7 +192,7 @@ neon_status_t neon_uart_get_config(const neon_uart_handle_t *huart, neon_uart_co
             status = NEON_OK;
         }
     }
-    uart_exit_critical(saved);
+    neon_irq_restore(saved);
     return status;
 }
 
@@ -312,29 +309,24 @@ neon_status_t neon_uart_try_receive(neon_uart_handle_t *huart, uint32_t *data) {
 
     /* Serialize only this register snapshot/pop. TX may remain BUSY_TX while
      * interrupted: RX must neither acquire nor release its transfer state. */
-    uint32_t saved = uart_enter_critical();
+    uint32_t saved = neon_irq_save();
     if (gt32u2086_uart_owner[uart_get_index(huart->instance)] != huart) {
-        uart_exit_critical(saved);
+        neon_irq_restore(saved);
         return NEON_ERROR;
     }
     if ((huart->state != NEON_UART_STATE_READY && huart->state != NEON_UART_STATE_BUSY_TX) ||
         (uart_dma_mask[uart_get_index(huart->instance)] & (1U << NEON_UART_DMA_RX)) != 0U ||
         (huart->instance->LCR & UART_LCR_DLAB_Msk) != 0U) {
-        uart_exit_critical(saved);
+        neon_irq_restore(saved);
         return NEON_BUSY;
     }
 
     huart->error_code = NEON_UART_ERROR_NONE;
     huart->clock_status = 0U;
-    uint32_t ready;
-    if (uart_config(huart)->status_source == NEON_UART_STATUS_SOURCE_HARDWARE) {
-        /* One LSR snapshot retains errors that a second status read may lose. */
-        uint32_t line_status = huart->instance->LSR;
-        ready = line_status & UART_LSR_DR_Msk;
-        uart_update_receive_errors(huart, line_status);
-    } else {
-        ready = uart_rx_ready(huart);
-    }
+    /* One LSR snapshot retains errors that a second status read may lose. */
+    uint32_t line_status = huart->instance->LSR;
+    uint32_t ready = line_status & UART_LSR_DR_Msk;
+    uart_update_receive_errors(huart, line_status);
 
     neon_status_t status = NEON_TIMEOUT;
     if (huart->error_code != NEON_UART_ERROR_NONE) {
@@ -346,7 +338,7 @@ neon_status_t neon_uart_try_receive(neon_uart_handle_t *huart, uint32_t *data) {
         *data = huart->instance->RBR_DLL_THR & UART_RBR_RDATA_Msk;
         status = NEON_OK;
     }
-    uart_exit_critical(saved);
+    neon_irq_restore(saved);
     return status;
 }
 
@@ -376,20 +368,19 @@ neon_status_t neon_uart_set_dma(neon_uart_handle_t *huart, neon_uart_dma_directi
         (direction != NEON_UART_DMA_RX && direction != NEON_UART_DMA_TX)) {
         return NEON_INVALID_PARAM;
     }
-    uint32_t saved = uart_enter_critical();
+    uint32_t saved = neon_irq_save();
     uint32_t index = uart_get_index(huart->instance);
     if (gt32u2086_uart_owner[index] != huart) {
-        uart_exit_critical(saved);
+        neon_irq_restore(saved);
         return NEON_ERROR;
     }
     if (huart->state != NEON_UART_STATE_READY || (count != 0U && uart_dma_mask[index] != 0U)) {
-        uart_exit_critical(saved);
+        neon_irq_restore(saved);
         return NEON_BUSY;
     }
     if (count != 0U && (uart_configs[index].fifo_state != NEON_UART_FIFO_ENABLE ||
-                       uart_configs[index].word_length != NEON_UART_WORD_LENGTH_8B ||
-                       uart_configs[index].status_source != NEON_UART_STATUS_SOURCE_HARDWARE)) {
-        uart_exit_critical(saved);
+                        uart_configs[index].word_length != NEON_UART_WORD_LENGTH_8B)) {
+        neon_irq_restore(saved);
         return NEON_NOT_SUPPORTED;
     }
     volatile uint32_t *control = direction == NEON_UART_DMA_RX ? &huart->instance->DMA_RX : &huart->instance->DMA_TX;
@@ -401,20 +392,37 @@ neon_status_t neon_uart_set_dma(neon_uart_handle_t *huart, neon_uart_dma_directi
         huart->error_code = NEON_UART_ERROR_NONE;
         huart->clock_status = 0U;
         uart_dma_mask[index] = 1U << direction;
-        __DMB();
+        neon_dmb();
         *control = ((uint32_t)count << UART_DMA_RX_TOTAL_BYTES_Pos) | UART_DMA_RX_ENABLE_Msk;
     } else {
         if (direction == NEON_UART_DMA_RX) {
             uart_update_receive_errors(huart, huart->instance->LSR);
-            if (huart->error_code != NEON_UART_ERROR_NONE) { status = NEON_ERROR; }
+            if (huart->error_code != NEON_UART_ERROR_NONE) {
+                status = NEON_ERROR;
+            }
         }
         /* Preserve the error snapshot above, then acknowledge DMA/line flags. */
         (void)huart->instance->IIR_FCR;
         uart_dma_mask[index] &= ~(1U << direction);
-        __DSB();
+        neon_dsb();
     }
-    uart_exit_critical(saved);
+    neon_irq_restore(saved);
     return status;
+}
+
+/** @copydoc neon_uart_is_dma_complete */
+neon_status_t neon_uart_is_dma_complete(const neon_uart_handle_t *huart, neon_uart_dma_direction_t direction,
+                                        uint32_t *complete) {
+    if (huart == NULL || complete == NULL || uart_is_valid_instance(huart->instance) == 0U ||
+        (direction != NEON_UART_DMA_RX && direction != NEON_UART_DMA_TX)) {
+        return NEON_INVALID_PARAM;
+    }
+    if (gt32u2086_uart_owner[uart_get_index(huart->instance)] != huart || huart->state == NEON_UART_STATE_RESET) {
+        return NEON_ERROR;
+    }
+    uint32_t control = (direction == NEON_UART_DMA_RX) ? huart->instance->DMA_RX : huart->instance->DMA_TX;
+    *complete = ((control & UART_DMA_RX_TRAN_DONE_Msk) != 0U) ? 1U : 0U;
+    return NEON_OK;
 }
 
 /** @copydoc neon_uart_transmit_words */
@@ -449,7 +457,7 @@ neon_status_t neon_uart_enable_interrupt(neon_uart_handle_t *huart, uint32_t int
         return NEON_ERROR;
     }
 
-    primask = uart_enter_critical();
+    primask = neon_irq_save();
     huart->instance->LCR &= ~UART_LCR_DLAB_Msk;
     ier = huart->instance->IER_DLM | (interrupts & NEON_UART_INTERRUPT_ALL);
     if ((interrupts & NEON_UART_INTERRUPT_AUTO_CLEAR) != 0U) {
@@ -459,7 +467,7 @@ neon_status_t neon_uart_enable_interrupt(neon_uart_handle_t *huart, uint32_t int
         ier |= UART_IER_AUCLR_Msk;
     }
     huart->instance->IER_DLM = ier;
-    uart_exit_critical(primask);
+    neon_irq_restore(primask);
     return NEON_OK;
 }
 
@@ -477,7 +485,7 @@ neon_status_t neon_uart_disable_interrupt(neon_uart_handle_t *huart, uint32_t in
         return NEON_ERROR;
     }
 
-    primask = uart_enter_critical();
+    primask = neon_irq_save();
     huart->instance->LCR &= ~UART_LCR_DLAB_Msk;
     ier = huart->instance->IER_DLM & ~(interrupts & NEON_UART_INTERRUPT_ALL);
     if ((interrupts & NEON_UART_INTERRUPT_AUTO_CLEAR) != 0U) {
@@ -487,7 +495,7 @@ neon_status_t neon_uart_disable_interrupt(neon_uart_handle_t *huart, uint32_t in
         ier &= ~UART_IER_AUCLR_Msk;
     }
     huart->instance->IER_DLM = ier;
-    uart_exit_critical(primask);
+    neon_irq_restore(primask);
     return NEON_OK;
 }
 
@@ -528,15 +536,14 @@ neon_status_t neon_uart_get_interrupt_id(const neon_uart_handle_t *huart, neon_u
 }
 
 /** @copydoc neon_uart_is_interrupt_pending */
-neon_status_t neon_uart_is_interrupt_pending(const neon_uart_handle_t *huart, uint8_t *pending) {
-    if ((huart == 0) || (pending == 0) || (uart_is_valid_instance((huart == 0) ? 0 : huart->instance) == 0U)) {
+neon_status_t neon_uart_is_interrupt_pending(const neon_uart_handle_t *huart, uint32_t *pending) {
+    if ((huart == NULL) || (pending == NULL) || (uart_is_valid_instance(huart->instance) == 0U)) {
         return NEON_INVALID_PARAM;
     }
     if (gt32u2086_uart_owner[uart_get_index(huart->instance)] != huart || huart->state == NEON_UART_STATE_RESET) {
         return NEON_ERROR;
     }
-    const uint32_t result_word = ((huart->instance->IIR_FCR & UART_IIR_IPEND_Msk) != 0U) ? 1U : 0U;
-    memcpy(pending, &result_word, 1U);
+    *pending = ((huart->instance->IIR_FCR & UART_IIR_IPEND_Msk) != 0U) ? 1U : 0U;
     return NEON_OK;
 }
 
@@ -576,21 +583,16 @@ static neon_status_t uart_apply_config(neon_uart_handle_t *huart, const neon_uar
         return NEON_NOT_SUPPORTED;
     }
 
-    status = uart_validate_pin_route(huart, settings);
-    if (status != NEON_OK) {
-        return status;
-    }
-
     index = uart_get_index(huart->instance);
-    primask = uart_enter_critical();
+    primask = neon_irq_save();
     if (huart->state != NEON_UART_STATE_INITIALIZED || gt32u2086_uart_owner[index] != 0) {
-        uart_exit_critical(primask);
+        neon_irq_restore(primask);
         return NEON_BUSY;
     }
     gt32u2086_uart_owner[index] = huart;
     memcpy(&uart_configs[index], settings, sizeof(*settings));
     huart->state = NEON_UART_STATE_BUSY_CONFIG;
-    uart_exit_critical(primask);
+    neon_irq_restore(primask);
     huart->error_code = NEON_UART_ERROR_NONE;
     huart->clock_status = 0U;
     huart->private_context = 0U;
@@ -646,16 +648,6 @@ static neon_status_t uart_apply_config(neon_uart_handle_t *huart, const neon_uar
     return NEON_OK;
 }
 
-static uint32_t uart_enter_critical(void) {
-    uint32_t primask = __get_PRIMASK();
-    __disable_irq();
-    return primask;
-}
-
-static void uart_exit_critical(uint32_t primask) {
-    __set_PRIMASK(primask);
-}
-
 static uint8_t uart_is_valid_instance(const UART_TypeDef *instance) {
     return ((instance == UART0) || (instance == UART1) || (instance == UART2) || (instance == UART3) ||
             (instance == UART4))
@@ -705,88 +697,9 @@ static uint8_t uart_is_valid_config(const neon_uart_config_t *config) {
             (config->fifo_state <= NEON_UART_FIFO_ENABLE) &&
             (config->fifo_threshold <= NEON_UART_FIFO_THRESHOLD_FULL) &&
             (config->hardware_flow_control <= NEON_UART_HWCONTROL_RTS_AUTO_FLOW) &&
-            (config->pin_config <= NEON_UART_PIN_CONFIG_KEEP) &&
-            (config->status_source <= NEON_UART_STATUS_SOURCE_FVP_MSR))
+            (config->pin_config <= NEON_UART_PIN_CONFIG_KEEP))
                ? 1U
                : 0U;
-}
-
-static uint8_t uart_map_contains_function(const gt32u2086_syscsr_pin_function_map_t *map,
-                                          gt32u2086_syscsr_pin_function_t function) {
-    uint32_t index;
-
-    for (index = 0U; index < 4U; index++) {
-        if (map->mux_function[index] == function) {
-            return 1U;
-        }
-    }
-    return 0U;
-}
-
-static neon_status_t uart_validate_physical_route(gt32u2086_syscsr_physical_pin_t tx_pin,
-                                                  gt32u2086_syscsr_pin_function_t tx_function,
-                                                  gt32u2086_syscsr_physical_pin_t rx_pin,
-                                                  gt32u2086_syscsr_pin_function_t rx_function) {
-    gt32u2086_syscsr_physical_pad_map_t pad_map;
-    gt32u2086_syscsr_pin_function_map_t function_map;
-    neon_status_t status;
-
-    status = gt32u2086_syscsr_get_physical_pad_map(tx_pin, &pad_map);
-    if (status != NEON_OK) {
-        return status;
-    }
-    status = gt32u2086_syscsr_get_pin_function_map(tx_pin, &function_map);
-    if ((status != NEON_OK) || (uart_map_contains_function(&function_map, tx_function) == 0U)) {
-        return (status == NEON_OK) ? NEON_NOT_MAPPED : status;
-    }
-
-    status = gt32u2086_syscsr_get_physical_pad_map(rx_pin, &pad_map);
-    if (status != NEON_OK) {
-        return status;
-    }
-    status = gt32u2086_syscsr_get_pin_function_map(rx_pin, &function_map);
-    if ((status != NEON_OK) || (uart_map_contains_function(&function_map, rx_function) == 0U)) {
-        return (status == NEON_OK) ? NEON_NOT_MAPPED : status;
-    }
-
-    return NEON_OK;
-}
-
-static neon_status_t uart_validate_pin_route(const neon_uart_handle_t *huart, const neon_uart_config_t *settings) {
-    if (settings->pin_config == NEON_UART_PIN_CONFIG_KEEP) {
-        return NEON_OK;
-    }
-
-    /* The pinmux LL table now only describes TX/RX, without the route RTS/CTS. Do not silently enable
-   * flow-control when AUTO because the handshake path may not yet output a battery. */
-    if (settings->hardware_flow_control != NEON_UART_HWCONTROL_NONE) {
-        return NEON_NOT_MAPPED;
-    }
-
-    if (huart->instance == UART0) {
-        return uart_validate_physical_route(SYSCSR_PIN_50, SYSCSR_PIN_FUNCTION_UART0_TX, SYSCSR_PIN_51,
-                                            SYSCSR_PIN_FUNCTION_UART0_RX);
-    }
-    if (huart->instance == UART1) {
-        return uart_validate_physical_route(SYSCSR_PIN_58, SYSCSR_PIN_FUNCTION_UART1_TX, SYSCSR_PIN_59,
-                                            SYSCSR_PIN_FUNCTION_UART1_RX);
-    }
-    if (huart->instance == UART2) {
-        return uart_validate_physical_route(SYSCSR_PIN_12, SYSCSR_PIN_FUNCTION_UART2_TX, SYSCSR_PIN_13,
-                                            SYSCSR_PIN_FUNCTION_UART2_RX);
-    }
-
-    if (huart->instance == UART3) {
-        return uart_validate_physical_route(SYSCSR_PIN_24, SYSCSR_PIN_FUNCTION_UART3_TX, SYSCSR_PIN_25,
-                                            SYSCSR_PIN_FUNCTION_UART3_RX);
-    }
-
-    if (huart->instance == UART4) {
-        return uart_validate_physical_route(SYSCSR_PIN_26, SYSCSR_PIN_FUNCTION_UART4_TX, SYSCSR_PIN_48,
-                                            SYSCSR_PIN_FUNCTION_UART4_RX);
-    }
-
-    return NEON_NOT_MAPPED;
 }
 
 static neon_status_t uart_configure_two_pins(neon_uart_handle_t *huart, gt32u2086_syscsr_physical_pin_t tx_pin,
@@ -888,36 +801,28 @@ static uint32_t uart_fifo_bits(const neon_uart_config_t *config) {
     return (config->fifo_state == NEON_UART_FIFO_ENABLE) ? 0U : UART_FCR_FIFOEN_Msk;
 }
 
-static neon_status_t uart_set_baud_rate_raw(UART_TypeDef *instance, uint32_t clock_frequency_hz, uint32_t baud_rate,
-                                            neon_uart_over_sampling_t over_sampling) {
-    uint32_t oversampling;
-    uint32_t denominator;
-    uint32_t divisor;
-    uint32_t fraction;
-    uint32_t remainder;
-    uint32_t lcr;
-    uint32_t primask;
-
+static neon_status_t uart_compute_baud_divisor(uint32_t clock_frequency_hz, uint32_t baud_rate,
+                                               neon_uart_over_sampling_t over_sampling, uint32_t *divisor_out,
+                                               uint32_t *fraction_out) {
     if ((clock_frequency_hz == 0U) || (baud_rate == 0U) || (baud_rate > 0x00FFFFFFU)) {
         return NEON_INVALID_PARAM;
     }
 
-    oversampling = (over_sampling == NEON_UART_OVERSAMPLING_8) ? 8U : 16U;
-    denominator = baud_rate * oversampling;
+    uint32_t oversampling = (over_sampling == NEON_UART_OVERSAMPLING_8) ? 8U : 16U;
+    uint32_t denominator = baud_rate * oversampling;
     if ((denominator == 0U) || (clock_frequency_hz < denominator)) {
         return NEON_INVALID_PARAM;
     }
 
-    divisor = clock_frequency_hz / denominator;
-    remainder = clock_frequency_hz % denominator;
-    /* Scale down before multiplying by 16 to prevent 32-bit overflow without pulling 64-bit libgcc division. */
-    uint32_t scaled_rem = remainder;
+    uint32_t divisor = clock_frequency_hz / denominator;
+    uint32_t scaled_rem = clock_frequency_hz % denominator;
     uint32_t scaled_den = denominator;
+    /* Scale down before multiplying by 16 to avoid 32-bit overflow without 64-bit libgcc division. */
     while (scaled_den >= 0x08000000U) {
         scaled_rem >>= 1U;
         scaled_den >>= 1U;
     }
-    fraction = ((scaled_rem * 16U) + (scaled_den / 2U)) / scaled_den;
+    uint32_t fraction = ((scaled_rem * 16U) + (scaled_den / 2U)) / scaled_den;
     if (fraction >= 16U) {
         divisor++;
         fraction = 0U;
@@ -926,75 +831,73 @@ static neon_status_t uart_set_baud_rate_raw(UART_TypeDef *instance, uint32_t clo
         return NEON_INVALID_PARAM;
     }
 
-    /* RBR/THR/DLL and IER/DLM share the same address, so all DLAB windows must be atomic for ISR UART. */
-    primask = uart_enter_critical();
-    lcr = instance->LCR;
+    *divisor_out = divisor;
+    *fraction_out = fraction;
+    return NEON_OK;
+}
+
+static neon_status_t uart_set_baud_rate_raw(UART_TypeDef *instance, uint32_t clock_frequency_hz, uint32_t baud_rate,
+                                            neon_uart_over_sampling_t over_sampling) {
+    uint32_t divisor = 0U;
+    uint32_t fraction = 0U;
+    neon_status_t status =
+        uart_compute_baud_divisor(clock_frequency_hz, baud_rate, over_sampling, &divisor, &fraction);
+    if (status != NEON_OK) {
+        return status;
+    }
+
+    /* RBR/THR/DLL and IER/DLM share addresses; keep the DLAB window atomic against ISRs. */
+    uint32_t primask = neon_irq_save();
+    uint32_t lcr = instance->LCR;
     instance->LCR = lcr | UART_LCR_DLAB_Msk;
     instance->RBR_DLL_THR = divisor & UART_DLL_DLSB_Msk;
     instance->IER_DLM = (divisor >> 8U) & UART_DLM_DLSM_Msk;
     instance->DLF = (fraction << UART_DLF_DLF_Pos) & UART_DLF_DLF_Msk;
     instance->LCR = lcr & ~UART_LCR_DLAB_Msk;
-    uart_exit_critical(primask);
-
+    neon_irq_restore(primask);
     return NEON_OK;
 }
 
 static neon_status_t uart_acquire(neon_uart_handle_t *huart, neon_uart_state_t busy_state) {
-    uint32_t primask;
-
-    primask = uart_enter_critical();
+    uint32_t primask = neon_irq_save();
     if (gt32u2086_uart_owner[uart_get_index(huart->instance)] != huart || huart->state == NEON_UART_STATE_RESET) {
-        uart_exit_critical(primask);
+        neon_irq_restore(primask);
         return NEON_ERROR;
     }
     if (huart->state != NEON_UART_STATE_READY) {
-        uart_exit_critical(primask);
+        neon_irq_restore(primask);
         return NEON_BUSY;
     }
     uint32_t dma = uart_dma_mask[uart_get_index(huart->instance)];
     if ((busy_state == NEON_UART_STATE_BUSY_CONFIG && dma != 0U) ||
         (busy_state == NEON_UART_STATE_BUSY_TX && (dma & (1U << NEON_UART_DMA_TX)) != 0U) ||
         (busy_state == NEON_UART_STATE_BUSY_RX && (dma & (1U << NEON_UART_DMA_RX)) != 0U)) {
-        uart_exit_critical(primask);
+        neon_irq_restore(primask);
         return NEON_BUSY;
     }
     huart->state = busy_state;
-    uart_exit_critical(primask);
+    neon_irq_restore(primask);
     return NEON_OK;
 }
 
 static void uart_release(neon_uart_handle_t *huart) {
-    uint32_t primask = uart_enter_critical();
+    uint32_t primask = neon_irq_save();
     huart->state = NEON_UART_STATE_READY;
-    uart_exit_critical(primask);
+    neon_irq_restore(primask);
 }
 
 static void uart_release_owner(neon_uart_handle_t *huart) {
-    uint32_t primask = uart_enter_critical();
+    uint32_t primask = neon_irq_save();
     uart_dma_mask[uart_get_index(huart->instance)] = 0U;
     gt32u2086_uart_owner[uart_get_index(huart->instance)] = 0;
     huart->private_context = 0U;
     huart->state = NEON_UART_STATE_RESET;
-    uart_exit_critical(primask);
-}
-
-static uint8_t uart_tx_ready(const neon_uart_handle_t *huart) {
-    if ((*uart_config(huart)).status_source == NEON_UART_STATUS_SOURCE_FVP_MSR) {
-        return ((huart->instance->MSR & UART_FVP_MSR_TXFF) == 0U) ? 1U : 0U;
-    }
-    /* Table 17: THRF=1 means full; write only when THRF=0. */
-    return ((huart->instance->LSR & UART_LSR_THRF_Msk) == 0U) ? 1U : 0U;
-}
-
-static uint8_t uart_rx_ready(const neon_uart_handle_t *huart) {
-    if ((*uart_config(huart)).status_source == NEON_UART_STATUS_SOURCE_FVP_MSR) {
-        return ((huart->instance->MSR & UART_FVP_MSR_RXFE) == 0U) ? 1U : 0U;
-    }
-    return ((huart->instance->LSR & UART_LSR_DR_Msk) != 0U) ? 1U : 0U;
+    neon_irq_restore(primask);
 }
 
 static neon_status_t uart_wait_tx_ready(const neon_uart_handle_t *huart, uint32_t *timeout_polls) {
-    while (uart_tx_ready(huart) == 0U) {
+    /* Table 17: THRF=1 means full; write only when THRF=0. */
+    while ((huart->instance->LSR & UART_LSR_THRF_Msk) != 0U) {
         if (*timeout_polls == 0U) {
             return NEON_TIMEOUT;
         }
@@ -1006,21 +909,12 @@ static neon_status_t uart_wait_tx_ready(const neon_uart_handle_t *huart, uint32_
 static neon_status_t uart_wait_rx_ready(const neon_uart_handle_t *huart, uint32_t *timeout_polls,
                                         uint32_t *line_status_out) {
     for (;;) {
-        if ((*uart_config(huart)).status_source == NEON_UART_STATUS_SOURCE_FVP_MSR) {
-            if ((huart->instance->MSR & UART_FVP_MSR_RXFE) == 0U) {
-                if (line_status_out != NULL) {
-                    *line_status_out = 0U;
-                }
-                return NEON_OK;
+        uint32_t lsr = huart->instance->LSR;
+        if ((lsr & UART_LSR_DR_Msk) != 0U) {
+            if (line_status_out != NULL) {
+                *line_status_out = lsr;
             }
-        } else {
-            uint32_t lsr = huart->instance->LSR;
-            if ((lsr & UART_LSR_DR_Msk) != 0U) {
-                if (line_status_out != NULL) {
-                    *line_status_out = lsr;
-                }
-                return NEON_OK;
-            }
+            return NEON_OK;
         }
         if (*timeout_polls == 0U) {
             return NEON_TIMEOUT;
@@ -1124,15 +1018,13 @@ static neon_status_t uart_receive_core(neon_uart_handle_t *huart, uint16_t *word
             return status;
         }
 
-        if ((*uart_config(huart)).status_source == NEON_UART_STATUS_SOURCE_HARDWARE) {
-            /* Reuse the single LSR snapshot from uart_wait_rx_ready so clear-on-read errors are preserved. */
-            uart_update_receive_errors(huart, line_status);
-            if (((line_status & line_error_mask) != 0U) || (huart->error_code != NEON_UART_ERROR_NONE)) {
-                /* read RBR to remove error element and release FIFO before error reporting. */
-                (void)huart->instance->RBR_DLL_THR;
-                uart_release(huart);
-                return NEON_ERROR;
-            }
+        /* Reuse the single LSR snapshot from uart_wait_rx_ready so clear-on-read errors are preserved. */
+        uart_update_receive_errors(huart, line_status);
+        if (((line_status & line_error_mask) != 0U) || (huart->error_code != NEON_UART_ERROR_NONE)) {
+            /* Read RBR to remove error element and release FIFO before reporting error. */
+            (void)huart->instance->RBR_DLL_THR;
+            uart_release(huart);
+            return NEON_ERROR;
         }
 
         data = huart->instance->RBR_DLL_THR & UART_RBR_RDATA_Msk;
@@ -1164,17 +1056,17 @@ static neon_status_t uart_clear_fifo(neon_uart_handle_t *huart, uint32_t clear_b
     }
 
     index = uart_get_index(huart->instance);
-    primask = uart_enter_critical();
+    primask = neon_irq_save();
     shadow = gt32u2086_uart_fcr_shadow[index];
     if ((shadow & UART_FCR_FIFOEN_Msk) != 0U) {
         /* Toggling non-FIFO mode would clear both directions, not just one. */
-        uart_exit_critical(primask);
+        neon_irq_restore(primask);
         uart_release(huart);
         return NEON_NOT_SUPPORTED;
     }
     huart->instance->IIR_FCR = shadow | clear_bit;
     huart->instance->IIR_FCR = shadow;
-    uart_exit_critical(primask);
+    neon_irq_restore(primask);
     uart_release(huart);
     return NEON_OK;
 }

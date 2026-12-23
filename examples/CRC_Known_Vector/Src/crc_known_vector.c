@@ -50,7 +50,7 @@ static bool run_vector_test(const char *name, const uint32_t *words, uint32_t wo
     uint32_t calculated_crc = 0U;
     const uint8_t reference_crc = crc8_reference_words(words, word_count);
     const neon_status_t status = neon_crc_calculate(TEST_CRC_INSTANCE, TEST_CRC_POLYNOMIAL, words, word_count,
-                                                    (uint8_t *)&calculated_crc, TEST_CRC_TIMEOUT_POLLS);
+                                                    &calculated_crc, TEST_CRC_TIMEOUT_POLLS);
 
     printf("\n--- %s ---\n", name);
     printf("  Poly=0x%02X Init=0x00 RefIn=FALSE RefOut=FALSE XorOut=0x00\n", (unsigned int)TEST_CRC_POLYNOMIAL);
@@ -130,10 +130,10 @@ static bool run_invalid_length_test(void) {
     static const uint32_t word = 0x12345678U;
     uint32_t result = 0U;
     const neon_status_t zero_status = neon_crc_calculate(TEST_CRC_INSTANCE, TEST_CRC_POLYNOMIAL, &word, 0U,
-                                                         (uint8_t *)&result, TEST_CRC_TIMEOUT_POLLS);
+                                                         &result, TEST_CRC_TIMEOUT_POLLS);
     const neon_status_t oversized_status =
         neon_crc_calculate(TEST_CRC_INSTANCE, TEST_CRC_POLYNOMIAL, &word, NEON_CRC_DATA_LENGTH_MAX + 1U,
-                           (uint8_t *)&result, TEST_CRC_TIMEOUT_POLLS);
+                           &result, TEST_CRC_TIMEOUT_POLLS);
 
     printf("\n--- Invalid length boundaries ---\n");
     printf("  length=0 status=%d; length=%u status=%d; expected=%d\n", (int)zero_status,

@@ -1,19 +1,16 @@
 /**
  * @file neon_pwm.c
- * @brief Implementation for PWM.
- * @details
- * Implements module behavior and target-specific integration.
+ * @brief GT32U2086 two-channel PWM driver implementation.
  */
 
 /*==================================================================================================
 *                                          INCLUDE FILES
 ==================================================================================================*/
 #include "pwm/neon_pwm.h"
-#include <string.h>
-
 #include "crm/neon_crm.h"
+#include "neon_arch.h"
 #include "syscsr/platform/gt32u2086/neon_syscsr_internal.h"
-
+#include "tim/platform/gt32u2086/gt32u2086_tim_core.h"
 #include <stddef.h>
 
 /*==================================================================================================
@@ -29,8 +26,6 @@ static const gt32u2086_syscsr_pin_route_t pwm_routes[3] = {
     {SYSCSR_PIN_48, SYSCSR_PIN_FUNCTION_PWM_T0},
 };
 
-static neon_crm_peripheral_t pwm_crm_peripheral(const TIM_TypeDef *instance);
-
 /*==================================================================================================
 *                                   PRIVATE FUNCTION PROTOTYPES
 ==================================================================================================*/
@@ -39,16 +34,6 @@ static uint8_t pwm_instance_index(const TIM_TypeDef *instance);
 static uint8_t pwm_is_valid_instance(const TIM_TypeDef *instance);
 static neon_status_t pwm_validate_access(const TIM_TypeDef *instance, uint8_t channel);
 static uint32_t pwm_is_initialized(const TIM_TypeDef *instance, uint8_t channel);
-static uint32_t pwm_enter_critical(void);
-static void pwm_exit_critical(uint32_t primask);
-static volatile uint32_t *pwm_ctrl(TIM_TypeDef *instance, uint8_t channel);
-static volatile uint32_t *pwm_prescaler(TIM_TypeDef *instance, uint8_t channel);
-static volatile uint32_t *pwm_period(TIM_TypeDef *instance, uint8_t channel);
-static volatile uint32_t *pwm_pulse(TIM_TypeDef *instance, uint8_t channel);
-static volatile uint32_t *pwm_compare(TIM_TypeDef *instance, uint8_t channel, uint8_t compare);
-static const volatile uint32_t *pwm_counter(const TIM_TypeDef *instance, uint8_t channel);
-static volatile uint32_t *pwm_interrupt(TIM_TypeDef *instance, uint8_t channel);
-static const volatile uint32_t *pwm_status(TIM_TypeDef *instance, uint8_t channel);
 static uint32_t pwm_interrupt_mask(uint32_t interrupts);
 static neon_crm_peripheral_t pwm_crm_peripheral(const TIM_TypeDef *instance);
 
@@ -74,14 +59,6 @@ void neon_pwm_get_default_config(neon_pwm_config_t *config) {
 
 /** @copydoc neon_pwm_init */
 neon_status_t neon_pwm_init(TIM_TypeDef *instance, uint8_t channel, const neon_pwm_config_t *config) {
-    neon_crm_peripheral_t peripheral;
-    neon_status_t status;
-    volatile uint32_t *control;
-    uint32_t control_value;
-    uint32_t primask;
-    uint8_t index;
-    uint8_t compare;
-
     if ((pwm_validate_access(instance, channel) != NEON_OK) || (config == NULL) || (config->period == 0U) ||
         (config->pulse > config->period) || ((config->mode != NEON_PWM_MODE_0) && (config->mode != NEON_PWM_MODE_1)) ||
         ((config->counter_mode != NEON_PWM_COUNTERMODE_UP) && (config->counter_mode != NEON_PWM_COUNTERMODE_DOWN)) ||
@@ -90,23 +67,32 @@ neon_status_t neon_pwm_init(TIM_TypeDef *instance, uint8_t channel, const neon_p
         (uint32_t)config->pin_config > NEON_PWM_PIN_CONFIG_KEEP) {
         return NEON_INVALID_PARAM;
     }
-
     if (config->pin_config == NEON_PWM_PIN_CONFIG_AUTO && channel != NEON_PWM_CHANNEL_0) {
         return NEON_NOT_MAPPED;
     }
 
-    peripheral = pwm_crm_peripheral(instance);
-    status = neon_crm_peripheral_clock_enable(peripheral);
+    if (instance == TIM0) {
+        neon_status_t claim_status = gt32u2086_tim0_claim(channel, GT32U2086_TIM_OWNER_PWM);
+        if (claim_status != NEON_OK) {
+            return claim_status;
+        }
+    }
+
+    neon_crm_peripheral_t peripheral = pwm_crm_peripheral(instance);
+    neon_status_t status = neon_crm_peripheral_clock_enable(peripheral);
     if (status == NEON_OK) {
         status = neon_crm_peripheral_release_reset(peripheral);
     }
     if (status != NEON_OK) {
+        if (instance == TIM0) {
+            gt32u2086_tim0_release(channel, GT32U2086_TIM_OWNER_PWM);
+        }
         return status;
     }
 
     /* CHL is the period boundary and CCR1 drives the PWM output. Keep mode zero
-   * until Start so no partially configured waveform reaches the pin. */
-    control_value = TIM_CTRL_CH0_AUTO_RELOAD_Msk | TIM_CTRL_CH0_CC1_EN_Msk;
+     * until Start so no partially configured waveform reaches the pin. */
+    uint32_t control_value = TIM_CTRL_CH0_AUTO_RELOAD_Msk | TIM_CTRL_CH0_CC1_EN_Msk;
     if (config->counter_mode == NEON_PWM_COUNTERMODE_DOWN) {
         control_value |= TIM_CTRL_CH0_DIRECTION_Msk;
     }
@@ -117,14 +103,17 @@ neon_status_t neon_pwm_init(TIM_TypeDef *instance, uint8_t channel, const neon_p
         control_value |= TIM_CTRL_CH0_CENTER_ALIGN_Msk;
     }
 
-    control = pwm_ctrl(instance, channel);
-    primask = pwm_enter_critical();
+    volatile uint32_t *control = gt32u2086_tim_ctrl_reg(instance, channel);
+    uint8_t index = pwm_instance_index(instance);
+    uint32_t primask = neon_irq_save();
     *control = 0U;
-    index = pwm_instance_index(instance);
     if (config->pin_config == NEON_PWM_PIN_CONFIG_AUTO) {
         status = gt32u2086_syscsr_configure_pins(&pwm_pins[index], &pwm_routes[index], 1U, 0U);
         if (status != NEON_OK) {
-            pwm_exit_critical(primask);
+            neon_irq_restore(primask);
+            if (instance == TIM0) {
+                gt32u2086_tim0_release(channel, GT32U2086_TIM_OWNER_PWM);
+            }
             return status;
         }
         pwm_auto_channels[index] |= 1U << channel;
@@ -134,35 +123,29 @@ neon_status_t neon_pwm_init(TIM_TypeDef *instance, uint8_t channel, const neon_p
             gt32u2086_syscsr_release_pins(&pwm_pins[index]);
         }
     }
-    *pwm_interrupt(instance, channel) = 0U;
-    *pwm_prescaler(instance, channel) = config->prescaler;
-    *pwm_period(instance, channel) = config->period;
-    *pwm_pulse(instance, channel) = config->pulse;
-    for (compare = 2U; compare <= 4U; ++compare) {
-        *pwm_compare(instance, channel, compare) = 0xFFFFFFFFU;
+
+    *gt32u2086_tim_intr_reg(instance, channel) = 0U;
+    *gt32u2086_tim_prsc_reg(instance, channel) = config->prescaler;
+    *gt32u2086_tim_chl_reg(instance, channel) = config->period;
+    *gt32u2086_tim_ccr_reg(instance, channel, 1U) = config->pulse;
+    for (uint8_t compare = 2U; compare <= 4U; ++compare) {
+        *gt32u2086_tim_ccr_reg(instance, channel, compare) = 0xFFFFFFFFU;
     }
     *control = control_value;
-    *pwm_interrupt(instance, channel) = pwm_interrupt_mask(config->interrupts);
-    index = pwm_instance_index(instance);
+    *gt32u2086_tim_intr_reg(instance, channel) = pwm_interrupt_mask(config->interrupts);
     pwm_mode[index][channel] = config->mode;
     pwm_initialized[index][channel] = 1U;
-    pwm_exit_critical(primask);
+    neon_irq_restore(primask);
     return NEON_OK;
 }
 
 /** @copydoc neon_pwm_deinit */
 neon_status_t neon_pwm_deinit(TIM_TypeDef *instance, uint8_t channel) {
-    neon_crm_peripheral_t peripheral;
-    neon_status_t status;
-    uint32_t primask;
-    uint8_t index;
-    uint8_t compare;
-
     if (pwm_validate_access(instance, channel) != NEON_OK) {
         return NEON_INVALID_PARAM;
     }
-    peripheral = pwm_crm_peripheral(instance);
-    status = neon_crm_peripheral_clock_enable(peripheral);
+    neon_crm_peripheral_t peripheral = pwm_crm_peripheral(instance);
+    neon_status_t status = neon_crm_peripheral_clock_enable(peripheral);
     if (status == NEON_OK) {
         status = neon_crm_peripheral_release_reset(peripheral);
     }
@@ -170,98 +153,90 @@ neon_status_t neon_pwm_deinit(TIM_TypeDef *instance, uint8_t channel) {
         return status;
     }
 
-    primask = pwm_enter_critical();
-    *pwm_interrupt(instance, channel) = 0U;
-    *pwm_ctrl(instance, channel) = 0U;
-    *pwm_prescaler(instance, channel) = 0U;
-    *pwm_period(instance, channel) = 0U;
-    for (compare = 1U; compare <= 4U; ++compare) {
-        *pwm_compare(instance, channel, compare) = 0xFFFFFFFFU;
+    uint8_t index = pwm_instance_index(instance);
+    uint32_t primask = neon_irq_save();
+    *gt32u2086_tim_intr_reg(instance, channel) = 0U;
+    *gt32u2086_tim_ctrl_reg(instance, channel) = 0U;
+    *gt32u2086_tim_prsc_reg(instance, channel) = 0U;
+    *gt32u2086_tim_chl_reg(instance, channel) = 0U;
+    for (uint8_t compare = 1U; compare <= 4U; ++compare) {
+        *gt32u2086_tim_ccr_reg(instance, channel, compare) = 0xFFFFFFFFU;
     }
-    index = pwm_instance_index(instance);
     pwm_initialized[index][channel] = 0U;
     pwm_mode[index][channel] = NEON_PWM_MODE_0;
     pwm_auto_channels[index] &= ~(1U << channel);
     if (pwm_auto_channels[index] == 0U) {
         gt32u2086_syscsr_release_pins(&pwm_pins[index]);
     }
-    pwm_exit_critical(primask);
+    neon_irq_restore(primask);
+
+    if (instance == TIM0) {
+        gt32u2086_tim0_release(channel, GT32U2086_TIM_OWNER_PWM);
+    }
     return NEON_OK;
 }
 
 /** @copydoc neon_pwm_start */
 neon_status_t neon_pwm_start(TIM_TypeDef *instance, uint8_t channel) {
-    volatile uint32_t *control;
-    uint32_t primask;
-    uint8_t index;
-
     if (pwm_validate_access(instance, channel) != NEON_OK) {
         return NEON_INVALID_PARAM;
     }
-    index = pwm_instance_index(instance);
     if (pwm_is_initialized(instance, channel) == 0U) {
         return NEON_ERROR;
     }
-    control = pwm_ctrl(instance, channel);
-    primask = pwm_enter_critical();
+    uint8_t index = pwm_instance_index(instance);
+    volatile uint32_t *control = gt32u2086_tim_ctrl_reg(instance, channel);
+    uint32_t primask = neon_irq_save();
     *control = (*control & ~TIM_CTRL_CH0_TIMER_MODE_Msk) |
                (((uint32_t)pwm_mode[index][channel] << TIM_CTRL_CH0_TIMER_MODE_Pos) & TIM_CTRL_CH0_TIMER_MODE_Msk);
-    pwm_exit_critical(primask);
+    neon_irq_restore(primask);
     return NEON_OK;
 }
 
 /** @copydoc neon_pwm_stop */
 neon_status_t neon_pwm_stop(TIM_TypeDef *instance, uint8_t channel) {
-    volatile uint32_t *control;
-    uint32_t primask;
-
     if (pwm_validate_access(instance, channel) != NEON_OK) {
         return NEON_INVALID_PARAM;
     }
     if (pwm_is_initialized(instance, channel) == 0U) {
         return NEON_ERROR;
     }
-    control = pwm_ctrl(instance, channel);
-    primask = pwm_enter_critical();
+    volatile uint32_t *control = gt32u2086_tim_ctrl_reg(instance, channel);
+    uint32_t primask = neon_irq_save();
     *control &= ~TIM_CTRL_CH0_TIMER_MODE_Msk;
-    pwm_exit_critical(primask);
+    neon_irq_restore(primask);
     return NEON_OK;
 }
 
 /** @copydoc neon_pwm_is_running */
-neon_status_t neon_pwm_is_running(TIM_TypeDef *instance, uint8_t channel, uint8_t *running) {
+neon_status_t neon_pwm_is_running(TIM_TypeDef *instance, uint8_t channel, uint32_t *running) {
     if ((pwm_validate_access(instance, channel) != NEON_OK) || (running == NULL)) {
         return NEON_INVALID_PARAM;
     }
     if (pwm_is_initialized(instance, channel) == 0U) {
         return NEON_ERROR;
     }
-    {
-        uint32_t mode = *pwm_ctrl(instance, channel) & TIM_CTRL_CH0_TIMER_MODE_Msk;
-        const uint32_t result_word =
-            ((mode == (uint32_t)NEON_PWM_MODE_0) || (mode == (uint32_t)NEON_PWM_MODE_1)) ? 1U : 0U;
-        memcpy(running, &result_word, 1U);
-    }
+    uint32_t mode = (*gt32u2086_tim_ctrl_reg(instance, channel) & TIM_CTRL_CH0_TIMER_MODE_Msk) >>
+                    TIM_CTRL_CH0_TIMER_MODE_Pos;
+    *running = ((mode == (uint32_t)NEON_PWM_MODE_0) || (mode == (uint32_t)NEON_PWM_MODE_1)) ? 1U : 0U;
     return NEON_OK;
 }
 
 /** @copydoc neon_pwm_set_period */
 neon_status_t neon_pwm_set_period(TIM_TypeDef *instance, uint8_t channel, uint32_t period) {
-    uint32_t primask;
-
     if ((pwm_validate_access(instance, channel) != NEON_OK) || (period == 0U)) {
         return NEON_INVALID_PARAM;
     }
     if (pwm_is_initialized(instance, channel) == 0U) {
         return NEON_ERROR;
     }
-    primask = pwm_enter_critical();
-    if (*pwm_pulse(instance, channel) > period) {
-        pwm_exit_critical(primask);
+    uint32_t primask = neon_irq_save();
+    if (*gt32u2086_tim_ccr_reg(instance, channel, 1U) > period) {
+        neon_irq_restore(primask);
         return NEON_INVALID_PARAM;
     }
-    *pwm_period(instance, channel) = period;
-    pwm_exit_critical(primask);
+    *gt32u2086_tim_chl_reg(instance, channel) = period;
+    neon_irq_restore(primask);
     return NEON_OK;
 }
 
@@ -273,27 +248,25 @@ neon_status_t neon_pwm_get_period(TIM_TypeDef *instance, uint8_t channel, uint32
     if (pwm_is_initialized(instance, channel) == 0U) {
         return NEON_ERROR;
     }
-    *period = *pwm_period(instance, channel);
+    *period = *gt32u2086_tim_chl_reg(instance, channel);
     return NEON_OK;
 }
 
 /** @copydoc neon_pwm_set_pulse */
 neon_status_t neon_pwm_set_pulse(TIM_TypeDef *instance, uint8_t channel, uint32_t pulse) {
-    uint32_t primask;
-
     if (pwm_validate_access(instance, channel) != NEON_OK) {
         return NEON_INVALID_PARAM;
     }
     if (pwm_is_initialized(instance, channel) == 0U) {
         return NEON_ERROR;
     }
-    primask = pwm_enter_critical();
-    if (pulse > *pwm_period(instance, channel)) {
-        pwm_exit_critical(primask);
+    uint32_t primask = neon_irq_save();
+    if (pulse > *gt32u2086_tim_chl_reg(instance, channel)) {
+        neon_irq_restore(primask);
         return NEON_INVALID_PARAM;
     }
-    *pwm_pulse(instance, channel) = pulse;
-    pwm_exit_critical(primask);
+    *gt32u2086_tim_ccr_reg(instance, channel, 1U) = pulse;
+    neon_irq_restore(primask);
     return NEON_OK;
 }
 
@@ -305,7 +278,7 @@ neon_status_t neon_pwm_get_pulse(TIM_TypeDef *instance, uint8_t channel, uint32_
     if (pwm_is_initialized(instance, channel) == 0U) {
         return NEON_ERROR;
     }
-    *pulse = *pwm_pulse(instance, channel);
+    *pulse = *gt32u2086_tim_ccr_reg(instance, channel, 1U);
     return NEON_OK;
 }
 
@@ -317,7 +290,7 @@ neon_status_t neon_pwm_get_counter(TIM_TypeDef *instance, uint8_t channel, uint3
     if (pwm_is_initialized(instance, channel) == 0U) {
         return NEON_ERROR;
     }
-    *counter = *pwm_counter(instance, channel);
+    *counter = *gt32u2086_tim_cnt_reg(instance, channel);
     return NEON_OK;
 }
 
@@ -329,7 +302,7 @@ neon_status_t neon_pwm_set_prescaler(TIM_TypeDef *instance, uint8_t channel, uin
     if (pwm_is_initialized(instance, channel) == 0U) {
         return NEON_ERROR;
     }
-    *pwm_prescaler(instance, channel) = prescaler;
+    *gt32u2086_tim_prsc_reg(instance, channel) = prescaler;
     return NEON_OK;
 }
 
@@ -341,14 +314,12 @@ neon_status_t neon_pwm_get_prescaler(TIM_TypeDef *instance, uint8_t channel, uin
     if (pwm_is_initialized(instance, channel) == 0U) {
         return NEON_ERROR;
     }
-    *prescaler = *pwm_prescaler(instance, channel);
+    *prescaler = *gt32u2086_tim_prsc_reg(instance, channel);
     return NEON_OK;
 }
 
 /** @copydoc neon_pwm_enable_interrupt */
 neon_status_t neon_pwm_enable_interrupt(TIM_TypeDef *instance, uint8_t channel, uint32_t interrupts) {
-    volatile uint32_t *reg;
-    uint32_t primask;
     if ((pwm_validate_access(instance, channel) != NEON_OK) || (interrupts == 0U) ||
         ((interrupts & ~NEON_PWM_INTERRUPT_ALL) != 0U)) {
         return NEON_INVALID_PARAM;
@@ -356,17 +327,15 @@ neon_status_t neon_pwm_enable_interrupt(TIM_TypeDef *instance, uint8_t channel, 
     if (pwm_is_initialized(instance, channel) == 0U) {
         return NEON_ERROR;
     }
-    reg = pwm_interrupt(instance, channel);
-    primask = pwm_enter_critical();
+    volatile uint32_t *reg = gt32u2086_tim_intr_reg(instance, channel);
+    uint32_t primask = neon_irq_save();
     *reg |= pwm_interrupt_mask(interrupts);
-    pwm_exit_critical(primask);
+    neon_irq_restore(primask);
     return NEON_OK;
 }
 
 /** @copydoc neon_pwm_disable_interrupt */
 neon_status_t neon_pwm_disable_interrupt(TIM_TypeDef *instance, uint8_t channel, uint32_t interrupts) {
-    volatile uint32_t *reg;
-    uint32_t primask;
     if ((pwm_validate_access(instance, channel) != NEON_OK) || (interrupts == 0U) ||
         ((interrupts & ~NEON_PWM_INTERRUPT_ALL) != 0U)) {
         return NEON_INVALID_PARAM;
@@ -374,18 +343,16 @@ neon_status_t neon_pwm_disable_interrupt(TIM_TypeDef *instance, uint8_t channel,
     if (pwm_is_initialized(instance, channel) == 0U) {
         return NEON_ERROR;
     }
-    reg = pwm_interrupt(instance, channel);
-    primask = pwm_enter_critical();
+    volatile uint32_t *reg = gt32u2086_tim_intr_reg(instance, channel);
+    uint32_t primask = neon_irq_save();
     *reg &= ~pwm_interrupt_mask(interrupts);
-    pwm_exit_critical(primask);
+    neon_irq_restore(primask);
     return NEON_OK;
 }
 
 /** @copydoc neon_pwm_is_interrupt_enabled */
 neon_status_t neon_pwm_is_interrupt_enabled(TIM_TypeDef *instance, uint8_t channel, uint32_t interrupts,
-                                            uint8_t *enabled) {
-    uint32_t mask;
-
+                                            uint32_t *enabled) {
     if ((pwm_validate_access(instance, channel) != NEON_OK) || (interrupts == 0U) ||
         ((interrupts & ~NEON_PWM_INTERRUPT_ALL) != 0U) || (enabled == NULL)) {
         return NEON_INVALID_PARAM;
@@ -393,22 +360,20 @@ neon_status_t neon_pwm_is_interrupt_enabled(TIM_TypeDef *instance, uint8_t chann
     if (pwm_is_initialized(instance, channel) == 0U) {
         return NEON_ERROR;
     }
-    mask = pwm_interrupt_mask(interrupts);
-    const uint32_t result_word = ((*pwm_interrupt(instance, channel) & mask) == mask) ? 1U : 0U;
-    memcpy(enabled, &result_word, 1U);
+    uint32_t mask = pwm_interrupt_mask(interrupts);
+    *enabled = ((*gt32u2086_tim_intr_reg(instance, channel) & mask) == mask) ? 1U : 0U;
     return NEON_OK;
 }
 
 /** @copydoc neon_pwm_get_active_flags */
 neon_status_t neon_pwm_get_active_flags(TIM_TypeDef *instance, uint8_t channel, uint32_t *flags) {
-    uint32_t value;
     if ((pwm_validate_access(instance, channel) != NEON_OK) || (flags == NULL)) {
         return NEON_INVALID_PARAM;
     }
     if (pwm_is_initialized(instance, channel) == 0U) {
         return NEON_ERROR;
     }
-    value = *pwm_status(instance, channel);
+    uint32_t value = *gt32u2086_tim_stt_reg(instance, channel);
     *flags = 0U;
     if ((value & TIM_STT_CH0_UP_FLAG_Msk) != 0U) {
         *flags |= NEON_PWM_FLAG_UPDATE;
@@ -420,17 +385,14 @@ neon_status_t neon_pwm_get_active_flags(TIM_TypeDef *instance, uint8_t channel, 
 }
 
 /** @copydoc neon_pwm_is_active_flag */
-neon_status_t neon_pwm_is_active_flag(TIM_TypeDef *instance, uint8_t channel, uint32_t flags, uint8_t *active) {
-    uint32_t active_flags;
-    neon_status_t status;
-
+neon_status_t neon_pwm_is_active_flag(TIM_TypeDef *instance, uint8_t channel, uint32_t flags, uint32_t *active) {
     if ((flags == 0U) || ((flags & ~NEON_PWM_FLAG_ALL) != 0U) || (active == NULL)) {
         return NEON_INVALID_PARAM;
     }
-    status = neon_pwm_get_active_flags(instance, channel, &active_flags);
+    uint32_t active_flags = 0U;
+    neon_status_t status = neon_pwm_get_active_flags(instance, channel, &active_flags);
     if (status == NEON_OK) {
-        const uint32_t result_word = ((active_flags & flags) == flags) ? 1U : 0U;
-        memcpy(active, &result_word, 1U);
+        *active = ((active_flags & flags) == flags) ? 1U : 0U;
     }
     return status;
 }
@@ -443,7 +405,6 @@ neon_status_t neon_pwm_clear_flags(TIM_TypeDef *instance, uint8_t channel, uint3
     if (pwm_is_initialized(instance, channel) == 0U) {
         return NEON_ERROR;
     }
-    /* Same read-only live STT as TIM: a read does not clear the event. */
     return NEON_NOT_SUPPORTED;
 }
 
@@ -464,99 +425,7 @@ static neon_status_t pwm_validate_access(const TIM_TypeDef *instance, uint8_t ch
 }
 
 static uint32_t pwm_is_initialized(const TIM_TypeDef *instance, uint8_t channel) {
-    neon_field8_t clock_enabled = 0U;
-    neon_field8_t reset_asserted = 1U;
-    neon_crm_peripheral_t peripheral;
-    uint32_t control;
-    const uint32_t configured_mask = TIM_CTRL_CH0_AUTO_RELOAD_Msk | TIM_CTRL_CH0_CC1_EN_Msk;
-
-    if (pwm_initialized[pwm_instance_index(instance)][channel] == 0U) {
-        return 0U;
-    }
-
-    peripheral = pwm_crm_peripheral(instance);
-    if ((neon_crm_is_peripheral_clock_enabled(peripheral, (uint8_t *)&clock_enabled) != NEON_OK) ||
-        (clock_enabled == 0U)) {
-        return 0U;
-    }
-    if (neon_crm_is_peripheral_reset_asserted(peripheral, (uint8_t *)&reset_asserted) != NEON_OK) {
-        return 0U;
-    }
-    if (reset_asserted != 0U) {
-        pwm_initialized[pwm_instance_index(instance)][channel] = 0U;
-        return 0U;
-    }
-
-    /* CRM can reset the PWM block without clearing this driver's SRAM state. */
-    control = (channel == NEON_PWM_CHANNEL_1) ? instance->CTRL_CH1 : instance->CTRL_CH0;
-    if ((control & configured_mask) != configured_mask) {
-        pwm_initialized[pwm_instance_index(instance)][channel] = 0U;
-        return 0U;
-    }
-    return 1U;
-}
-
-static uint32_t pwm_enter_critical(void) {
-    uint32_t primask = __get_PRIMASK();
-    __disable_irq();
-    return primask;
-}
-
-static void pwm_exit_critical(uint32_t primask) {
-    __set_PRIMASK(primask);
-}
-
-static volatile uint32_t *pwm_ctrl(TIM_TypeDef *instance, uint8_t channel) {
-    return (channel == NEON_PWM_CHANNEL_1) ? &instance->CTRL_CH1 : &instance->CTRL_CH0;
-}
-
-static volatile uint32_t *pwm_prescaler(TIM_TypeDef *instance, uint8_t channel) {
-    return (channel == NEON_PWM_CHANNEL_1) ? &instance->PRSC_CH1 : &instance->PRSC_CH0;
-}
-
-static volatile uint32_t *pwm_period(TIM_TypeDef *instance, uint8_t channel) {
-    return (channel == NEON_PWM_CHANNEL_1) ? &instance->CHL_CH1 : &instance->CHL_CH0;
-}
-
-static volatile uint32_t *pwm_pulse(TIM_TypeDef *instance, uint8_t channel) {
-    return (channel == NEON_PWM_CHANNEL_1) ? &instance->CCR1_CH1 : &instance->CCR1_CH0;
-}
-
-static volatile uint32_t *pwm_compare(TIM_TypeDef *instance, uint8_t channel, uint8_t compare) {
-    if (channel == NEON_PWM_CHANNEL_1) {
-        if (compare == 2U) {
-            return &instance->CCR2_CH1;
-        }
-        if (compare == 3U) {
-            return &instance->CCR3_CH1;
-        }
-        if (compare == 4U) {
-            return &instance->CCR4_CH1;
-        }
-        return &instance->CCR1_CH1;
-    }
-    if (compare == 2U) {
-        return &instance->CCR2_CH0;
-    }
-    if (compare == 3U) {
-        return &instance->CCR3_CH0;
-    }
-    if (compare == 4U) {
-        return &instance->CCR4_CH0;
-    }
-    return &instance->CCR1_CH0;
-}
-
-static const volatile uint32_t *pwm_counter(const TIM_TypeDef *instance, uint8_t channel) {
-    return (channel == NEON_PWM_CHANNEL_1) ? &instance->CNT_CH1 : &instance->CNT_CH0;
-}
-
-static volatile uint32_t *pwm_interrupt(TIM_TypeDef *instance, uint8_t channel) {
-    return (channel == NEON_PWM_CHANNEL_1) ? &instance->INTR_EN_CH1 : &instance->INTR_EN_CH0;
-}
-
-static const volatile uint32_t *pwm_status(TIM_TypeDef *instance, uint8_t channel) {
-    return (channel == NEON_PWM_CHANNEL_1) ? &instance->STT_CH1 : &instance->STT_CH0;
+    return pwm_initialized[pwm_instance_index(instance)][channel];
 }
 
 static uint32_t pwm_interrupt_mask(uint32_t interrupts) {

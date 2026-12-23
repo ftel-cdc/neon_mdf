@@ -1,26 +1,31 @@
 /**
  * @file neon_trng.c
- * @brief Implementation for TRNG.
- * @details
- * Implements module behavior and target-specific integration.
+ * @brief GT32U2086 hardware TRNG driver implementation.
  */
 
 /*==================================================================================================
 *                                          INCLUDE FILES
 ==================================================================================================*/
 #include "trng/neon_trng.h"
+#include "crm/neon_crm.h"
+#include <stddef.h>
 
 /*==================================================================================================
 *                                        DEFINES AND MACROS
 ==================================================================================================*/
-/* bit location/true mask (inc_gt32u2086/gt32u2086_dti_trng.h). */
-#define TRNG_REC_EN (1U << 0)
-#define TRNG_REC_MODE_NORMAL 0U /* bit1=0 -> normal operation (not LFSR test mode) */
-
-#define TRNG_TREG_TWARM_POS 0U
-#define TRNG_TREG_TWARM_MASK (0x3FFU << TRNG_TREG_TWARM_POS)
-
-#define TRNG_VLD_RNUM (1U << 0)
+#define RNG_REC_EN_Msk (1UL << 0)
+#define RNG_REC_MODE_Msk (1UL << 1)
+#define RNG_TREG_TWARM_Pos 0U
+#define RNG_TREG_TWARM_Msk (0x3FFUL << RNG_TREG_TWARM_Pos)
+#define RNG_VLD_RNUM_Msk (1UL << 0)
+#define RNG_LFSRSTT_DONE_Msk (1UL << 0)
+#define RNG_LFSRSTT_ERROR_Pos 1U
+#define RNG_LFSRSTT_ERROR_Msk (0x1FUL << RNG_LFSRSTT_ERROR_Pos)
+#define TRNG_BIST_LFSR0_LEN 0x3FU
+#define TRNG_BIST_LFSR1_LEN 0x7FU
+#define TRNG_BIST_LFSR2_LEN 0x1FFU
+#define TRNG_BIST_LFSR3_LEN 0x3FFU
+#define TRNG_BIST_LFSR4_LEN 0x0FFFU
 
 /*==================================================================================================
 *                                         GLOBAL FUNCTIONS
@@ -28,48 +33,100 @@
 
 /** @copydoc neon_trng_init */
 neon_status_t neon_trng_init(RNG_TypeDef *instance) {
-    if (instance == 0) {
-        return NEON_ERROR;
+    if (instance != RNG) {
+        return NEON_INVALID_PARAM;
     }
 
-    /* Disable before reconfiguring - match gt32u2086_dti_trng.c::LL_TRNG_Init */
-    instance->REC &= ~TRNG_REC_EN;
-    instance->TREG = (instance->TREG & ~TRNG_TREG_TWARM_MASK) |
-                     ((NEON_TRNG_WARMUP_DEFAULT << TRNG_TREG_TWARM_POS) & TRNG_TREG_TWARM_MASK);
-    instance->REC = TRNG_REC_EN | TRNG_REC_MODE_NORMAL;
+    neon_status_t status = neon_crm_peripheral_clock_enable(NEON_CRM_PERIPHERAL_TRNG);
+    if (status == NEON_OK) {
+        status = neon_crm_peripheral_reset(NEON_CRM_PERIPHERAL_TRNG);
+    }
+    if (status != NEON_OK) {
+        return status;
+    }
 
+    instance->REC &= ~RNG_REC_EN_Msk;
+    instance->TREG = (instance->TREG & ~RNG_TREG_TWARM_Msk) |
+                     ((NEON_TRNG_WARMUP_DEFAULT << RNG_TREG_TWARM_Pos) & RNG_TREG_TWARM_Msk);
+    instance->REC = RNG_REC_EN_Msk;
     return NEON_OK;
 }
 
 /** @copydoc neon_trng_deinit */
 neon_status_t neon_trng_deinit(RNG_TypeDef *instance) {
-    if (instance == 0) {
-        return NEON_ERROR;
+    if (instance != RNG) {
+        return NEON_INVALID_PARAM;
     }
-    instance->REC = 0;
+    instance->REC = 0U;
     instance->TREG = NEON_TRNG_WARMUP_DEFAULT;
-    return NEON_OK;
+    neon_status_t status = neon_crm_peripheral_reset(NEON_CRM_PERIPHERAL_TRNG);
+    neon_status_t clock_status = neon_crm_peripheral_clock_disable(NEON_CRM_PERIPHERAL_TRNG);
+    return (status != NEON_OK) ? status : clock_status;
 }
 
-/** @copydoc neon_trng_get_random_number * @details
- * * NOT in src_gt32u2086/gt32u2086_dti_trng.c (team only writes config/DeInit/ SetLFSRTestLengths) - newly written
- * pairing LL_TRNG_ReadData/IsDataValid real (2 inline function in inc_gt32u2086/gt32u2086_dti_trng.h) as
- * recommended "data is valid only once VLD is asserted" in original comment LL_TRNG_Init.
- */
+/** @copydoc neon_trng_get_random_number */
 neon_status_t neon_trng_get_random_number(RNG_TypeDef *instance, uint32_t *p_value, uint32_t timeout_polls) {
-    uint32_t remaining;
-
-    if (instance == 0 || p_value == 0) {
+    if (instance != RNG || p_value == NULL) {
+        return NEON_INVALID_PARAM;
+    }
+    if ((instance->REC & (RNG_REC_EN_Msk | RNG_REC_MODE_Msk)) != RNG_REC_EN_Msk) {
         return NEON_ERROR;
     }
 
-    remaining = timeout_polls;
-    while (!(instance->VLD & TRNG_VLD_RNUM)) {
-        if (remaining-- == 0) {
+    uint32_t remaining = timeout_polls;
+    while ((instance->VLD & RNG_VLD_RNUM_Msk) == 0U) {
+        if (remaining-- == 0U) {
             return NEON_TIMEOUT;
         }
     }
 
     *p_value = instance->DAT;
     return NEON_OK;
+}
+
+/** @copydoc neon_trng_run_bist */
+neon_status_t neon_trng_run_bist(RNG_TypeDef *instance, uint32_t *error_bits, uint32_t *sample_out,
+                                 uint32_t timeout_polls) {
+    if (instance != RNG) {
+        return NEON_INVALID_PARAM;
+    }
+
+    neon_status_t status = neon_crm_peripheral_clock_enable(NEON_CRM_PERIPHERAL_TRNG);
+    if (status == NEON_OK) {
+        status = neon_crm_peripheral_reset(NEON_CRM_PERIPHERAL_TRNG);
+    }
+    if (status != NEON_OK) {
+        return status;
+    }
+
+    instance->REC = 0U;
+    instance->LFSR0 = TRNG_BIST_LFSR0_LEN;
+    instance->LFSR1 = TRNG_BIST_LFSR1_LEN;
+    instance->LFSR2 = TRNG_BIST_LFSR2_LEN;
+    instance->LFSR3 = TRNG_BIST_LFSR3_LEN;
+    instance->LFSR4 = TRNG_BIST_LFSR4_LEN;
+    instance->REC = RNG_REC_MODE_Msk | RNG_REC_EN_Msk;
+
+    uint32_t remaining = timeout_polls;
+    uint32_t stt = 0U;
+    for (;;) {
+        stt = instance->LFSRSTT;
+        if ((stt & RNG_LFSRSTT_DONE_Msk) != 0U) {
+            break;
+        }
+        if (remaining-- == 0U) {
+            instance->REC = 0U;
+            return NEON_TIMEOUT;
+        }
+    }
+
+    uint32_t err = (stt & RNG_LFSRSTT_ERROR_Msk) >> RNG_LFSRSTT_ERROR_Pos;
+    if (error_bits != NULL) {
+        *error_bits = err;
+    }
+    if (sample_out != NULL) {
+        *sample_out = instance->DAT;
+    }
+    instance->REC = 0U;
+    return (err == 0U) ? NEON_OK : NEON_ERROR;
 }

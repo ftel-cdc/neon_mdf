@@ -185,7 +185,7 @@ neon_status_t neon_tim_get_mode(TIM_TypeDef *instance, uint8_t channel, neon_tim
  * @param[in,out] running Running.
  * @return NEON_OK on success, or a module error/status code.
  */
-neon_status_t neon_tim_is_running(TIM_TypeDef *instance, uint8_t channel, uint8_t *running);
+neon_status_t neon_tim_is_running(TIM_TypeDef *instance, uint8_t channel, uint32_t *running);
 
 /**
  * @brief Set timer prescaler.
@@ -266,7 +266,7 @@ neon_status_t neon_tim_disable_update_event(TIM_TypeDef *instance, uint8_t chann
  * @param[in,out] enabled Enabled.
  * @return NEON_OK on success, or a module error/status code.
  */
-neon_status_t neon_tim_is_update_event_enabled(TIM_TypeDef *instance, uint8_t channel, uint8_t *enabled);
+neon_status_t neon_tim_is_update_event_enabled(TIM_TypeDef *instance, uint8_t channel, uint32_t *enabled);
 
 /**
  * @brief enable timer auto reload.
@@ -289,7 +289,7 @@ neon_status_t neon_tim_disable_auto_reload(TIM_TypeDef *instance, uint8_t channe
  * @param[in,out] enabled Enabled.
  * @return NEON_OK on success, or a module error/status code.
  */
-neon_status_t neon_tim_is_auto_reload_enabled(TIM_TypeDef *instance, uint8_t channel, uint8_t *enabled);
+neon_status_t neon_tim_is_auto_reload_enabled(TIM_TypeDef *instance, uint8_t channel, uint32_t *enabled);
 
 /**
  * @brief enable timer one pulse mode.
@@ -312,7 +312,7 @@ neon_status_t neon_tim_disable_one_pulse_mode(TIM_TypeDef *instance, uint8_t cha
  * @param[in,out] enabled Enabled.
  * @return NEON_OK on success, or a module error/status code.
  */
-neon_status_t neon_tim_is_one_pulse_mode_enabled(TIM_TypeDef *instance, uint8_t channel, uint8_t *enabled);
+neon_status_t neon_tim_is_one_pulse_mode_enabled(TIM_TypeDef *instance, uint8_t channel, uint32_t *enabled);
 
 /**
  * @brief enable timer center aligned mode.
@@ -335,7 +335,7 @@ neon_status_t neon_tim_disable_center_aligned_mode(TIM_TypeDef *instance, uint8_
  * @param[in,out] enabled Enabled.
  * @return NEON_OK on success, or a module error/status code.
  */
-neon_status_t neon_tim_is_center_aligned_mode_enabled(TIM_TypeDef *instance, uint8_t channel, uint8_t *enabled);
+neon_status_t neon_tim_is_center_aligned_mode_enabled(TIM_TypeDef *instance, uint8_t channel, uint32_t *enabled);
 
 /**
  * @brief Set timer compare value.
@@ -382,7 +382,7 @@ neon_status_t neon_tim_disable_compare_channel(TIM_TypeDef *instance, uint8_t ch
  * @return NEON_OK on success, or a module error/status code.
  */
 neon_status_t neon_tim_is_compare_channel_enabled(TIM_TypeDef *instance, uint8_t channel, uint8_t compare_channel,
-                                                  uint8_t *enabled);
+                                                  uint32_t *enabled);
 
 /**
  * @brief enable timer interrupt.
@@ -412,7 +412,7 @@ neon_status_t neon_tim_disable_interrupt(TIM_TypeDef *instance, uint8_t channel,
  * @return NEON_OK on success, or a module error/status code.
  */
 neon_status_t neon_tim_is_interrupt_enabled(TIM_TypeDef *instance, uint8_t channel, uint32_t interrupts,
-                                            uint8_t *enabled);
+                                            uint32_t *enabled);
 
 /**
  * @brief Read timer active flags.
@@ -435,7 +435,7 @@ neon_status_t neon_tim_get_active_flags(TIM_TypeDef *instance, uint8_t channel, 
  * @param[out] active Receives whether the selected flag is active.
  * @return NEON_OK on success, or a module error/status code.
  */
-neon_status_t neon_tim_is_active_flag(TIM_TypeDef *instance, uint8_t channel, uint32_t flags, uint8_t *active);
+neon_status_t neon_tim_is_active_flag(TIM_TypeDef *instance, uint8_t channel, uint32_t flags, uint32_t *active);
 /**
  * @brief Clear timer flag.
  * @param[in] instance Peripheral register instance.

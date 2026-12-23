@@ -1,12 +1,6 @@
 /**
  * @file neon_tim.c
- * @brief Implementation for timer.
- * @details
- * * Backend find for GT32U2086.
- *
- * Register, POS and MASK are derived from GT32U2086.h created by GT32U2086.yaml. The foundational logic
- * configuration follows gt32u2086_dti_tim.[ch], while parameter checking, clock management and API status
- * are organized in HAL Neon class.
+ * @brief GT32U2086 two-channel hardware timer driver implementation.
  */
 
 /*==================================================================================================
@@ -14,10 +8,9 @@
 ==================================================================================================*/
 
 #include "tim/neon_tim.h"
-#include <string.h>
-
 #include "crm/neon_crm.h"
-
+#include "neon_arch.h"
+#include "tim/platform/gt32u2086/gt32u2086_tim_core.h"
 #include <stddef.h>
 
 /*==================================================================================================
@@ -31,21 +24,12 @@ static uint8_t tim_is_valid_interrupt_mask(uint32_t interrupts, uint8_t allow_em
 static uint8_t tim_is_valid_flag_mask(uint32_t flags);
 static neon_status_t tim_validate_access(const TIM_TypeDef *instance, uint8_t channel);
 static neon_status_t tim_validate_config(const neon_tim_config_t *config);
-static uint32_t tim_enter_critical(void);
-static void tim_exit_critical(uint32_t primask);
-static volatile uint32_t *tim_prescaler_reg(TIM_TypeDef *instance, uint8_t channel);
-static volatile uint32_t *tim_auto_reload_reg(TIM_TypeDef *instance, uint8_t channel);
-static const volatile uint32_t *tim_counter_reg(const TIM_TypeDef *instance, uint8_t channel);
-static volatile uint32_t *tim_control_reg(TIM_TypeDef *instance, uint8_t channel);
-static volatile uint32_t *tim_interrupt_reg(TIM_TypeDef *instance, uint8_t channel);
-static const volatile uint32_t *tim_status_reg(TIM_TypeDef *instance, uint8_t channel);
-static volatile uint32_t *tim_compare_reg(TIM_TypeDef *instance, uint8_t channel, uint8_t compare_channel);
 static uint32_t tim_compare_enable_mask(uint8_t compare_channel);
 static neon_crm_peripheral_t tim_crm_peripheral(const TIM_TypeDef *instance);
 static uint32_t tim_interrupts_to_hw(uint32_t interrupts);
 static uint32_t tim_flags_from_hw(uint32_t value);
 static neon_status_t tim_set_control_bit(TIM_TypeDef *instance, uint8_t channel, uint32_t mask, uint8_t enabled);
-static neon_status_t tim_get_control_bit(TIM_TypeDef *instance, uint8_t channel, uint32_t mask, uint8_t *enabled);
+static neon_status_t tim_get_control_bit(TIM_TypeDef *instance, uint8_t channel, uint32_t mask, uint32_t *enabled);
 
 /*==================================================================================================
 *                                         GLOBAL FUNCTIONS
@@ -69,14 +53,7 @@ void neon_tim_get_default_config(neon_tim_config_t *config) {
 
 /** @copydoc neon_tim_init */
 neon_status_t neon_tim_init(TIM_TypeDef *instance, uint8_t channel, const neon_tim_config_t *init) {
-    neon_status_t status;
-    neon_crm_peripheral_t peripheral;
-    volatile uint32_t *control;
-    uint32_t control_value = 0U;
-    uint32_t primask;
-    uint8_t compare_channel;
-
-    status = tim_validate_access(instance, channel);
+    neon_status_t status = tim_validate_access(instance, channel);
     if (status != NEON_OK) {
         return status;
     }
@@ -85,16 +62,27 @@ neon_status_t neon_tim_init(TIM_TypeDef *instance, uint8_t channel, const neon_t
         return status;
     }
 
-    peripheral = tim_crm_peripheral(instance);
+    if (instance == TIM0) {
+        status = gt32u2086_tim0_claim(channel, GT32U2086_TIM_OWNER_TIM);
+        if (status != NEON_OK) {
+            return status;
+        }
+    }
+
+    neon_crm_peripheral_t peripheral = tim_crm_peripheral(instance);
     status = neon_crm_peripheral_clock_enable(peripheral);
     if (status == NEON_OK) {
-        /* No pulse reset: This reset is common to both CH0 and CH1. */
+        /* Release reset without pulsing so the sibling channel is not disturbed. */
         status = neon_crm_peripheral_release_reset(peripheral);
     }
     if (status != NEON_OK) {
+        if (instance == TIM0) {
+            gt32u2086_tim0_release(channel, GT32U2086_TIM_OWNER_TIM);
+        }
         return status;
     }
 
+    uint32_t control_value = 0U;
     if (init->mode == NEON_TIM_MODE_NORMAL) {
         control_value |= (1U << TIM_CTRL_CH0_TIMER_MODE_Pos) & TIM_CTRL_CH0_TIMER_MODE_Msk;
     }
@@ -104,51 +92,50 @@ neon_status_t neon_tim_init(TIM_TypeDef *instance, uint8_t channel, const neon_t
     if (init->auto_reload_mode == NEON_TIM_AUTORELOAD_ENABLE) {
         control_value |= TIM_CTRL_CH0_AUTO_RELOAD_Msk;
     }
-    if (init->one_pulse_mode == NEON_TIM_ONE_PULSE_SINGLE) {
-        control_value |= TIM_CTRL_CH0_ONE_PULSE_Msk;
-    }
-    if (init->center_aligned_mode == NEON_TIM_CENTER_ALIGNED_ENABLE) {
-        control_value |= TIM_CTRL_CH0_CENTER_ALIGN_Msk;
-    }
 
-    control = tim_control_reg(instance, channel);
-    primask = tim_enter_critical();
-
-    /* Disable counters and interrupt sources before seeing configuration. mode is rewritten at the end, so
-   * config with NORMAL only runs after the entire register is ready. */
+    volatile uint32_t *control = gt32u2086_tim_ctrl_reg(instance, channel);
+    uint32_t primask = neon_irq_save();
     *control &= ~TIM_CTRL_CH0_TIMER_MODE_Msk;
-    *tim_interrupt_reg(instance, channel) = 0U;
-    *tim_prescaler_reg(instance, channel) = init->prescaler;
-    *tim_auto_reload_reg(instance, channel) = init->auto_reload;
-    for (compare_channel = NEON_TIM_COMPARE_1; compare_channel <= NEON_TIM_COMPARE_4; compare_channel++) {
-        *tim_compare_reg(instance, channel, compare_channel) = 0xFFFFFFFFU;
+    *gt32u2086_tim_intr_reg(instance, channel) = 0U;
+    *gt32u2086_tim_prsc_reg(instance, channel) = init->prescaler;
+    *gt32u2086_tim_chl_reg(instance, channel) = init->auto_reload;
+    for (uint8_t compare_channel = NEON_TIM_COMPARE_1; compare_channel <= NEON_TIM_COMPARE_4; ++compare_channel) {
+        *gt32u2086_tim_ccr_reg(instance, channel, compare_channel) = 0xFFFFFFFFU;
     }
-
     *control = control_value;
-    *tim_interrupt_reg(instance, channel) = tim_interrupts_to_hw(init->interrupts);
-
-    tim_exit_critical(primask);
+    *gt32u2086_tim_intr_reg(instance, channel) = tim_interrupts_to_hw(init->interrupts);
+    neon_irq_restore(primask);
     return NEON_OK;
 }
 
 /** @copydoc neon_tim_deinit */
 neon_status_t neon_tim_deinit(TIM_TypeDef *instance, uint8_t channel) {
-    uint32_t primask;
-    uint8_t compare_channel;
-
     if (tim_validate_access(instance, channel) != NEON_OK) {
         return NEON_INVALID_PARAM;
     }
 
-    primask = tim_enter_critical();
-    *tim_interrupt_reg(instance, channel) = 0U;
-    *tim_control_reg(instance, channel) = 0U;
-    *tim_prescaler_reg(instance, channel) = 0U;
-    *tim_auto_reload_reg(instance, channel) = 0U;
-    for (compare_channel = NEON_TIM_COMPARE_1; compare_channel <= NEON_TIM_COMPARE_4; compare_channel++) {
-        *tim_compare_reg(instance, channel, compare_channel) = 0xFFFFFFFFU;
+    neon_crm_peripheral_t peripheral = tim_crm_peripheral(instance);
+    neon_status_t status = neon_crm_peripheral_clock_enable(peripheral);
+    if (status == NEON_OK) {
+        status = neon_crm_peripheral_release_reset(peripheral);
     }
-    tim_exit_critical(primask);
+    if (status != NEON_OK) {
+        return status;
+    }
+
+    uint32_t primask = neon_irq_save();
+    *gt32u2086_tim_intr_reg(instance, channel) = 0U;
+    *gt32u2086_tim_ctrl_reg(instance, channel) = 0U;
+    *gt32u2086_tim_prsc_reg(instance, channel) = 0U;
+    *gt32u2086_tim_chl_reg(instance, channel) = 0U;
+    for (uint8_t compare_channel = NEON_TIM_COMPARE_1; compare_channel <= NEON_TIM_COMPARE_4; ++compare_channel) {
+        *gt32u2086_tim_ccr_reg(instance, channel, compare_channel) = 0xFFFFFFFFU;
+    }
+    neon_irq_restore(primask);
+
+    if (instance == TIM0) {
+        gt32u2086_tim0_release(channel, GT32U2086_TIM_OWNER_TIM);
+    }
     return NEON_OK;
 }
 
@@ -164,9 +151,6 @@ neon_status_t neon_tim_stop(TIM_TypeDef *instance, uint8_t channel) {
 
 /** @copydoc neon_tim_set_mode */
 neon_status_t neon_tim_set_mode(TIM_TypeDef *instance, uint8_t channel, neon_tim_mode_t mode) {
-    volatile uint32_t *reg;
-    uint32_t primask;
-
     if ((tim_validate_access(instance, channel) != NEON_OK) ||
         ((mode != NEON_TIM_MODE_DISABLE) && (mode != NEON_TIM_MODE_NORMAL) && (mode != NEON_TIM_MODE_PWM0) &&
          (mode != NEON_TIM_MODE_PWM1))) {
@@ -176,34 +160,30 @@ neon_status_t neon_tim_set_mode(TIM_TypeDef *instance, uint8_t channel, neon_tim
         return NEON_NOT_SUPPORTED;
     }
 
-    reg = tim_control_reg(instance, channel);
-    primask = tim_enter_critical();
+    volatile uint32_t *reg = gt32u2086_tim_ctrl_reg(instance, channel);
+    uint32_t primask = neon_irq_save();
     *reg = (*reg & ~TIM_CTRL_CH0_TIMER_MODE_Msk) |
            (((uint32_t)mode << TIM_CTRL_CH0_TIMER_MODE_Pos) & TIM_CTRL_CH0_TIMER_MODE_Msk);
-    tim_exit_critical(primask);
+    neon_irq_restore(primask);
     return NEON_OK;
 }
 
 /** @copydoc neon_tim_get_mode */
 neon_status_t neon_tim_get_mode(TIM_TypeDef *instance, uint8_t channel, neon_tim_mode_t *mode) {
-    uint32_t value;
-
     if ((tim_validate_access(instance, channel) != NEON_OK) || (mode == NULL)) {
         return NEON_INVALID_PARAM;
     }
-    value = *tim_control_reg(instance, channel);
+    uint32_t value = *gt32u2086_tim_ctrl_reg(instance, channel);
     *mode = (neon_tim_mode_t)((value & TIM_CTRL_CH0_TIMER_MODE_Msk) >> TIM_CTRL_CH0_TIMER_MODE_Pos);
     return NEON_OK;
 }
 
 /** @copydoc neon_tim_is_running */
-neon_status_t neon_tim_is_running(TIM_TypeDef *instance, uint8_t channel, uint8_t *running) {
+neon_status_t neon_tim_is_running(TIM_TypeDef *instance, uint8_t channel, uint32_t *running) {
     if ((tim_validate_access(instance, channel) != NEON_OK) || (running == NULL)) {
         return NEON_INVALID_PARAM;
     }
-
-    const uint32_t result_word = ((*tim_control_reg(instance, channel) & TIM_CTRL_CH0_TIMER_MODE_Msk) != 0U) ? 1U : 0U;
-    memcpy(running, &result_word, 1U);
+    *running = ((*gt32u2086_tim_ctrl_reg(instance, channel) & TIM_CTRL_CH0_TIMER_MODE_Msk) != 0U) ? 1U : 0U;
     return NEON_OK;
 }
 
@@ -212,7 +192,7 @@ neon_status_t neon_tim_set_prescaler(TIM_TypeDef *instance, uint8_t channel, uin
     if (tim_validate_access(instance, channel) != NEON_OK) {
         return NEON_INVALID_PARAM;
     }
-    *tim_prescaler_reg(instance, channel) = value;
+    *gt32u2086_tim_prsc_reg(instance, channel) = value;
     return NEON_OK;
 }
 
@@ -221,7 +201,7 @@ neon_status_t neon_tim_get_prescaler(TIM_TypeDef *instance, uint8_t channel, uin
     if ((tim_validate_access(instance, channel) != NEON_OK) || (value == NULL)) {
         return NEON_INVALID_PARAM;
     }
-    *value = *tim_prescaler_reg(instance, channel);
+    *value = *gt32u2086_tim_prsc_reg(instance, channel);
     return NEON_OK;
 }
 
@@ -230,7 +210,7 @@ neon_status_t neon_tim_set_auto_reload(TIM_TypeDef *instance, uint8_t channel, u
     if (tim_validate_access(instance, channel) != NEON_OK) {
         return NEON_INVALID_PARAM;
     }
-    *tim_auto_reload_reg(instance, channel) = value;
+    *gt32u2086_tim_chl_reg(instance, channel) = value;
     return NEON_OK;
 }
 
@@ -239,7 +219,7 @@ neon_status_t neon_tim_get_auto_reload(TIM_TypeDef *instance, uint8_t channel, u
     if ((tim_validate_access(instance, channel) != NEON_OK) || (value == NULL)) {
         return NEON_INVALID_PARAM;
     }
-    *value = *tim_auto_reload_reg(instance, channel);
+    *value = *gt32u2086_tim_chl_reg(instance, channel);
     return NEON_OK;
 }
 
@@ -248,7 +228,7 @@ neon_status_t neon_tim_get_counter(TIM_TypeDef *instance, uint8_t channel, uint3
     if ((tim_validate_access(instance, channel) != NEON_OK) || (value == NULL)) {
         return NEON_INVALID_PARAM;
     }
-    *value = *tim_counter_reg(instance, channel);
+    *value = *gt32u2086_tim_cnt_reg(instance, channel);
     return NEON_OK;
 }
 
@@ -263,13 +243,11 @@ neon_status_t neon_tim_set_counter_mode(TIM_TypeDef *instance, uint8_t channel, 
 
 /** @copydoc neon_tim_get_counter_mode */
 neon_status_t neon_tim_get_counter_mode(TIM_TypeDef *instance, uint8_t channel, neon_tim_counter_mode_t *mode) {
-    neon_field8_t enabled = 0U;
-    neon_status_t status;
-
     if (mode == NULL) {
         return NEON_INVALID_PARAM;
     }
-    status = tim_get_control_bit(instance, channel, TIM_CTRL_CH0_DIRECTION_Msk, (uint8_t *)&enabled);
+    uint32_t enabled = 0U;
+    neon_status_t status = tim_get_control_bit(instance, channel, TIM_CTRL_CH0_DIRECTION_Msk, &enabled);
     if (status == NEON_OK) {
         *mode = (enabled != 0U) ? NEON_TIM_COUNTERMODE_DOWN : NEON_TIM_COUNTERMODE_UP;
     }
@@ -278,7 +256,7 @@ neon_status_t neon_tim_get_counter_mode(TIM_TypeDef *instance, uint8_t channel, 
 
 /** @copydoc neon_tim_enable_update_event */
 neon_status_t neon_tim_enable_update_event(TIM_TypeDef *instance, uint8_t channel) {
-    /* UPDATE_DIS has an inverse logic: the new 0 bit is enable. */
+    /* UPDATE_DIS is active-high: 0 enables update events. */
     return tim_set_control_bit(instance, channel, TIM_CTRL_CH0_UPDATE_DIS_Msk, 0U);
 }
 
@@ -288,17 +266,14 @@ neon_status_t neon_tim_disable_update_event(TIM_TypeDef *instance, uint8_t chann
 }
 
 /** @copydoc neon_tim_is_update_event_enabled */
-neon_status_t neon_tim_is_update_event_enabled(TIM_TypeDef *instance, uint8_t channel, uint8_t *enabled) {
-    neon_status_t status;
-    neon_field8_t update_disabled = 0U;
-
+neon_status_t neon_tim_is_update_event_enabled(TIM_TypeDef *instance, uint8_t channel, uint32_t *enabled) {
     if (enabled == NULL) {
         return NEON_INVALID_PARAM;
     }
-    status = tim_get_control_bit(instance, channel, TIM_CTRL_CH0_UPDATE_DIS_Msk, (uint8_t *)&update_disabled);
+    uint32_t update_disabled = 0U;
+    neon_status_t status = tim_get_control_bit(instance, channel, TIM_CTRL_CH0_UPDATE_DIS_Msk, &update_disabled);
     if (status == NEON_OK) {
-        const uint32_t result_word = (update_disabled == 0U) ? 1U : 0U;
-        memcpy(enabled, &result_word, 1U);
+        *enabled = (update_disabled == 0U) ? 1U : 0U;
     }
     return status;
 }
@@ -314,7 +289,7 @@ neon_status_t neon_tim_disable_auto_reload(TIM_TypeDef *instance, uint8_t channe
 }
 
 /** @copydoc neon_tim_is_auto_reload_enabled */
-neon_status_t neon_tim_is_auto_reload_enabled(TIM_TypeDef *instance, uint8_t channel, uint8_t *enabled) {
+neon_status_t neon_tim_is_auto_reload_enabled(TIM_TypeDef *instance, uint8_t channel, uint32_t *enabled) {
     return tim_get_control_bit(instance, channel, TIM_CTRL_CH0_AUTO_RELOAD_Msk, enabled);
 }
 
@@ -332,7 +307,7 @@ neon_status_t neon_tim_disable_one_pulse_mode(TIM_TypeDef *instance, uint8_t cha
 }
 
 /** @copydoc neon_tim_is_one_pulse_mode_enabled */
-neon_status_t neon_tim_is_one_pulse_mode_enabled(TIM_TypeDef *instance, uint8_t channel, uint8_t *enabled) {
+neon_status_t neon_tim_is_one_pulse_mode_enabled(TIM_TypeDef *instance, uint8_t channel, uint32_t *enabled) {
     return tim_get_control_bit(instance, channel, TIM_CTRL_CH0_ONE_PULSE_Msk, enabled);
 }
 
@@ -350,7 +325,7 @@ neon_status_t neon_tim_disable_center_aligned_mode(TIM_TypeDef *instance, uint8_
 }
 
 /** @copydoc neon_tim_is_center_aligned_mode_enabled */
-neon_status_t neon_tim_is_center_aligned_mode_enabled(TIM_TypeDef *instance, uint8_t channel, uint8_t *enabled) {
+neon_status_t neon_tim_is_center_aligned_mode_enabled(TIM_TypeDef *instance, uint8_t channel, uint32_t *enabled) {
     return tim_get_control_bit(instance, channel, TIM_CTRL_CH0_CENTER_ALIGN_Msk, enabled);
 }
 
@@ -360,7 +335,7 @@ neon_status_t neon_tim_set_compare_value(TIM_TypeDef *instance, uint8_t channel,
     if ((tim_validate_access(instance, channel) != NEON_OK) || (tim_is_valid_compare_channel(compare_channel) == 0U)) {
         return NEON_INVALID_PARAM;
     }
-    *tim_compare_reg(instance, channel, compare_channel) = value;
+    *gt32u2086_tim_ccr_reg(instance, channel, compare_channel) = value;
     return NEON_OK;
 }
 
@@ -371,7 +346,7 @@ neon_status_t neon_tim_get_compare_value(TIM_TypeDef *instance, uint8_t channel,
         (value == NULL)) {
         return NEON_INVALID_PARAM;
     }
-    *value = *tim_compare_reg(instance, channel, compare_channel);
+    *value = *gt32u2086_tim_ccr_reg(instance, channel, compare_channel);
     return NEON_OK;
 }
 
@@ -393,7 +368,7 @@ neon_status_t neon_tim_disable_compare_channel(TIM_TypeDef *instance, uint8_t ch
 
 /** @copydoc neon_tim_is_compare_channel_enabled */
 neon_status_t neon_tim_is_compare_channel_enabled(TIM_TypeDef *instance, uint8_t channel, uint8_t compare_channel,
-                                                  uint8_t *enabled) {
+                                                  uint32_t *enabled) {
     if (tim_is_valid_compare_channel(compare_channel) == 0U) {
         return NEON_INVALID_PARAM;
     }
@@ -402,49 +377,37 @@ neon_status_t neon_tim_is_compare_channel_enabled(TIM_TypeDef *instance, uint8_t
 
 /** @copydoc neon_tim_enable_interrupt */
 neon_status_t neon_tim_enable_interrupt(TIM_TypeDef *instance, uint8_t channel, uint32_t interrupts) {
-    volatile uint32_t *reg;
-    uint32_t primask;
-
     if ((tim_validate_access(instance, channel) != NEON_OK) || (tim_is_valid_interrupt_mask(interrupts, 0U) == 0U)) {
         return NEON_INVALID_PARAM;
     }
-
-    reg = tim_interrupt_reg(instance, channel);
-    primask = tim_enter_critical();
+    volatile uint32_t *reg = gt32u2086_tim_intr_reg(instance, channel);
+    uint32_t primask = neon_irq_save();
     *reg |= tim_interrupts_to_hw(interrupts);
-    tim_exit_critical(primask);
+    neon_irq_restore(primask);
     return NEON_OK;
 }
 
 /** @copydoc neon_tim_disable_interrupt */
 neon_status_t neon_tim_disable_interrupt(TIM_TypeDef *instance, uint8_t channel, uint32_t interrupts) {
-    volatile uint32_t *reg;
-    uint32_t primask;
-
     if ((tim_validate_access(instance, channel) != NEON_OK) || (tim_is_valid_interrupt_mask(interrupts, 0U) == 0U)) {
         return NEON_INVALID_PARAM;
     }
-
-    reg = tim_interrupt_reg(instance, channel);
-    primask = tim_enter_critical();
+    volatile uint32_t *reg = gt32u2086_tim_intr_reg(instance, channel);
+    uint32_t primask = neon_irq_save();
     *reg &= ~tim_interrupts_to_hw(interrupts);
-    tim_exit_critical(primask);
+    neon_irq_restore(primask);
     return NEON_OK;
 }
 
 /** @copydoc neon_tim_is_interrupt_enabled */
 neon_status_t neon_tim_is_interrupt_enabled(TIM_TypeDef *instance, uint8_t channel, uint32_t interrupts,
-                                            uint8_t *enabled) {
-    uint32_t hardware_mask;
-
+                                            uint32_t *enabled) {
     if ((tim_validate_access(instance, channel) != NEON_OK) || (tim_is_valid_interrupt_mask(interrupts, 0U) == 0U) ||
         (enabled == NULL)) {
         return NEON_INVALID_PARAM;
     }
-
-    hardware_mask = tim_interrupts_to_hw(interrupts);
-    const uint32_t result_word = ((*tim_interrupt_reg(instance, channel) & hardware_mask) == hardware_mask) ? 1U : 0U;
-    memcpy(enabled, &result_word, 1U);
+    uint32_t hardware_mask = tim_interrupts_to_hw(interrupts);
+    *enabled = ((*gt32u2086_tim_intr_reg(instance, channel) & hardware_mask) == hardware_mask) ? 1U : 0U;
     return NEON_OK;
 }
 
@@ -453,25 +416,20 @@ neon_status_t neon_tim_get_active_flags(TIM_TypeDef *instance, uint8_t channel, 
     if ((tim_validate_access(instance, channel) != NEON_OK) || (flags == NULL)) {
         return NEON_INVALID_PARAM;
     }
-
-    /* STT reports live event levels on FPGA; reading does not clear them. */
-    *flags = tim_flags_from_hw(*tim_status_reg(instance, channel));
+    /* STT reports live event levels; reading does not clear them. */
+    *flags = tim_flags_from_hw(*gt32u2086_tim_stt_reg(instance, channel));
     return NEON_OK;
 }
 
 /** @copydoc neon_tim_is_active_flag */
-neon_status_t neon_tim_is_active_flag(TIM_TypeDef *instance, uint8_t channel, uint32_t flags, uint8_t *active) {
-    uint32_t active_flags;
-    neon_status_t status;
-
+neon_status_t neon_tim_is_active_flag(TIM_TypeDef *instance, uint8_t channel, uint32_t flags, uint32_t *active) {
     if ((tim_is_valid_flag_mask(flags) == 0U) || (active == NULL)) {
         return NEON_INVALID_PARAM;
     }
-
-    status = neon_tim_get_active_flags(instance, channel, &active_flags);
+    uint32_t active_flags = 0U;
+    neon_status_t status = neon_tim_get_active_flags(instance, channel, &active_flags);
     if (status == NEON_OK) {
-        const uint32_t result_word = ((active_flags & flags) == flags) ? 1U : 0U;
-        memcpy(active, &result_word, 1U);
+        *active = ((active_flags & flags) == flags) ? 1U : 0U;
     }
     return status;
 }
@@ -481,21 +439,15 @@ neon_status_t neon_tim_clear_flag(TIM_TypeDef *instance, uint8_t channel, uint32
     if ((tim_validate_access(instance, channel) != NEON_OK) || (tim_is_valid_flag_mask(flags) == 0U)) {
         return NEON_INVALID_PARAM;
     }
-
-    /* FPGA STT is read-only and not read-to-clear. Live flags drop when the
-   * counter leaves the event condition; there is no software clear command. */
     return NEON_NOT_SUPPORTED;
 }
 
 /** @copydoc neon_tim_get_clock_status */
 neon_status_t neon_tim_get_clock_status(TIM_TypeDef *instance, neon_tim_clock_status_t *status) {
-    uint32_t value;
-
     if ((tim_is_valid_instance(instance) == 0U) || (status == NULL)) {
         return NEON_INVALID_PARAM;
     }
-
-    value = instance->CLKS;
+    uint32_t value = instance->CLKS;
     status->clock_failure = ((value & TIM_CLKS_CLK_FAILURE_Msk) != 0U) ? 1U : 0U;
     status->failed_command =
         ((value & TIM_CLKS_CMD_FAILURE_Msk) != 0U) ? NEON_TIM_FAILED_COMMAND_READ : NEON_TIM_FAILED_COMMAND_WRITE;
@@ -534,21 +486,17 @@ static uint8_t tim_is_valid_flag_mask(uint32_t flags) {
 }
 
 static neon_status_t tim_validate_access(const TIM_TypeDef *instance, uint8_t channel) {
-    if ((tim_is_valid_instance(instance) == 0U) || (tim_is_valid_channel(channel) == 0U)) {
-        return NEON_INVALID_PARAM;
-    }
-    return NEON_OK;
+    return ((tim_is_valid_instance(instance) != 0U) && (tim_is_valid_channel(channel) != 0U)) ? NEON_OK
+                                                                                              : NEON_INVALID_PARAM;
 }
 
 static neon_status_t tim_validate_config(const neon_tim_config_t *config) {
     if (config == NULL) {
         return NEON_INVALID_PARAM;
     }
-
     if ((config->mode == NEON_TIM_MODE_PWM0) || (config->mode == NEON_TIM_MODE_PWM1)) {
         return NEON_NOT_SUPPORTED;
     }
-
     if (((config->mode != NEON_TIM_MODE_DISABLE) && (config->mode != NEON_TIM_MODE_NORMAL)) ||
         ((config->counter_mode != NEON_TIM_COUNTERMODE_UP) && (config->counter_mode != NEON_TIM_COUNTERMODE_DOWN)) ||
         ((config->auto_reload_mode != NEON_TIM_AUTORELOAD_DISABLE) &&
@@ -560,75 +508,12 @@ static neon_status_t tim_validate_config(const neon_tim_config_t *config) {
         (tim_is_valid_interrupt_mask(config->interrupts, 1U) == 0U)) {
         return NEON_INVALID_PARAM;
     }
-
-    /* GT32U2086 v8 only applies ONE_PULSE and CENTER_ALIGN to PWM0/PWM1. Drivers do not currently support PWM,
-   * so no success was reported for disabled configuration. */
+    /* ONE_PULSE and CENTER_ALIGN apply only to PWM modes; use neon_pwm for those. */
     if ((config->one_pulse_mode == NEON_TIM_ONE_PULSE_SINGLE) ||
         (config->center_aligned_mode == NEON_TIM_CENTER_ALIGNED_ENABLE)) {
         return NEON_NOT_SUPPORTED;
     }
-
     return NEON_OK;
-}
-
-static uint32_t tim_enter_critical(void) {
-    uint32_t primask = __get_PRIMASK();
-    __disable_irq();
-    return primask;
-}
-
-static void tim_exit_critical(uint32_t primask) {
-    __set_PRIMASK(primask);
-}
-
-static volatile uint32_t *tim_prescaler_reg(TIM_TypeDef *instance, uint8_t channel) {
-    return (channel == NEON_TIM_CHANNEL_1) ? &instance->PRSC_CH1 : &instance->PRSC_CH0;
-}
-
-static volatile uint32_t *tim_auto_reload_reg(TIM_TypeDef *instance, uint8_t channel) {
-    return (channel == NEON_TIM_CHANNEL_1) ? &instance->CHL_CH1 : &instance->CHL_CH0;
-}
-
-static const volatile uint32_t *tim_counter_reg(const TIM_TypeDef *instance, uint8_t channel) {
-    return (channel == NEON_TIM_CHANNEL_1) ? &instance->CNT_CH1 : &instance->CNT_CH0;
-}
-
-static volatile uint32_t *tim_control_reg(TIM_TypeDef *instance, uint8_t channel) {
-    return (channel == NEON_TIM_CHANNEL_1) ? &instance->CTRL_CH1 : &instance->CTRL_CH0;
-}
-
-static volatile uint32_t *tim_interrupt_reg(TIM_TypeDef *instance, uint8_t channel) {
-    return (channel == NEON_TIM_CHANNEL_1) ? &instance->INTR_EN_CH1 : &instance->INTR_EN_CH0;
-}
-
-static const volatile uint32_t *tim_status_reg(TIM_TypeDef *instance, uint8_t channel) {
-    return (channel == NEON_TIM_CHANNEL_1) ? &instance->STT_CH1 : &instance->STT_CH0;
-}
-
-static volatile uint32_t *tim_compare_reg(TIM_TypeDef *instance, uint8_t channel, uint8_t compare_channel) {
-    if (channel == NEON_TIM_CHANNEL_1) {
-        switch (compare_channel) {
-            case NEON_TIM_COMPARE_2:
-                return &instance->CCR2_CH1;
-            case NEON_TIM_COMPARE_3:
-                return &instance->CCR3_CH1;
-            case NEON_TIM_COMPARE_4:
-                return &instance->CCR4_CH1;
-            default:
-                return &instance->CCR1_CH1;
-        }
-    }
-
-    switch (compare_channel) {
-        case NEON_TIM_COMPARE_2:
-            return &instance->CCR2_CH0;
-        case NEON_TIM_COMPARE_3:
-            return &instance->CCR3_CH0;
-        case NEON_TIM_COMPARE_4:
-            return &instance->CCR4_CH0;
-        default:
-            return &instance->CCR1_CH0;
-    }
 }
 
 static uint32_t tim_compare_enable_mask(uint8_t compare_channel) {
@@ -671,7 +556,6 @@ static neon_crm_peripheral_t tim_crm_peripheral(const TIM_TypeDef *instance) {
 
 static uint32_t tim_interrupts_to_hw(uint32_t interrupts) {
     uint32_t result = 0U;
-
     if ((interrupts & NEON_TIM_INTERRUPT_UPDATE) != 0U) {
         result |= TIM_INTR_EN_CH0_UP_INTR_EN_Msk;
     }
@@ -695,7 +579,6 @@ static uint32_t tim_interrupts_to_hw(uint32_t interrupts) {
 
 static uint32_t tim_flags_from_hw(uint32_t value) {
     uint32_t result = 0U;
-
     if ((value & TIM_STT_CH0_UP_FLAG_Msk) != 0U) {
         result |= NEON_TIM_FLAG_UPDATE;
     }
@@ -718,30 +601,24 @@ static uint32_t tim_flags_from_hw(uint32_t value) {
 }
 
 static neon_status_t tim_set_control_bit(TIM_TypeDef *instance, uint8_t channel, uint32_t mask, uint8_t enabled) {
-    volatile uint32_t *reg;
-    uint32_t primask;
-
     if (tim_validate_access(instance, channel) != NEON_OK) {
         return NEON_INVALID_PARAM;
     }
-
-    reg = tim_control_reg(instance, channel);
-    primask = tim_enter_critical();
+    volatile uint32_t *reg = gt32u2086_tim_ctrl_reg(instance, channel);
+    uint32_t primask = neon_irq_save();
     if (enabled != 0U) {
         *reg |= mask;
     } else {
         *reg &= ~mask;
     }
-    tim_exit_critical(primask);
+    neon_irq_restore(primask);
     return NEON_OK;
 }
 
-static neon_status_t tim_get_control_bit(TIM_TypeDef *instance, uint8_t channel, uint32_t mask, uint8_t *enabled) {
+static neon_status_t tim_get_control_bit(TIM_TypeDef *instance, uint8_t channel, uint32_t mask, uint32_t *enabled) {
     if ((tim_validate_access(instance, channel) != NEON_OK) || (enabled == NULL)) {
         return NEON_INVALID_PARAM;
     }
-
-    const uint32_t result_word = ((*tim_control_reg(instance, channel) & mask) != 0U) ? 1U : 0U;
-    memcpy(enabled, &result_word, 1U);
+    *enabled = ((*gt32u2086_tim_ctrl_reg(instance, channel) & mask) != 0U) ? 1U : 0U;
     return NEON_OK;
 }

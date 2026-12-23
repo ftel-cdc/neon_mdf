@@ -127,7 +127,7 @@ neon_status_t neon_pwm_stop(TIM_TypeDef *instance, uint8_t channel);
  * @param[in,out] running Running.
  * @return NEON_OK on success, or a module error/status code.
  */
-neon_status_t neon_pwm_is_running(TIM_TypeDef *instance, uint8_t channel, uint8_t *running);
+neon_status_t neon_pwm_is_running(TIM_TypeDef *instance, uint8_t channel, uint32_t *running);
 
 /**
  * @brief Set PWM period.
@@ -211,7 +211,7 @@ neon_status_t neon_pwm_disable_interrupt(TIM_TypeDef *instance, uint8_t channel,
  * @return NEON_OK on success, or a module error/status code.
  */
 neon_status_t neon_pwm_is_interrupt_enabled(TIM_TypeDef *instance, uint8_t channel, uint32_t interrupts,
-                                            uint8_t *enabled);
+                                            uint32_t *enabled);
 /**
  * @brief Read PWM active flags.
  * @param[in] instance Peripheral register instance.
@@ -230,7 +230,7 @@ neon_status_t neon_pwm_get_active_flags(TIM_TypeDef *instance, uint8_t channel, 
  * @param[out] active Receives whether the selected flag is active.
  * @return NEON_OK on success, or a module error/status code.
  */
-neon_status_t neon_pwm_is_active_flag(TIM_TypeDef *instance, uint8_t channel, uint32_t flags, uint8_t *active);
+neon_status_t neon_pwm_is_active_flag(TIM_TypeDef *instance, uint8_t channel, uint32_t flags, uint32_t *active);
 /**
  * @brief Clear PWM flags.
  * @param[in] instance Peripheral register instance.

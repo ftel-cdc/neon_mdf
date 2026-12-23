@@ -1,8 +1,9 @@
 /**
- * @file platform/gt32u2086/neon_console.c
- * @brief Implementation for console.
+ * @file neon_console.c
+ * @brief Portable bare-metal UART console and integer printf backend.
  * @details
- * Small integer printf for GT32U2086's aligned-word SRAM bus.
+ * Uses word-safe memory copies so it works identically on word-only SRAM buses
+ * (such as GT32U2086) and standard byte-addressable MCUs without pulling newlib stdio.
  */
 
 /*==================================================================================================
@@ -10,6 +11,7 @@
 ==================================================================================================*/
 
 #include "console/neon_console.h"
+#include "neon_arch.h"
 #include <limits.h>
 #include <stdarg.h>
 #include <stddef.h>
@@ -28,6 +30,25 @@
 #define CONSOLE_FLAG_ZERO 16U
 
 /*==================================================================================================
+*                                  STRUCTURES AND OTHER TYPEDEFS
+==================================================================================================*/
+typedef enum {
+    CONSOLE_LEN_DEFAULT = 0U,
+    CONSOLE_LEN_SHORT,
+    CONSOLE_LEN_CHAR,
+    CONSOLE_LEN_LONG,
+    CONSOLE_LEN_LONG_LONG,
+    CONSOLE_LEN_SIZE,
+} console_length_t;
+
+typedef struct {
+    uint32_t flags;
+    uint32_t width;
+    int precision;
+    console_length_t length;
+} console_spec_t;
+
+/*==================================================================================================
 *                                         LOCAL VARIABLES
 ==================================================================================================*/
 static neon_uart_handle_t *console_uart;
@@ -42,8 +63,6 @@ static uint32_t previous_char;
 *                                   PRIVATE FUNCTION PROTOTYPES
 ==================================================================================================*/
 
-static uint32_t console_enter_critical(void);
-static void console_exit_critical(uint32_t saved);
 static int console_acquire(void);
 static void console_release(void);
 static int console_ensure_uart(void);
@@ -55,8 +74,13 @@ static uint32_t console_read_char(const char *text);
 static int console_read_field(const char **cursor, uint32_t *value);
 static int console_print_text(const char *text, uint32_t length, uint32_t width, uint32_t flags, int *count);
 static uint32_t console_divide_small(uint64_t *number, uint32_t base);
-static int console_print_number(uint64_t number, uint32_t negative, uint32_t base, uint32_t upper, uint32_t flags,
-                                uint32_t width, int precision, uint32_t pointer, int *count);
+static int console_print_number(uint64_t number, uint32_t negative, uint32_t base, uint32_t upper,
+                                const console_spec_t *spec, uint32_t pointer, int *count);
+static uint32_t console_parse_flags(const char **cursor);
+static console_length_t console_parse_length(const char **cursor);
+static int console_format_string(const console_spec_t *spec, va_list *args, int *count);
+static int console_format_char(const console_spec_t *spec, va_list *args, int *count);
+static int console_format_integer(uint32_t conv, const console_spec_t *spec, va_list *args, int *count);
 static int console_format(const char *cursor, va_list args);
 
 /*==================================================================================================
@@ -117,10 +141,7 @@ neon_uart_handle_t *neon_console_get_uart(void) {
     return console_uart;
 }
 
-/** @copydoc _write * @details
- * Newlib-style output hook, also used by our word-only printf formatter.
- * No newlib stdio or errno storage is linked by this bare-metal backend.
- */
+/** @copydoc _write */
 int _write(int file, char *data, int length) {
     if ((file != 1 && file != 2) || length < 0 || (data == NULL && length != 0)) {
         return -1;
@@ -137,10 +158,10 @@ int _write(int file, char *data, int length) {
 }
 
 /**
- * @brief Write a formatted GT32U2086 console message from a variable-argument list.
- * @param[in] text Text.
- * @param[in] args Args.
- * @return The requested value or operation result.
+ * @brief Write a formatted console message from a variable-argument list.
+ * @param[in] text Format string.
+ * @param[in] args Variable arguments.
+ * @return Logical character count on success, or -1 on error.
  */
 int vprintf(const char *text, va_list args) {
     if (!console_acquire()) {
@@ -160,9 +181,9 @@ int vprintf(const char *text, va_list args) {
 }
 
 /**
- * @brief Format and write supported conversions through the GT32U2086 console.
- * @param[in] text Text.
- * @return The requested value or operation result.
+ * @brief Format and write supported conversions through the console.
+ * @param[in] text Format string.
+ * @return Logical character count on success, or -1 on error.
  */
 int printf(const char *text, ...) {
     va_list args;
@@ -173,9 +194,9 @@ int printf(const char *text, ...) {
 }
 
 /**
- * @brief Write one character through the GT32U2086 console.
- * @param[in] character Character.
- * @return The requested value or operation result.
+ * @brief Write one character through the console.
+ * @param[in] character Character to emit.
+ * @return Written unsigned character on success, or EOF on error.
  */
 int putchar(int character) {
     if (!console_acquire()) {
@@ -191,9 +212,9 @@ int putchar(int character) {
 }
 
 /**
- * @brief Write a string and a newline through the GT32U2086 console.
- * @param[in] text Text.
- * @return The requested value or operation result.
+ * @brief Write a string and a newline through the console.
+ * @param[in] text Null-terminated string.
+ * @return Logical character count on success, or -1 on error.
  */
 int puts(const char *text) {
     static const char pattern[8] __attribute__((aligned(4))) = "%s\n";
@@ -204,33 +225,23 @@ int puts(const char *text) {
 *                                        PRIVATE FUNCTIONS
 ==================================================================================================*/
 
-static uint32_t console_enter_critical(void) {
-    uint32_t saved = __get_PRIMASK();
-    __disable_irq();
-    return saved;
-}
-
-static void console_exit_critical(uint32_t saved) {
-    __set_PRIMASK(saved);
-}
-
 static int console_acquire(void) {
-    uint32_t saved = console_enter_critical();
+    uint32_t saved = neon_irq_save();
     if (console_busy != 0U) {
         /* Never clobber console_status while another owner is in flight. */
-        console_exit_critical(saved);
+        neon_irq_restore(saved);
         return 0;
     }
     console_busy = 1U;
-    console_exit_critical(saved);
+    neon_irq_restore(saved);
     console_status = NEON_OK;
     return 1;
 }
 
 static void console_release(void) {
-    uint32_t saved = console_enter_critical();
+    uint32_t saved = neon_irq_save();
     console_busy = 0U;
-    console_exit_critical(saved);
+    neon_irq_restore(saved);
 }
 
 static int console_write_locked(const char *data, int length) {
@@ -264,8 +275,8 @@ static int console_ensure_uart(void) {
             return 0;
         }
     }
-    /* Startup/SystemInit has already established SystemCoreClock. Reuse an
-   * untouched default handle, or restore defaults after a custom UART0 setup. */
+    /* SystemInit has already established SystemCoreClock. Reuse an untouched
+     * default handle, or restore defaults after a custom UART0 setup. */
     if (neon_uart_get_state(&default_uart) != NEON_UART_STATE_READY) {
         neon_uart_config_t config;
         neon_uart_get_default_config(&config);
@@ -286,7 +297,7 @@ static int console_ensure_uart(void) {
 }
 
 static int console_transmit_byte(uint32_t value) {
-    /* Own a complete aligned word; never put a single char on the stack. */
+    /* Own a complete aligned word; never place a single char on the stack. */
     uint32_t word = value & 0xFFU;
     console_status = neon_uart_transmit(console_uart, (const uint8_t *)&word, 1U, console_timeout);
     return console_status == NEON_OK;
@@ -345,11 +356,14 @@ static int console_print_text(const char *text, uint32_t length, uint32_t width,
     return (flags & CONSOLE_FLAG_LEFT) == 0U || console_repeat(' ', padding, count);
 }
 
-/* Avoid libgcc's 64-bit divide: its CLZ lookup can read bytes from Flash.
- * A word-only restoring division suffices for the bases used by printf. */
+/* Avoid libgcc's 64-bit divide whose CLZ lookup table can read bytes from Flash.
+ * A word-only restoring division suffices for bases 8, 10, and 16. */
 static uint32_t console_divide_small(uint64_t *number, uint32_t base) {
-    uint32_t high = (uint32_t)(*number >> 32U), low = (uint32_t)*number;
-    uint32_t quotient_high = 0U, quotient_low = 0U, remainder = 0U;
+    uint32_t high = (uint32_t)(*number >> 32U);
+    uint32_t low = (uint32_t)*number;
+    uint32_t quotient_high = 0U;
+    uint32_t quotient_low = 0U;
+    uint32_t remainder = 0U;
     for (uint32_t bit = 0U; bit < 64U; ++bit) {
         remainder = (remainder << 1U) | (high >> 31U);
         high = (high << 1U) | (low >> 31U);
@@ -365,30 +379,39 @@ static uint32_t console_divide_small(uint64_t *number, uint32_t base) {
     return remainder;
 }
 
-static int console_print_number(uint64_t number, uint32_t negative, uint32_t base, uint32_t upper, uint32_t flags,
-                                uint32_t width, int precision, uint32_t pointer, int *count) {
+static int console_print_number(uint64_t number, uint32_t negative, uint32_t base, uint32_t upper,
+                                const console_spec_t *spec, uint32_t pointer, int *count) {
     /* Max 64-bit octal is 22 digits; 24 words keeps stack usage tight on Cortex-M0. */
     uint32_t digits[24];
     uint32_t length = 0U;
     uint32_t nonzero = number != 0U;
-    if (number != 0U || precision != 0) {
+    uint32_t flags = spec->flags;
+    if (number != 0U || spec->precision != 0) {
         do {
             uint32_t digit = console_divide_small(&number, base);
             digits[length++] = digit < 10U ? '0' + digit : (upper != 0U ? 'A' : 'a') + digit - 10U;
         } while (number != 0U);
     }
-    uint32_t sign = negative != 0U                       ? '-'
-                    : (flags & CONSOLE_FLAG_PLUS) != 0U  ? '+'
-                    : (flags & CONSOLE_FLAG_SPACE) != 0U ? ' '
-                                                         : 0U;
+
+    uint32_t sign = 0U;
+    if (negative != 0U) {
+        sign = '-';
+    } else if ((flags & CONSOLE_FLAG_PLUS) != 0U) {
+        sign = '+';
+    } else if ((flags & CONSOLE_FLAG_SPACE) != 0U) {
+        sign = ' ';
+    }
+
     uint32_t prefix = pointer != 0U || (base == 16U && nonzero != 0U && (flags & CONSOLE_FLAG_ALT) != 0U);
-    uint32_t zeros = precision > (int)length ? (uint32_t)precision - length : 0U;
-    if (base == 8U && (flags & CONSOLE_FLAG_ALT) != 0U && zeros == 0U && (length == 0U || digits[length - 1U] != '0')) {
+    uint32_t zeros = spec->precision > (int)length ? (uint32_t)spec->precision - length : 0U;
+    if (base == 8U && (flags & CONSOLE_FLAG_ALT) != 0U && zeros == 0U &&
+        (length == 0U || digits[length - 1U] != '0')) {
         zeros = 1U;
     }
     uint32_t total = length + zeros + (sign != 0U) + 2U * prefix;
-    uint32_t padding = width > total ? width - total : 0U;
-    uint32_t zero_pad = (flags & CONSOLE_FLAG_ZERO) != 0U && (flags & CONSOLE_FLAG_LEFT) == 0U && precision < 0;
+    uint32_t padding = spec->width > total ? spec->width - total : 0U;
+    uint32_t zero_pad = (flags & CONSOLE_FLAG_ZERO) != 0U && (flags & CONSOLE_FLAG_LEFT) == 0U && spec->precision < 0;
+
     if ((flags & CONSOLE_FLAG_LEFT) == 0U && zero_pad == 0U && !console_repeat(' ', padding, count)) {
         return 0;
     }
@@ -409,6 +432,138 @@ static int console_print_number(uint64_t number, uint32_t negative, uint32_t bas
     return (flags & CONSOLE_FLAG_LEFT) == 0U || console_repeat(' ', padding, count);
 }
 
+static uint32_t console_parse_flags(const char **cursor) {
+    uint32_t flags = 0U;
+    for (;;) {
+        uint32_t ch = console_read_char(*cursor);
+        uint32_t flag = 0U;
+        if (ch == '-') {
+            flag = CONSOLE_FLAG_LEFT;
+        } else if (ch == '+') {
+            flag = CONSOLE_FLAG_PLUS;
+        } else if (ch == ' ') {
+            flag = CONSOLE_FLAG_SPACE;
+        } else if (ch == '#') {
+            flag = CONSOLE_FLAG_ALT;
+        } else if (ch == '0') {
+            flag = CONSOLE_FLAG_ZERO;
+        } else {
+            break;
+        }
+        flags |= flag;
+        ++(*cursor);
+    }
+    return flags;
+}
+
+static console_length_t console_parse_length(const char **cursor) {
+    uint32_t ch = console_read_char(*cursor);
+    if (ch == 'h') {
+        ++(*cursor);
+        if (console_read_char(*cursor) == 'h') {
+            ++(*cursor);
+            return CONSOLE_LEN_CHAR;
+        }
+        return CONSOLE_LEN_SHORT;
+    }
+    if (ch == 'l') {
+        ++(*cursor);
+        if (console_read_char(*cursor) == 'l') {
+            ++(*cursor);
+            return CONSOLE_LEN_LONG_LONG;
+        }
+        return CONSOLE_LEN_LONG;
+    }
+    if (ch == 'z') {
+        ++(*cursor);
+        return CONSOLE_LEN_SIZE;
+    }
+    return CONSOLE_LEN_DEFAULT;
+}
+
+static int console_format_string(const console_spec_t *spec, va_list *args, int *count) {
+    static const char null_text[8] __attribute__((aligned(4))) = "(null)";
+    const char *text = va_arg(*args, const char *);
+    if (text == NULL) {
+        text = null_text;
+    }
+    uint32_t size = 0U;
+    while ((spec->precision < 0 || size < (uint32_t)spec->precision) && console_read_char(text + size) != 0U) {
+        if (size == INT_MAX) {
+            console_status = NEON_ERROR;
+            return 0;
+        }
+        ++size;
+    }
+    return console_print_text(text, size, spec->width, spec->flags, count);
+}
+
+static int console_format_char(const console_spec_t *spec, va_list *args, int *count) {
+    uint32_t value = (uint32_t)va_arg(*args, int) & 0xFFU;
+    uint32_t padding = spec->width > 1U ? spec->width - 1U : 0U;
+    if ((spec->flags & CONSOLE_FLAG_LEFT) == 0U && !console_repeat(' ', padding, count)) {
+        return 0;
+    }
+    if (!console_emit(value, count)) {
+        return 0;
+    }
+    return (spec->flags & CONSOLE_FLAG_LEFT) == 0U || console_repeat(' ', padding, count);
+}
+
+static int console_format_integer(uint32_t conv, const console_spec_t *spec, va_list *args, int *count) {
+    console_spec_t local_spec = *spec;
+    uint64_t number = 0U;
+    uint32_t negative = 0U;
+    uint32_t base = 10U;
+    if (conv == 'o') {
+        base = 8U;
+    } else if (conv == 'x' || conv == 'X' || conv == 'p') {
+        base = 16U;
+    }
+
+    if (conv == 'd' || conv == 'i') {
+        int64_t value;
+        if (local_spec.length == CONSOLE_LEN_LONG_LONG) {
+            value = va_arg(*args, long long);
+        } else if (local_spec.length == CONSOLE_LEN_LONG) {
+            value = va_arg(*args, long);
+        } else if (local_spec.length == CONSOLE_LEN_SIZE) {
+            value = va_arg(*args, ptrdiff_t);
+        } else {
+            int promoted = va_arg(*args, int);
+            if (local_spec.length == CONSOLE_LEN_CHAR) {
+                value = (int8_t)promoted;
+            } else if (local_spec.length == CONSOLE_LEN_SHORT) {
+                value = (int16_t)promoted;
+            } else {
+                value = promoted;
+            }
+        }
+        negative = value < 0;
+        number = negative != 0U ? 0ULL - (uint64_t)value : (uint64_t)value;
+    } else {
+        local_spec.flags &= ~(CONSOLE_FLAG_PLUS | CONSOLE_FLAG_SPACE);
+        if (conv == 'p') {
+            number = (uintptr_t)va_arg(*args, void *);
+        } else if (local_spec.length == CONSOLE_LEN_LONG_LONG) {
+            number = va_arg(*args, unsigned long long);
+        } else if (local_spec.length == CONSOLE_LEN_LONG) {
+            number = va_arg(*args, unsigned long);
+        } else if (local_spec.length == CONSOLE_LEN_SIZE) {
+            number = va_arg(*args, size_t);
+        } else {
+            number = va_arg(*args, unsigned int);
+            if (local_spec.length == CONSOLE_LEN_SHORT) {
+                number &= 0xFFFFU;
+            } else if (local_spec.length == CONSOLE_LEN_CHAR) {
+                number &= 0xFFU;
+            }
+        }
+    }
+
+    return console_print_number(number, negative, base, conv == 'X', &local_spec, conv == 'p', count);
+}
+
 static int console_format(const char *cursor, va_list args) {
     int count = 0;
     while (console_read_char(cursor) != 0U) {
@@ -426,141 +581,64 @@ static int console_format(const char *cursor, va_list args) {
             }
             continue;
         }
-        uint32_t flags = 0U, width = 0U, field = 0U, length = 0U;
-        int precision = -1;
-        for (;;) {
-            ch = console_read_char(cursor);
-            uint32_t flag = ch == '-'   ? CONSOLE_FLAG_LEFT
-                            : ch == '+' ? CONSOLE_FLAG_PLUS
-                            : ch == ' ' ? CONSOLE_FLAG_SPACE
-                            : ch == '#' ? CONSOLE_FLAG_ALT
-                            : ch == '0' ? CONSOLE_FLAG_ZERO
-                                        : 0U;
-            if (flag == 0U) {
-                break;
-            }
-            flags |= flag;
-            ++cursor;
-        }
+
+        console_spec_t spec = {0U, 0U, -1, CONSOLE_LEN_DEFAULT};
+        spec.flags = console_parse_flags(&cursor);
+
         if (console_read_char(cursor) == '*') {
             int value = va_arg(args, int);
             ++cursor;
             if (value < 0) {
-                flags |= CONSOLE_FLAG_LEFT;
+                spec.flags |= CONSOLE_FLAG_LEFT;
+                spec.width = 0U - (uint32_t)value;
+            } else {
+                spec.width = (uint32_t)value;
             }
-            width = value < 0 ? 0U - (uint32_t)value : (uint32_t)value;
-        } else if (!console_read_field(&cursor, &width)) {
+        } else if (!console_read_field(&cursor, &spec.width)) {
             return -1;
         }
+
         if (console_read_char(cursor) == '.') {
             ++cursor;
             if (console_read_char(cursor) == '*') {
-                precision = va_arg(args, int);
+                spec.precision = va_arg(args, int);
                 ++cursor;
-                if (precision < 0) {
-                    precision = -1;
+                if (spec.precision < 0) {
+                    spec.precision = -1;
                 }
             } else {
+                uint32_t field = 0U;
                 if (!console_read_field(&cursor, &field)) {
                     return -1;
                 }
-                precision = (int)field;
+                spec.precision = (int)field;
             }
         }
-        if (width > CONSOLE_FIELD_LIMIT || precision > (int)CONSOLE_FIELD_LIMIT) {
+
+        if (spec.width > CONSOLE_FIELD_LIMIT || spec.precision > (int)CONSOLE_FIELD_LIMIT) {
             console_status = NEON_INVALID_PARAM;
             return -1;
         }
-        ch = console_read_char(cursor);
-        if (ch == 'h') {
-            length = 1U;
-            ++cursor;
-            if (console_read_char(cursor) == 'h') {
-                length = 2U;
-                ++cursor;
-            }
-        } else if (ch == 'l') {
-            length = 3U;
-            ++cursor;
-            if (console_read_char(cursor) == 'l') {
-                length = 4U;
-                ++cursor;
-            }
-        } else if (ch == 'z') {
-            length = 5U;
-            ++cursor;
-        }
+
+        spec.length = console_parse_length(&cursor);
         ch = console_read_char(cursor);
         if (ch == 0U) {
             console_status = NEON_NOT_SUPPORTED;
             return -1;
         }
         ++cursor;
-        if (ch == 's' && length == 0U) {
-            static const char null_text[8] __attribute__((aligned(4))) = "(null)";
-            const char *text = va_arg(args, const char *);
-            if (text == NULL) {
-                text = null_text;
-            }
-            uint32_t size = 0U;
-            while ((precision < 0 || size < (uint32_t)precision) && console_read_char(text + size) != 0U) {
-                if (size == INT_MAX) {
-                    console_status = NEON_ERROR;
-                    return -1;
-                }
-                ++size;
-            }
-            if (!console_print_text(text, size, width, flags, &count)) {
+
+        if (ch == 's' && spec.length == CONSOLE_LEN_DEFAULT) {
+            if (!console_format_string(&spec, &args, &count)) {
                 return -1;
             }
-        } else if (ch == 'c' && length == 0U) {
-            uint32_t value = (uint32_t)va_arg(args, int) & 0xFFU;
-            uint32_t padding = width > 1U ? width - 1U : 0U;
-            if (((flags & CONSOLE_FLAG_LEFT) == 0U && !console_repeat(' ', padding, &count)) ||
-                !console_emit(value, &count) ||
-                ((flags & CONSOLE_FLAG_LEFT) != 0U && !console_repeat(' ', padding, &count))) {
+        } else if (ch == 'c' && spec.length == CONSOLE_LEN_DEFAULT) {
+            if (!console_format_char(&spec, &args, &count)) {
                 return -1;
             }
         } else if (ch == 'd' || ch == 'i' || ch == 'u' || ch == 'o' || ch == 'x' || ch == 'X' ||
-                   (ch == 'p' && length == 0U)) {
-            uint64_t number;
-            uint32_t negative = 0U;
-            uint32_t base = ch == 'o' ? 8U : (ch == 'x' || ch == 'X' || ch == 'p') ? 16U : 10U;
-            if (ch == 'd' || ch == 'i') {
-                int64_t value;
-                if (length == 4U) {
-                    value = va_arg(args, long long);
-                } else if (length == 3U) {
-                    value = va_arg(args, long);
-                } else if (length == 5U) {
-                    value = va_arg(args, ptrdiff_t);
-                } else {
-                    int promoted = va_arg(args, int);
-                    value = length == 2U ? (int8_t)promoted : length == 1U ? (int16_t)promoted : promoted;
-                }
-                negative = value < 0;
-                number = negative != 0U ? 0ULL - (uint64_t)value : (uint64_t)value;
-            } else {
-                flags &= ~(CONSOLE_FLAG_PLUS | CONSOLE_FLAG_SPACE);
-                if (ch == 'p') {
-                    number = (uintptr_t)va_arg(args, void *);
-                } else if (length == 4U) {
-                    number = va_arg(args, unsigned long long);
-                } else if (length == 3U) {
-                    number = va_arg(args, unsigned long);
-                } else if (length == 5U) {
-                    number = va_arg(args, size_t);
-                } else {
-                    number = va_arg(args, unsigned int);
-                    if (length == 1U) {
-                        number &= 0xFFFFU;
-                    }
-                    if (length == 2U) {
-                        number &= 0xFFU;
-                    }
-                }
-            }
-            if (!console_print_number(number, negative, base, ch == 'X', flags, width, precision, ch == 'p', &count)) {
+                   (ch == 'p' && spec.length == CONSOLE_LEN_DEFAULT)) {
+            if (!console_format_integer(ch, &spec, &args, &count)) {
                 return -1;
             }
         } else {

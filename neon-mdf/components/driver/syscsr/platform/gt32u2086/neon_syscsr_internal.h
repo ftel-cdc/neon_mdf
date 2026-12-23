@@ -1,11 +1,9 @@
 /**
  * @file neon_syscsr_internal.h
- * @brief Internal backend interface for SYSCSR gt32u2086 internal.
+ * @brief Internal GT32U2086 SYSCSR pinmux and pad helper interface.
  * @details
- * * Backend internal battery control of SYSCSR GT32U2086.
- *
- * The application does not include this file. GPIO/UART/SPI/I2C/PWM/QSPI uses the logical function
- * name; only this backend knows mux value 0..3 and physical pin.
+ * Private backend interface used by GPIO/UART/SPI/I2C/PWM/QSPI drivers.
+ * Applications must not include this header directly.
  * @internal
  */
 
@@ -24,7 +22,7 @@ extern "C" {
 /*==================================================================================================
 *                                  STRUCTURES AND OTHER TYPEDEFS
 ==================================================================================================*/
-/* Package battery according to GT32U2086 VP's new IO map: package 1..80, die 1..96. */
+/* Package pins according to GT32U2086 IO map: package 1..80. */
 typedef enum {
     SYSCSR_PIN_INVALID = 0,
     SYSCSR_PIN_1 = 1,
@@ -112,7 +110,7 @@ typedef enum {
 /*==================================================================================================
 *                                        DEFINES AND MACROS
 ==================================================================================================*/
-/* GPIO bank/bit → package battery according to vp/.../syscsr/iopad_map.h. */
+/* GPIO bank/bit to package pin mapping. */
 #define SYSCSR_PIN_PA0 SYSCSR_PIN_6
 #define SYSCSR_PIN_PA1 SYSCSR_PIN_11
 #define SYSCSR_PIN_PA2 SYSCSR_PIN_12
@@ -299,141 +297,24 @@ void gt32u2086_syscsr_release_pins(gt32u2086_syscsr_pin_group_t *group);
 *                                       FUNCTION PROTOTYPES
 ==================================================================================================*/
 /**
- * @brief Read SYSCSR GPIO init default pad config.
- * @param[out] config Module configuration.
- * @details
- * configuration initialize LL's default GPIO: input path on, no-pull, 2mA, schmitt off and slow slew.
- * This is not a hardware state reset.
- */
-void gt32u2086_syscsr_get_gpio_init_default_pad_config(gt32u2086_syscsr_pad_config_t *config);
-
-/**
- * @brief Read SYSCSR physical pad map.
- * @param[in] physical_pin Physical pin.
- * @param[in,out] map Map.
- * @return NEON_OK on success, or a module error/status code.
- * @details
- * API lookup three independent mapping layers.
- */
-neon_status_t gt32u2086_syscsr_get_physical_pad_map(gt32u2086_syscsr_physical_pin_t physical_pin,
-                                              gt32u2086_syscsr_physical_pad_map_t *map);
-/**
- * @brief Read SYSCSR pin function map.
- * @param[in] physical_pin Physical pin.
- * @param[in,out] map Map.
- * @return NEON_OK on success, or a module error/status code.
- */
-neon_status_t gt32u2086_syscsr_get_pin_function_map(gt32u2086_syscsr_physical_pin_t physical_pin,
-                                              gt32u2086_syscsr_pin_function_map_t *map);
-/**
- * @brief Read SYSCSR GPIO physical pin.
- * @param[in,out] gpio Gpio.
- * @param[in] pin_index pin index.
- * @param[in,out] physical_pin Physical pin.
- * @return NEON_OK on success, or a module error/status code.
- */
-neon_status_t gt32u2086_syscsr_get_gpio_physical_pin(GPIO_TypeDef *gpio, uint32_t pin_index,
-                                               gt32u2086_syscsr_physical_pin_t *physical_pin);
-
-/**
- * @brief Set SYSCSR pin function.
- * @param[in] physical_pin Physical pin.
- * @param[in] function Function.
- * @return NEON_OK on success, or a module error/status code.
- * @details
- * Mux and PAD are separated so that the peripheral driver does not accidentally write over power
- * configuration when only want to change battery function.
- */
-neon_status_t gt32u2086_syscsr_set_pin_function(gt32u2086_syscsr_physical_pin_t physical_pin, gt32u2086_syscsr_pin_function_t function);
-/**
- * @brief Read SYSCSR pin function.
- * @param[in] physical_pin Physical pin.
- * @param[in,out] function Function.
- * @return NEON_OK on success, or a module error/status code.
- */
-neon_status_t gt32u2086_syscsr_get_pin_function(gt32u2086_syscsr_physical_pin_t physical_pin, gt32u2086_syscsr_pin_function_t *function);
-/**
- * @brief Configure SYSCSR pad.
- * @param[in] physical_pin Physical pin.
- * @param[in] config Module configuration.
- * @return NEON_OK on success, or a module error/status code.
- */
-neon_status_t gt32u2086_syscsr_configure_pad(gt32u2086_syscsr_physical_pin_t physical_pin, const gt32u2086_syscsr_pad_config_t *config);
-/**
- * @brief Read SYSCSR pad config.
- * @param[in] physical_pin Physical pin.
- * @param[out] config Module configuration.
- * @return NEON_OK on success, or a module error/status code.
- */
-neon_status_t gt32u2086_syscsr_get_pad_config(gt32u2086_syscsr_physical_pin_t physical_pin, gt32u2086_syscsr_pad_config_t *config);
-
-/**
- * @brief Set SYSCSR pad coarse drive.
- * @param[in] physical_pin Physical pin.
- * @param[in] drive drive.
- * @return NEON_OK on success, or a module error/status code.
- * @details
- * DS is controlled separately because LL_GPIO_Init() does not see this field change.
- */
-neon_status_t gt32u2086_syscsr_set_pad_coarse_drive(gt32u2086_syscsr_physical_pin_t physical_pin, gt32u2086_syscsr_coarse_drive_t drive);
-/**
- * @brief Read SYSCSR pad coarse drive.
- * @param[in] physical_pin Physical pin.
- * @param[in,out] drive drive.
- * @return NEON_OK on success, or a module error/status code.
- */
-neon_status_t gt32u2086_syscsr_get_pad_coarse_drive(gt32u2086_syscsr_physical_pin_t physical_pin, gt32u2086_syscsr_coarse_drive_t *drive);
-
-/**
- * @brief Reset SYSCSR pin.
- * @param[in] physical_pin Physical pin.
- * @return NEON_OK on success, or a module error/status code.
- * @details
- * Correctly restore the mux/PAD of a battery according to GT32U2086 v8 state reset. The battery owner driver
- * must turn off output/OE before calling to avoid glitch when mux returns to default function MUX_0
- * (possibly JTAG/QSPI/UART, not GPIO).
- */
-neon_status_t gt32u2086_syscsr_reset_pin(gt32u2086_syscsr_physical_pin_t physical_pin);
-
-/**
- * @brief Set SYSCSR GPIO pins function.
- * @param[in,out] gpio Gpio.
- * @param[in] pin_mask Bitmask of the selected GPIO pins.
- * @return NEON_OK on success, or a module error/status code.
- * @details
- * Helper for GPIO backend; two steps still separated to actively GPIO anti-glitch order between OUT,
- * PAD, mux and OE.
+ * @brief Set GPIO function mux for the selected pins.
  */
 neon_status_t gt32u2086_syscsr_set_gpio_pins_function(GPIO_TypeDef *gpio, uint32_t pin_mask);
-/**
- * @brief Configure SYSCSR GPIO pads.
- * @param[in,out] gpio Gpio.
- * @param[in] pin_mask Bitmask of the selected GPIO pins.
- * @param[in] config Module configuration.
- * @return NEON_OK on success, or a module error/status code.
- */
-neon_status_t gt32u2086_syscsr_configure_gpio_pads(GPIO_TypeDef *gpio, uint32_t pin_mask,
-                                             const gt32u2086_syscsr_pad_config_t *config);
 
 /**
- * @brief Syscsr validate GPIO pins.
- * @param[in,out] gpio Gpio.
- * @param[in] pin_mask Bitmask of the selected GPIO pins.
- * @return NEON_OK on success, or a module error/status code.
- * @details
- * Pre-check the entire mapping GPIO -> physical pad -> mux without writing register. GPIO uses this
- * function to ensure that the mapping error does not result in bad configuration.
+ * @brief Configure pad electrical properties for the selected GPIO pins.
+ */
+neon_status_t gt32u2086_syscsr_configure_gpio_pads(GPIO_TypeDef *gpio, uint32_t pin_mask,
+                                                   const gt32u2086_syscsr_pad_config_t *config);
+
+/**
+ * @brief Pre-validate GPIO-to-physical-pin and mux mappings without modifying registers.
  */
 neon_status_t gt32u2086_syscsr_validate_gpio_pins(GPIO_TypeDef *gpio, uint32_t pin_mask);
 
 /**
- * @brief Reset SYSCSR GPIO pins.
- * @param[in,out] gpio Gpio.
- * @param[in] pin_mask Bitmask of the selected GPIO pins.
- * @return NEON_OK on success, or a module error/status code.
- * @details
- * Restore mux and PAD reset for the entire selected GPIO battery. The GPIO must turn off OE before
- * calling so that default function like JTAG/QSPI does not cause glitch.
+ * @brief Restore mux and pad reset defaults for the selected GPIO pins.
+ * @details Caller must disable GPIO OE before calling so default MUX_0 functions do not glitch.
  */
 neon_status_t gt32u2086_syscsr_reset_gpio_pins(GPIO_TypeDef *gpio, uint32_t pin_mask);
 

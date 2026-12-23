@@ -17,8 +17,8 @@
 /*==================================================================================================
 *                                          INCLUDE FILES
 ==================================================================================================*/
+#include "mcu_device.h"
 #include "neon_types.h"
-#include "i2c/neon_i2c_device.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -27,12 +27,17 @@ extern "C" {
 /*==================================================================================================
 *                                        DEFINES AND MACROS
 ==================================================================================================*/
+#if defined(I2C0)
+#define NEON_I2C0 I2C0
+#endif
 #define NEON_I2C_FIFO_DEPTH 32U
 #define NEON_I2C_MAX_TRANSFER_SIZE 256U
 
 /*==================================================================================================
 *                                  STRUCTURES AND OTHER TYPEDEFS
 ==================================================================================================*/
+/** @brief Device I2C register instance pointer alias. */
+typedef I2C_TypeDef *neon_i2c_t;
 typedef enum {
     NEON_I2C_MODE_SLAVE = 0,
     NEON_I2C_MODE_MASTER = 1,
@@ -196,9 +201,12 @@ typedef struct {
     neon_i2c_speed_mode_t speed_mode;
     neon_i2c_addressing_mode_t addressing_mode;
     neon_i2c_clock_stretch_t clock_stretch;
-    /* address GT32U2086 when in slave mode; master mode ignores this field. */
+    /* Address in slave mode; ignored in master mode. */
     neon_field16_t own_address;
     neon_i2c_pin_config_t pin_config;
+    /* Optional target SCL frequency in Hz; if nonzero and timing.scl_low_count == 0,
+     * set_config() auto-computes timing from the current system clock. */
+    uint32_t bus_speed_hz;
     neon_i2c_timing_t timing;
     neon_i2c_fifo_config_t fifo;
 } neon_i2c_config_t;
@@ -411,7 +419,7 @@ neon_status_t neon_i2c_write_data(neon_i2c_handle_t *hi2c, uint8_t data);
  * @param[out] data Transfer data; GT32U2086 RAM buffers must own their complete aligned 32-bit words.
  * @return NEON_OK on success, or a module error/status code.
  */
-neon_status_t neon_i2c_read_data(neon_i2c_handle_t *hi2c, uint8_t *data);
+neon_status_t neon_i2c_read_data(neon_i2c_handle_t *hi2c, uint32_t *data);
 /**
  * @brief Read i2 c slave status.
  * @param[in] hi2c I2C handle and runtime state.
@@ -470,7 +478,7 @@ neon_status_t neon_i2c_get_flags(const neon_i2c_handle_t *hi2c, uint32_t *flags)
  * @param[out] active Receives whether the selected flag is active.
  * @return NEON_OK on success, or a module error/status code.
  */
-neon_status_t neon_i2c_is_active_flag(const neon_i2c_handle_t *hi2c, uint32_t flags, uint8_t *active);
+neon_status_t neon_i2c_is_active_flag(const neon_i2c_handle_t *hi2c, uint32_t flags, uint32_t *active);
 
 /**
  * @brief Configure i2 c DMA.
@@ -498,7 +506,37 @@ neon_status_t neon_i2c_set_dma_config(neon_i2c_handle_t *hi2c, neon_i2c_dma_dire
 
 /** Peripheral DMA DONE and no outstanding peripheral handshake; not I2C STOP. */
 neon_status_t neon_i2c_is_dma_complete(const neon_i2c_handle_t *hi2c, neon_i2c_dma_direction_t direction,
-                                     uint8_t *complete);
+                                       uint32_t *complete);
+
+/**
+ * @brief Prepare a master I2C frame for DMA transfer (sets address/count, preloads optional TX prefix, enables DMA request).
+ * @param[in,out] hi2c Configured master I2C handle.
+ * @param[in] dev_address Unshifted 7-bit or 10-bit device address.
+ * @param[in] direction TX or RX DMA direction.
+ * @param[in] prefix Optional leading bytes preloaded into TX FIFO before DMA (TX only; NULL if prefix_size == 0).
+ * @param[in] prefix_size Number of prefix bytes (0..NEON_I2C_FIFO_DEPTH; must be 0 for RX).
+ * @param[in] dma_config DMA request configuration (total_bytes + prefix_size <= NEON_I2C_MAX_TRANSFER_SIZE).
+ * @return NEON_OK on success, or an error code.
+ * @details After this returns NEON_OK, start the system DMAC channel, then call neon_i2c_trigger_start().
+ */
+neon_status_t neon_i2c_prepare_dma_transfer(neon_i2c_handle_t *hi2c, uint16_t dev_address,
+                                            neon_i2c_dma_direction_t direction, const uint8_t *prefix,
+                                            uint32_t prefix_size, const neon_i2c_dma_config_t *dma_config);
+
+/**
+ * @brief Trigger START on a prepared master DMA transaction.
+ * @param[in,out] hi2c Configured master I2C handle.
+ * @return NEON_OK on success, or an error code.
+ */
+neon_status_t neon_i2c_trigger_start(neon_i2c_handle_t *hi2c);
+
+/**
+ * @brief Wait until START/STOP commands finish and the I2C bus is idle.
+ * @param[in] hi2c Configured I2C handle.
+ * @param[in] timeout_polls Polling iteration budget; zero checks once.
+ * @return NEON_OK if idle, NEON_TIMEOUT, or an error code.
+ */
+neon_status_t neon_i2c_wait_bus_idle(const neon_i2c_handle_t *hi2c, uint32_t timeout_polls);
 /**
  * @brief Request i2 c bus clear.
  * @param[in,out] hi2c I2C handle and runtime state.

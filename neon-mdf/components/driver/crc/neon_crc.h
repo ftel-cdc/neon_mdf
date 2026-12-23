@@ -1,18 +1,9 @@
 /**
  * @file neon_crc.h
- * @brief Public declarations for CRC.
- * @details
- * * NEON_CRC - CRC-8 engine, blocking feature. HAL API. Register implementation from
- * src_gt32u2086/gt32u2086_crc.c::LL_CRC_Calc (old team, BuuPQ) - self-contained, no need to call separate
- * config() first (original design matching: LL_CRC_Calc manually configure
- * polynomial/data_length/enable then feed FIFO and disable again).
- *
- * Source: inc_gt32u2086/gt32u2086_crc.h ("GT32U2086 CRC Hardware Specification v2.0"). GT32U2086_CRC is the only engine (no
- * more instances) - still receives the `instance` parameter to keep the generic API framework like
- * other peripherals.
- * @note Blocking polling/configuration operations are intended for task context.
- * Serialize configuration/teardown with other users of the same peripheral;
- * timeout_polls values are polling budgets, not milliseconds, where applicable.
+ * @brief Public declarations for the hardware CRC-8 driver.
+ * @note Blocking polling operations are intended for task context.
+ * Serialize access with other users of the same peripheral;
+ * timeout_polls values are polling budgets, not milliseconds.
  */
 
 #ifndef __NEON_CRC_H__
@@ -31,32 +22,27 @@ extern "C" {
 /*==================================================================================================
 *                                        DEFINES AND MACROS
 ==================================================================================================*/
-/* Common 8-bit polynomials - see inc_gt32u2086/gt32u2086_crc.h LL_CRC_POLY_*. */
-#define NEON_CRC_POLY_SMBUS 0x07U     /* CRC-8/SMBUS, also = CRC-8/ITU */
+#define NEON_CRC_POLY_SMBUS 0x07U     /* CRC-8/SMBUS (CRC-8/ITU) */
 #define NEON_CRC_POLY_MAXIM 0x31U     /* CRC-8/MAXIM */
 #define NEON_CRC_POLY_SAE_J1850 0x1DU /* CRC-8/SAE-J1850 */
 
-#define NEON_CRC_DATA_LENGTH_MAX 255U /* real limit CTRL.data_length [15:8] */
+#define NEON_CRC_DATA_LENGTH_MAX 255U /* Hardware CTRL.DATA_LENGTH [15:8] limit */
 
 /*==================================================================================================
 *                                       FUNCTION PROTOTYPES
 ==================================================================================================*/
 /**
- * @brief Calculate CRC.
+ * @brief Calculate CRC-8 over an array of 32-bit words.
  * @param[in] instance Peripheral register instance.
- * @param[in] polynomial polynomial.
- * @param[in] p_data P data.
- * @param[in] length length.
- * @param[in,out] p_result P result.
- * @param[in] timeout_polls Polling iteration budget; this value is not milliseconds.
+ * @param[in] polynomial 8-bit generator polynomial (0x00..0xFF).
+ * @param[in] p_data Input 32-bit words.
+ * @param[in] length Number of 32-bit words (1..NEON_CRC_DATA_LENGTH_MAX).
+ * @param[out] p_result Receives the 8-bit CRC result in bits [7:0].
+ * @param[in] timeout_polls Shared polling iteration budget; not milliseconds.
  * @return NEON_OK on success, or a module error/status code.
- * @details
- * Calculate CRC-8 for 32-bit word array, return 8-bit results via *p_result. length:
- * 1..NEON_CRC_DATA_LENGTH_MAX. timeout_polls is the total number of poll pending FIFO rounds and
- * results, not milliseconds. When timeout_polls is over, engine shuts down.
  */
 neon_status_t neon_crc_calculate(CRC_TypeDef *instance, uint32_t polynomial, const uint32_t *p_data, uint32_t length,
-                                 uint8_t *p_result, uint32_t timeout_polls);
+                                 uint32_t *p_result, uint32_t timeout_polls);
 
 #ifdef __cplusplus
 }

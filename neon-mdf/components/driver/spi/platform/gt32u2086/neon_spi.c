@@ -14,12 +14,11 @@
 ==================================================================================================*/
 
 #include "spi/neon_spi.h"
-#include <string.h>
-
 #include "crm/neon_crm.h"
+#include "neon_arch.h"
 #include "syscsr/platform/gt32u2086/neon_syscsr_internal.h"
-
 #include <stddef.h>
+#include <string.h>
 
 /*==================================================================================================
 *                                  STRUCTURES AND OTHER TYPEDEFS
@@ -48,8 +47,6 @@ static uint8_t spi_is_valid_instance(const SPI_TypeDef *instance);
 static uint32_t spi_index(const SPI_TypeDef *instance);
 static neon_status_t spi_configure_pins(SPI_TypeDef *instance, neon_spi_mode_t mode, neon_spi_slave_select_t select);
 static neon_crm_peripheral_t spi_crm_peripheral(const SPI_TypeDef *instance);
-static uint32_t spi_enter_critical(void);
-static void spi_exit_critical(uint32_t primask);
 static uint8_t spi_is_valid_data_width(neon_spi_data_width_t width);
 static uint8_t spi_is_valid_slave_select(neon_spi_slave_select_t slave);
 static uint8_t spi_is_valid_fifo_config(const neon_spi_fifo_config_t *config);
@@ -127,19 +124,19 @@ neon_status_t neon_spi_init(SPI_TypeDef *instance, const neon_spi_config_t *init
     }
 
     index = spi_index(instance);
-    primask = spi_enter_critical();
+    primask = neon_irq_save();
     if (gt32u2086_spi_busy[index] != 0U) {
-        spi_exit_critical(primask);
+        neon_irq_restore(primask);
         return NEON_BUSY;
     }
     if ((gt32u2086_spi_initialized[index] != 0U) && (gt32u2086_spi_faulted[index] == 0U) &&
         (spi_require_tx_empty(instance) != NEON_OK)) {
-        spi_exit_critical(primask);
+        neon_irq_restore(primask);
         return NEON_BUSY;
     }
     gt32u2086_spi_busy[index] = 1U;
     gt32u2086_spi_initialized[index] = 0U;
-    spi_exit_critical(primask);
+    neon_irq_restore(primask);
 
     status = neon_crm_peripheral_clock_enable(spi_crm_peripheral(instance));
     if (status == NEON_OK) {
@@ -150,9 +147,9 @@ neon_status_t neon_spi_init(SPI_TypeDef *instance, const neon_spi_config_t *init
     }
     if (status != NEON_OK) {
         gt32u2086_syscsr_release_pins(&spi_pins[index]);
-        primask = spi_enter_critical();
+        primask = neon_irq_save();
         gt32u2086_spi_busy[index] = 0U;
-        spi_exit_critical(primask);
+        neon_irq_restore(primask);
         return status;
     }
 
@@ -164,9 +161,9 @@ neon_status_t neon_spi_init(SPI_TypeDef *instance, const neon_spi_config_t *init
     if (status != NEON_OK) {
         (void)neon_crm_peripheral_clock_disable(spi_crm_peripheral(instance));
         gt32u2086_syscsr_release_pins(&spi_pins[index]);
-        primask = spi_enter_critical();
+        primask = neon_irq_save();
         gt32u2086_spi_busy[index] = 0U;
-        spi_exit_critical(primask);
+        neon_irq_restore(primask);
         return status;
     }
     spi_pin_policy[index] = init->pin_config;
@@ -207,11 +204,11 @@ neon_status_t neon_spi_init(SPI_TypeDef *instance, const neon_spi_config_t *init
     instance->CTRL_RX = 0U;
     instance->CTRL_TX = 0U;
 
-    primask = spi_enter_critical();
+    primask = neon_irq_save();
     gt32u2086_spi_initialized[index] = 1U;
     gt32u2086_spi_faulted[index] = 0U;
     gt32u2086_spi_busy[index] = 0U;
-    spi_exit_critical(primask);
+    neon_irq_restore(primask);
     return NEON_OK;
 }
 
@@ -226,17 +223,17 @@ neon_status_t neon_spi_deinit(SPI_TypeDef *instance) {
         return NEON_INVALID_PARAM;
     }
     index = spi_index(instance);
-    primask = spi_enter_critical();
+    primask = neon_irq_save();
     if (gt32u2086_spi_busy[index] != 0U) {
-        spi_exit_critical(primask);
+        neon_irq_restore(primask);
         return NEON_BUSY;
     }
     if (gt32u2086_spi_initialized[index] == 0U) {
-        spi_exit_critical(primask);
+        neon_irq_restore(primask);
         return NEON_OK;
     }
     gt32u2086_spi_busy[index] = 1U;
-    spi_exit_critical(primask);
+    neon_irq_restore(primask);
 
     instance->CTRL &= ~(SPI_CTRL_INT_EN_Msk | SPI_CTRL_DMA_ENABLE_Msk);
     instance->CTRL_RX = 0U;
@@ -248,11 +245,11 @@ neon_status_t neon_spi_deinit(SPI_TypeDef *instance) {
         status = clock_status;
     }
 
-    primask = spi_enter_critical();
+    primask = neon_irq_save();
     gt32u2086_spi_initialized[index] = 0U;
     gt32u2086_spi_faulted[index] = 0U;
     gt32u2086_spi_busy[index] = 0U;
-    spi_exit_critical(primask);
+    neon_irq_restore(primask);
     return status;
 }
 
@@ -337,8 +334,9 @@ neon_status_t neon_spi_set_slave_select(SPI_TypeDef *instance, neon_spi_slave_se
         if (slave > NEON_SPI_SLAVE_SELECT_0) {
             status = NEON_NOT_MAPPED;
         } else {
-            neon_spi_mode_t mode = (instance->CTRL & SPI_CTRL_SPI_MODE_Msk) == 1U
-                                       ? NEON_SPI_MODE_MASTER : NEON_SPI_MODE_SLAVE;
+            neon_spi_mode_t mode = (((instance->CTRL & SPI_CTRL_SPI_MODE_Msk) >> SPI_CTRL_SPI_MODE_Pos) == 1U)
+                                       ? NEON_SPI_MODE_MASTER
+                                       : NEON_SPI_MODE_SLAVE;
             status = spi_configure_pins(instance, mode, slave);
         }
     }
@@ -516,15 +514,14 @@ neon_status_t neon_spi_disable_interrupt(SPI_TypeDef *instance) {
 }
 
 /** @copydoc neon_spi_is_interrupt_enabled */
-neon_status_t neon_spi_is_interrupt_enabled(SPI_TypeDef *instance, uint8_t *enabled) {
+neon_status_t neon_spi_is_interrupt_enabled(SPI_TypeDef *instance, uint32_t *enabled) {
     if ((spi_is_valid_instance(instance) == 0U) || (enabled == NULL)) {
         return NEON_INVALID_PARAM;
     }
     if (gt32u2086_spi_initialized[spi_index(instance)] == 0U) {
         return NEON_ERROR;
     }
-    const uint32_t result_word = ((instance->CTRL & SPI_CTRL_INT_EN_Msk) != 0U) ? 1U : 0U;
-    memcpy(enabled, &result_word, 1U);
+    *enabled = ((instance->CTRL & SPI_CTRL_INT_EN_Msk) != 0U) ? 1U : 0U;
     return NEON_OK;
 }
 
@@ -541,7 +538,7 @@ neon_status_t neon_spi_get_active_flags(SPI_TypeDef *instance, uint32_t *flags) 
 }
 
 /** @copydoc neon_spi_is_active_flag */
-neon_status_t neon_spi_is_active_flag(SPI_TypeDef *instance, uint32_t flags, uint8_t *active) {
+neon_status_t neon_spi_is_active_flag(SPI_TypeDef *instance, uint32_t flags, uint32_t *active) {
     uint32_t current;
     neon_status_t status;
 
@@ -550,8 +547,7 @@ neon_status_t neon_spi_is_active_flag(SPI_TypeDef *instance, uint32_t flags, uin
     }
     status = neon_spi_get_active_flags(instance, &current);
     if (status == NEON_OK) {
-        const uint32_t result_word = ((current & flags) == flags) ? 1U : 0U;
-        memcpy(active, &result_word, 1U);
+        *active = ((current & flags) == flags) ? 1U : 0U;
     }
     return status;
 }
@@ -597,13 +593,6 @@ neon_status_t neon_spi_wait_tx_complete(SPI_TypeDef *instance, uint32_t timeout_
 /** @copydoc neon_spi_configure_dma */
 neon_status_t neon_spi_configure_dma(SPI_TypeDef *instance, neon_spi_dma_direction_t direction,
                                      const neon_spi_dma_config_t *config) {
-    neon_status_t status;
-    uint32_t value;
-    uint32_t burst;
-    uint32_t threshold;
-    uint32_t channel_control;
-    uint32_t done_mask;
-
     if (((direction != NEON_SPI_DMA_RX) && (direction != NEON_SPI_DMA_TX)) || (spi_is_valid_dma_config(config) == 0U)) {
         return NEON_INVALID_PARAM;
     }
@@ -612,18 +601,15 @@ neon_status_t neon_spi_configure_dma(SPI_TypeDef *instance, neon_spi_dma_directi
         return NEON_NOT_SUPPORTED;
     }
 
-    status = spi_acquire(instance);
+    neon_status_t status = spi_acquire(instance);
     if (status != NEON_OK) {
         return status;
     }
 
+    volatile uint32_t *channel_reg = (direction == NEON_SPI_DMA_RX) ? &instance->CTRL_RX : &instance->CTRL_TX;
     /* Disable is an abort request: it must work while FIFO/DMA are busy. */
     if (config->state == NEON_SPI_DMA_DISABLE) {
-        if (direction == NEON_SPI_DMA_RX) {
-            instance->CTRL_RX &= ~SPI_CTRL_RX_ENABLE_Msk;
-        } else {
-            instance->CTRL_TX &= ~SPI_CTRL_TX_ENABLE_Msk;
-        }
+        *channel_reg &= ~SPI_CTRL_RX_ENABLE_Msk;
         if (((instance->CTRL_RX & SPI_CTRL_RX_ENABLE_Msk) == 0U) &&
             ((instance->CTRL_TX & SPI_CTRL_TX_ENABLE_Msk) == 0U)) {
             instance->CTRL &= ~SPI_CTRL_DMA_ENABLE_Msk;
@@ -631,69 +617,45 @@ neon_status_t neon_spi_configure_dma(SPI_TypeDef *instance, neon_spi_dma_directi
         spi_release(instance);
         return NEON_OK;
     }
+
     /* Allow the other direction to be armed for full-duplex DMA. */
     if ((instance->STT & SPI_STT_INT_TXFF_EMPTY_Msk) == 0U) {
         spi_release(instance);
         return NEON_BUSY;
     }
 
-    burst = spi_dma_burst_encoding(config->burst_length);
-    if (direction == NEON_SPI_DMA_RX) {
-        channel_control = instance->CTRL_RX;
-        done_mask = SPI_STT_DMA_TRAN_DONE_RX_Msk;
-        if (((channel_control & SPI_CTRL_RX_ENABLE_Msk) != 0U) && ((instance->STT_DMA & done_mask) == 0U)) {
-            spi_release(instance);
-            return NEON_BUSY;
-        }
-        instance->CTRL_RX = channel_control & ~SPI_CTRL_RX_ENABLE_Msk;
-        value = (burst << SPI_CTRL_RX_MAX_BURST_LEN_Pos) & SPI_CTRL_RX_MAX_BURST_LEN_Msk;
-        if (config->transfer_mode == NEON_SPI_DMA_BURST) {
-            value |= SPI_CTRL_RX_BURST_MODE_Msk;
-        }
-        value |= (config->total_bytes << SPI_CTRL_RX_TOTAL_BYTES_Pos) & SPI_CTRL_RX_TOTAL_BYTES_Msk;
-        if (config->state == NEON_SPI_DMA_ENABLE) {
-            value |= SPI_CTRL_RX_ENABLE_Msk;
-        }
-        if (config->transfer_mode == NEON_SPI_DMA_BURST) {
-            threshold = (uint32_t)config->burst_length - 1U;
+    uint32_t done_mask =
+        (direction == NEON_SPI_DMA_RX) ? SPI_STT_DMA_TRAN_DONE_RX_Msk : SPI_STT_DMA_TRAN_DONE_TX_Msk;
+    uint32_t channel_control = *channel_reg;
+    if (((channel_control & SPI_CTRL_RX_ENABLE_Msk) != 0U) && ((instance->STT_DMA & done_mask) == 0U)) {
+        spi_release(instance);
+        return NEON_BUSY;
+    }
+
+    /* CTRL_RX and CTRL_TX share identical field layouts on GT32U2086. */
+    uint32_t burst = spi_dma_burst_encoding(config->burst_length);
+    uint32_t value = ((burst << SPI_CTRL_RX_MAX_BURST_LEN_Pos) & SPI_CTRL_RX_MAX_BURST_LEN_Msk) |
+                     ((config->total_bytes << SPI_CTRL_RX_TOTAL_BYTES_Pos) & SPI_CTRL_RX_TOTAL_BYTES_Msk) |
+                     SPI_CTRL_RX_ENABLE_Msk;
+    if (config->transfer_mode == NEON_SPI_DMA_BURST) {
+        value |= SPI_CTRL_RX_BURST_MODE_Msk;
+        if (direction == NEON_SPI_DMA_RX) {
+            uint32_t threshold = (uint32_t)config->burst_length - 1U;
             instance->FIFO = (instance->FIFO & ~SPI_FIFO_RXFF_PROG_FLVL_Msk) |
                              ((threshold << SPI_FIFO_RXFF_PROG_FLVL_Pos) & SPI_FIFO_RXFF_PROG_FLVL_Msk);
-        }
-        /* Rev1.1 section 7.1: configure, clear the previous one-shot state,
-         * then arm. Keep this channel disabled during CLEAR, since the other
-         * direction may already have enabled DMA globally. */
-        instance->CTRL_RX = value & ~SPI_CTRL_RX_ENABLE_Msk;
-        instance->CTRL_RX = (value & ~SPI_CTRL_RX_ENABLE_Msk) | SPI_CTRL_RX_CLEAR_Msk;
-        instance->CTRL_RX = value;
-    } else {
-        channel_control = instance->CTRL_TX;
-        done_mask = SPI_STT_DMA_TRAN_DONE_TX_Msk;
-        if (((channel_control & SPI_CTRL_TX_ENABLE_Msk) != 0U) && ((instance->STT_DMA & done_mask) == 0U)) {
-            spi_release(instance);
-            return NEON_BUSY;
-        }
-        instance->CTRL_TX = channel_control & ~SPI_CTRL_TX_ENABLE_Msk;
-        value = (burst << SPI_CTRL_TX_MAX_BURST_LEN_Pos) & SPI_CTRL_TX_MAX_BURST_LEN_Msk;
-        if (config->transfer_mode == NEON_SPI_DMA_BURST) {
-            value |= SPI_CTRL_TX_BURST_MODE_Msk;
-        }
-        value |= (config->total_bytes << SPI_CTRL_TX_TOTAL_BYTES_Pos) & SPI_CTRL_TX_TOTAL_BYTES_Msk;
-        if (config->state == NEON_SPI_DMA_ENABLE) {
-            value |= SPI_CTRL_TX_ENABLE_Msk;
-        }
-        if (config->transfer_mode == NEON_SPI_DMA_BURST) {
-            threshold = NEON_SPI_FIFO_DEPTH - (uint32_t)config->burst_length + 1U;
+        } else {
+            uint32_t threshold = NEON_SPI_FIFO_DEPTH - (uint32_t)config->burst_length + 1U;
             instance->FIFO = (instance->FIFO & ~SPI_FIFO_TXFF_PROG_ELVL_Msk) |
                              ((threshold << SPI_FIFO_TXFF_PROG_ELVL_Pos) & SPI_FIFO_TXFF_PROG_ELVL_Msk);
         }
-        instance->CTRL_TX = value & ~SPI_CTRL_TX_ENABLE_Msk;
-        instance->CTRL_TX = (value & ~SPI_CTRL_TX_ENABLE_Msk) | SPI_CTRL_TX_CLEAR_Msk;
-        instance->CTRL_TX = value;
     }
 
-    if (config->state == NEON_SPI_DMA_ENABLE) {
-        instance->CTRL |= SPI_CTRL_DMA_ENABLE_Msk;
-    }
+    /* Rev1.1 section 7.1: configure disabled, pulse CLEAR, then arm. */
+    *channel_reg = channel_control & ~SPI_CTRL_RX_ENABLE_Msk;
+    *channel_reg = value & ~SPI_CTRL_RX_ENABLE_Msk;
+    *channel_reg = (value & ~SPI_CTRL_RX_ENABLE_Msk) | SPI_CTRL_RX_CLEAR_Msk;
+    *channel_reg = value;
+    instance->CTRL |= SPI_CTRL_DMA_ENABLE_Msk;
 
     spi_release(instance);
     return NEON_OK;
@@ -724,20 +686,19 @@ neon_status_t neon_spi_disable_dma(SPI_TypeDef *instance) {
 }
 
 /** @copydoc neon_spi_is_dma_enabled */
-neon_status_t neon_spi_is_dma_enabled(SPI_TypeDef *instance, uint8_t *enabled) {
+neon_status_t neon_spi_is_dma_enabled(SPI_TypeDef *instance, uint32_t *enabled) {
     if ((spi_is_valid_instance(instance) == 0U) || (enabled == NULL)) {
         return NEON_INVALID_PARAM;
     }
     if (gt32u2086_spi_initialized[spi_index(instance)] == 0U) {
         return NEON_ERROR;
     }
-    const uint32_t result_word = ((instance->CTRL & SPI_CTRL_DMA_ENABLE_Msk) != 0U) ? 1U : 0U;
-    memcpy(enabled, &result_word, 1U);
+    *enabled = ((instance->CTRL & SPI_CTRL_DMA_ENABLE_Msk) != 0U) ? 1U : 0U;
     return NEON_OK;
 }
 
 /** @copydoc neon_spi_is_dma_complete */
-neon_status_t neon_spi_is_dma_complete(SPI_TypeDef *instance, neon_spi_dma_direction_t direction, uint8_t *complete) {
+neon_status_t neon_spi_is_dma_complete(SPI_TypeDef *instance, neon_spi_dma_direction_t direction, uint32_t *complete) {
     uint32_t mask;
 
     if ((spi_is_valid_instance(instance) == 0U) || ((direction != NEON_SPI_DMA_RX) && (direction != NEON_SPI_DMA_TX)) ||
@@ -748,8 +709,7 @@ neon_status_t neon_spi_is_dma_complete(SPI_TypeDef *instance, neon_spi_dma_direc
         return NEON_ERROR;
     }
     mask = (direction == NEON_SPI_DMA_RX) ? SPI_STT_DMA_TRAN_DONE_RX_Msk : SPI_STT_DMA_TRAN_DONE_TX_Msk;
-    const uint32_t result_word = ((instance->STT_DMA & mask) != 0U) ? 1U : 0U;
-    memcpy(complete, &result_word, 1U);
+    *complete = ((instance->STT_DMA & mask) != 0U) ? 1U : 0U;
     return NEON_OK;
 }
 
@@ -779,16 +739,6 @@ static uint32_t spi_index(const SPI_TypeDef *instance) {
 
 static neon_crm_peripheral_t spi_crm_peripheral(const SPI_TypeDef *instance) {
     return (instance == SPI1) ? NEON_CRM_PERIPHERAL_SPI1 : NEON_CRM_PERIPHERAL_SPI0;
-}
-
-static uint32_t spi_enter_critical(void) {
-    uint32_t primask = __get_PRIMASK();
-    __disable_irq();
-    return primask;
-}
-
-static void spi_exit_critical(uint32_t primask) {
-    __set_PRIMASK(primask);
 }
 
 static uint8_t spi_is_valid_data_width(neon_spi_data_width_t width) {
@@ -867,24 +817,24 @@ static neon_status_t spi_acquire(SPI_TypeDef *instance) {
         return NEON_INVALID_PARAM;
     }
     index = spi_index(instance);
-    primask = spi_enter_critical();
+    primask = neon_irq_save();
     if ((gt32u2086_spi_initialized[index] == 0U) || (gt32u2086_spi_faulted[index] != 0U)) {
-        spi_exit_critical(primask);
+        neon_irq_restore(primask);
         return NEON_ERROR;
     }
     if (gt32u2086_spi_busy[index] != 0U) {
-        spi_exit_critical(primask);
+        neon_irq_restore(primask);
         return NEON_BUSY;
     }
     gt32u2086_spi_busy[index] = 1U;
-    spi_exit_critical(primask);
+    neon_irq_restore(primask);
     return NEON_OK;
 }
 
 static void spi_release(SPI_TypeDef *instance) {
-    uint32_t primask = spi_enter_critical();
+    uint32_t primask = neon_irq_save();
     gt32u2086_spi_busy[spi_index(instance)] = 0U;
-    spi_exit_critical(primask);
+    neon_irq_restore(primask);
 }
 
 static uint32_t spi_data_width_encoding(neon_spi_data_width_t width) {
@@ -988,7 +938,7 @@ static neon_status_t spi_wait_frame_complete(const SPI_TypeDef *instance, uint32
         }
         --*timeout_polls;
         --cycles;
-        __NOP();
+        neon_nop();
     }
     return NEON_OK;
 }
@@ -1032,7 +982,7 @@ static neon_status_t spi_transfer_core(SPI_TypeDef *instance, const uint32_t *tx
     uint32_t data_mask;
     uint32_t tx_value;
     uint32_t rx_value;
-    uint16_t index;
+    uint32_t index;
     uint8_t master;
 
     if ((spi_is_valid_instance(instance) == 0U) ||

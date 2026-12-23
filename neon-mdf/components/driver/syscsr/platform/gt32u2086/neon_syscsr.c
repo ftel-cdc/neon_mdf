@@ -14,8 +14,7 @@
 
 #include "syscsr/neon_syscsr.h"
 #include "syscsr/platform/gt32u2086/neon_syscsr_internal.h"
-#include <string.h>
-
+#include "neon_arch.h"
 #include <stddef.h>
 
 /*==================================================================================================
@@ -140,7 +139,7 @@ static const gt32u2086_syscsr_pin_function_map_t gt32u2086_syscsr_function_map[]
 
 #define SYSCSR_GPIO_MAP(port, bit, pin) {GPIO##port, bit, SYSCSR_PIN_##pin}
 
-/* GPIO port/bit → battery pack according to iopad_map.h of new VP. */
+/* GPIO port/bit to package pin mapping. */
 static const gt32u2086_syscsr_gpio_map_t gt32u2086_syscsr_gpio_map[] = {
     SYSCSR_GPIO_MAP(A, 0, PA0), SYSCSR_GPIO_MAP(A, 1, PA1), SYSCSR_GPIO_MAP(A, 2, PA2), SYSCSR_GPIO_MAP(A, 3, PA3),
     SYSCSR_GPIO_MAP(A, 4, PA4), SYSCSR_GPIO_MAP(A, 5, PA5), SYSCSR_GPIO_MAP(A, 6, PA6), SYSCSR_GPIO_MAP(A, 7, PA7),
@@ -159,14 +158,15 @@ static const gt32u2086_syscsr_gpio_map_t gt32u2086_syscsr_gpio_map[] = {
 *                                   PRIVATE FUNCTION PROTOTYPES
 ==================================================================================================*/
 
-static uint32_t syscsr_enter_critical(void);
-static void syscsr_exit_critical(uint32_t primask);
 static uint8_t syscsr_is_valid_physical_pin(gt32u2086_syscsr_physical_pin_t physical_pin);
 static uint8_t syscsr_is_valid_gpio(GPIO_TypeDef const *gpio);
 static uint8_t syscsr_is_valid_pad_config(const gt32u2086_syscsr_pad_config_t *config);
 static const gt32u2086_syscsr_physical_pad_map_t *syscsr_find_physical_pad(gt32u2086_syscsr_physical_pin_t physical_pin);
 static const gt32u2086_syscsr_pin_function_map_t *syscsr_find_function_map(gt32u2086_syscsr_physical_pin_t physical_pin);
 static const gt32u2086_syscsr_gpio_map_t *syscsr_find_gpio_map(GPIO_TypeDef const *gpio, uint32_t pin_index);
+static neon_status_t syscsr_get_gpio_physical_pin(GPIO_TypeDef const *gpio, uint32_t pin_index,
+                                                  gt32u2086_syscsr_physical_pin_t *physical_pin);
+static neon_status_t syscsr_reset_pin(gt32u2086_syscsr_physical_pin_t physical_pin);
 static neon_status_t syscsr_get_register_set(const gt32u2086_syscsr_physical_pad_map_t *pad,
                                              gt32u2086_syscsr_register_set_t *registers);
 static neon_status_t syscsr_resolve_pad(gt32u2086_syscsr_physical_pin_t physical_pin,
@@ -186,7 +186,7 @@ static neon_status_t syscsr_write_boolean_field(volatile uint32_t *reg, uint32_t
 ==================================================================================================*/
 
 void gt32u2086_syscsr_release_pins(gt32u2086_syscsr_pin_group_t *group) {
-    uint32_t primask = syscsr_enter_critical();
+    uint32_t primask = neon_irq_save();
     for (uint32_t i = group->count; i != 0U; --i) {
         gt32u2086_syscsr_saved_pin_t *saved = &group->pins[i - 1U];
         const gt32u2086_syscsr_physical_pad_map_t *pad;
@@ -202,11 +202,12 @@ void gt32u2086_syscsr_release_pins(gt32u2086_syscsr_pin_group_t *group) {
         *regs.pad_control7 = (*regs.pad_control7 & ~bit) | saved->open_drain;
     }
     group->count = 0U;
-    syscsr_exit_critical(primask);
+    neon_irq_restore(primask);
 }
 
 neon_status_t gt32u2086_syscsr_configure_pins(gt32u2086_syscsr_pin_group_t *group,
-                                       const gt32u2086_syscsr_pin_route_t *routes, uint32_t count, uint32_t open_drain) {
+                                              const gt32u2086_syscsr_pin_route_t *routes, uint32_t count,
+                                              uint32_t open_drain) {
     const gt32u2086_syscsr_physical_pad_map_t *pads[GT32U2086_SYSCSR_MAX_ROUTE_PINS];
     gt32u2086_syscsr_register_set_t regs[GT32U2086_SYSCSR_MAX_ROUTE_PINS];
     uint32_t mux[GT32U2086_SYSCSR_MAX_ROUTE_PINS];
@@ -227,7 +228,7 @@ neon_status_t gt32u2086_syscsr_configure_pins(gt32u2086_syscsr_pin_group_t *grou
             }
         }
     }
-    uint32_t primask = syscsr_enter_critical();
+    uint32_t primask = neon_irq_save();
     uint32_t same = group->count == count;
     for (uint32_t i = 0U; same != 0U && i < count; ++i) {
         same = group->pins[i].pin == routes[i].pin;
@@ -255,21 +256,8 @@ neon_status_t gt32u2086_syscsr_configure_pins(gt32u2086_syscsr_pin_group_t *grou
         syscsr_write_mux(pads[i], &regs[i], mux[i]);
     }
     group->count = count;
-    syscsr_exit_critical(primask);
+    neon_irq_restore(primask);
     return NEON_OK;
-}
-
-/** @copydoc gt32u2086_syscsr_get_gpio_init_default_pad_config */
-void gt32u2086_syscsr_get_gpio_init_default_pad_config(gt32u2086_syscsr_pad_config_t *config) {
-    if (config == NULL) {
-        return;
-    }
-
-    config->input_enable = 1U;
-    config->pull = SYSCSR_PULL_NONE;
-    config->drive = SYSCSR_DRIVE_2MA;
-    config->schmitt_enable = 0U;
-    config->slew_rate = SYSCSR_SLEW_SLOW;
 }
 
 /** @copydoc neon_syscsr_set_sys_tick_calibration */
@@ -287,305 +275,6 @@ uint32_t neon_syscsr_get_sys_tick_calibration(void) {
     return (SYSCSR->CPU_SYSTICK & SYSCSR_CPU_SYSTICK_TENMS_Msk) >> SYSCSR_CPU_SYSTICK_TENMS_Pos;
 }
 
-/** @copydoc gt32u2086_syscsr_get_physical_pad_map */
-neon_status_t gt32u2086_syscsr_get_physical_pad_map(gt32u2086_syscsr_physical_pin_t physical_pin,
-                                              gt32u2086_syscsr_physical_pad_map_t *map) {
-    const gt32u2086_syscsr_physical_pad_map_t *found;
-
-    if ((map == NULL) || (syscsr_is_valid_physical_pin(physical_pin) == 0U)) {
-        return NEON_INVALID_PARAM;
-    }
-
-    found = syscsr_find_physical_pad(physical_pin);
-    if (found == NULL) {
-        return NEON_NOT_MAPPED;
-    }
-
-    *map = *found;
-    return NEON_OK;
-}
-
-/** @copydoc gt32u2086_syscsr_get_pin_function_map */
-neon_status_t gt32u2086_syscsr_get_pin_function_map(gt32u2086_syscsr_physical_pin_t physical_pin,
-                                              gt32u2086_syscsr_pin_function_map_t *map) {
-    const gt32u2086_syscsr_pin_function_map_t *found;
-
-    if ((map == NULL) || (syscsr_is_valid_physical_pin(physical_pin) == 0U)) {
-        return NEON_INVALID_PARAM;
-    }
-
-    found = syscsr_find_function_map(physical_pin);
-    if (found == NULL) {
-        return NEON_NOT_SUPPORTED;
-    }
-
-    *map = *found;
-    return NEON_OK;
-}
-
-/** @copydoc gt32u2086_syscsr_get_gpio_physical_pin */
-neon_status_t gt32u2086_syscsr_get_gpio_physical_pin(GPIO_TypeDef *gpio, uint32_t pin_index,
-                                               gt32u2086_syscsr_physical_pin_t *physical_pin) {
-    const gt32u2086_syscsr_gpio_map_t *map;
-
-    if ((physical_pin == NULL) || (syscsr_is_valid_gpio(gpio) == 0U) || (pin_index >= 8UL)) {
-        return NEON_INVALID_PARAM;
-    }
-
-    map = syscsr_find_gpio_map(gpio, pin_index);
-    if ((map == NULL) || (map->physical_pin == SYSCSR_PIN_INVALID)) {
-        return NEON_NOT_SUPPORTED;
-    }
-
-    *physical_pin = map->physical_pin;
-    return NEON_OK;
-}
-
-/** @copydoc gt32u2086_syscsr_set_pin_function */
-neon_status_t gt32u2086_syscsr_set_pin_function(gt32u2086_syscsr_physical_pin_t physical_pin, gt32u2086_syscsr_pin_function_t function) {
-    const gt32u2086_syscsr_physical_pad_map_t *pad;
-    gt32u2086_syscsr_register_set_t registers;
-    neon_status_t status;
-    uint32_t mux_value;
-    uint32_t primask;
-
-    status = syscsr_resolve_pad(physical_pin, &pad, &registers);
-    if (status != NEON_OK) {
-        return status;
-    }
-
-    status = syscsr_get_mux_value(physical_pin, function, &mux_value);
-    if (status != NEON_OK) {
-        return status;
-    }
-
-    primask = syscsr_enter_critical();
-    syscsr_write_mux(pad, &registers, mux_value);
-    syscsr_exit_critical(primask);
-    return NEON_OK;
-}
-
-/** @copydoc gt32u2086_syscsr_get_pin_function */
-neon_status_t gt32u2086_syscsr_get_pin_function(gt32u2086_syscsr_physical_pin_t physical_pin, gt32u2086_syscsr_pin_function_t *function) {
-    const gt32u2086_syscsr_physical_pad_map_t *pad;
-    const gt32u2086_syscsr_pin_function_map_t *map;
-    gt32u2086_syscsr_register_set_t registers;
-    neon_status_t status;
-    uint32_t position;
-    uint32_t mux_value;
-
-    if (function == NULL) {
-        return NEON_INVALID_PARAM;
-    }
-
-    status = syscsr_resolve_pad(physical_pin, &pad, &registers);
-    if (status != NEON_OK) {
-        return status;
-    }
-
-    map = syscsr_find_function_map(physical_pin);
-    if (map == NULL) {
-        return NEON_NOT_SUPPORTED;
-    }
-
-    if ((uint32_t)pad->pad_index < 16UL) {
-        position = (uint32_t)pad->pad_index * 2UL;
-        mux_value = (*registers.io_config >> position) & SYSCSR_MUX_VALUE_MASK;
-    } else {
-        position = ((uint32_t)pad->pad_index - 16UL) * 2UL;
-        mux_value = (*registers.io_config_extended >> position) & SYSCSR_MUX_VALUE_MASK;
-    }
-    if (map->mux_function[mux_value] == SYSCSR_PIN_FUNCTION_NONE) {
-        return NEON_NOT_SUPPORTED;
-    }
-
-    *function = map->mux_function[mux_value];
-    return NEON_OK;
-}
-
-/** @copydoc gt32u2086_syscsr_configure_pad */
-neon_status_t gt32u2086_syscsr_configure_pad(gt32u2086_syscsr_physical_pin_t physical_pin, const gt32u2086_syscsr_pad_config_t *config) {
-    const gt32u2086_syscsr_physical_pad_map_t *pad;
-    gt32u2086_syscsr_register_set_t registers;
-    neon_status_t status;
-    uint32_t primask;
-
-    if (syscsr_is_valid_pad_config(config) == 0U) {
-        return NEON_INVALID_PARAM;
-    }
-
-    status = syscsr_resolve_pad(physical_pin, &pad, &registers);
-    if (status != NEON_OK) {
-        return status;
-    }
-    if ((uint32_t)pad->pad_index >= SYSCSR_PAD_LEGACY_COUNT) {
-        return NEON_NOT_SUPPORTED;
-    }
-
-    primask = syscsr_enter_critical();
-    syscsr_write_pad(pad, &registers, config);
-    syscsr_exit_critical(primask);
-    return NEON_OK;
-}
-
-/** @copydoc gt32u2086_syscsr_get_pad_config */
-neon_status_t gt32u2086_syscsr_get_pad_config(gt32u2086_syscsr_physical_pin_t physical_pin, gt32u2086_syscsr_pad_config_t *config) {
-    const gt32u2086_syscsr_physical_pad_map_t *pad;
-    gt32u2086_syscsr_register_set_t registers;
-    neon_status_t status;
-    uint32_t index;
-    uint32_t pin_bit;
-    uint32_t upper_pin_bit;
-    uint32_t ctrl0;
-    uint32_t ctrl2;
-    uint32_t ctrl3;
-    gt32u2086_syscsr_pad_config_t result;
-
-    if (config == NULL) {
-        return NEON_INVALID_PARAM;
-    }
-
-    status = syscsr_resolve_pad(physical_pin, &pad, &registers);
-    if (status != NEON_OK) {
-        return status;
-    }
-    if ((uint32_t)pad->pad_index >= SYSCSR_PAD_LEGACY_COUNT) {
-        return NEON_NOT_SUPPORTED;
-    }
-
-    index = (uint32_t)pad->pad_index;
-    pin_bit = 1UL << index;
-    upper_pin_bit = 1UL << (12UL + index);
-    ctrl0 = *registers.pad_control0;
-    ctrl2 = *registers.pad_control2;
-    ctrl3 = *registers.pad_control3;
-
-    result.input_enable = ((ctrl0 & pin_bit) != 0UL) ? 1U : 0U;
-    result.drive = (gt32u2086_syscsr_drive_t)((*registers.pad_control4 >> (index * 2UL)) & SYSCSR_PDRV_VALUE_MASK);
-    result.schmitt_enable = ((ctrl2 & upper_pin_bit) != 0UL) ? 1U : 0U;
-    result.slew_rate = ((ctrl2 & pin_bit) != 0UL) ? SYSCSR_SLEW_FAST : SYSCSR_SLEW_SLOW;
-
-    if ((ctrl0 & upper_pin_bit) != 0UL) {
-        result.pull = SYSCSR_PULL_NONE;
-    } else if (((ctrl3 & upper_pin_bit) != 0UL) && ((ctrl3 & pin_bit) == 0UL)) {
-        result.pull = SYSCSR_PULL_UP;
-    } else if (((ctrl3 & pin_bit) != 0UL) && ((ctrl3 & upper_pin_bit) == 0UL)) {
-        result.pull = SYSCSR_PULL_DOWN;
-    } else {
-        return NEON_ERROR;
-    }
-
-    *config = result;
-    return NEON_OK;
-}
-
-/** @copydoc gt32u2086_syscsr_set_pad_coarse_drive */
-neon_status_t gt32u2086_syscsr_set_pad_coarse_drive(gt32u2086_syscsr_physical_pin_t physical_pin, gt32u2086_syscsr_coarse_drive_t drive) {
-    const gt32u2086_syscsr_physical_pad_map_t *pad;
-    gt32u2086_syscsr_register_set_t registers;
-    neon_status_t status;
-    uint32_t bit;
-    uint32_t primask;
-
-    if (drive > SYSCSR_COARSE_DRIVE_HIGH) {
-        return NEON_INVALID_PARAM;
-    }
-
-    status = syscsr_resolve_pad(physical_pin, &pad, &registers);
-    if (status != NEON_OK) {
-        return status;
-    }
-    if ((uint32_t)pad->pad_index >= SYSCSR_PAD_LEGACY_COUNT) {
-        return NEON_NOT_SUPPORTED;
-    }
-
-    bit = 1UL << (uint32_t)pad->pad_index;
-    primask = syscsr_enter_critical();
-    if (drive == SYSCSR_COARSE_DRIVE_HIGH) {
-        *registers.pad_control1 |= bit;
-    } else {
-        *registers.pad_control1 &= ~bit;
-    }
-    syscsr_exit_critical(primask);
-    return NEON_OK;
-}
-
-/** @copydoc gt32u2086_syscsr_get_pad_coarse_drive */
-neon_status_t gt32u2086_syscsr_get_pad_coarse_drive(gt32u2086_syscsr_physical_pin_t physical_pin,
-                                              gt32u2086_syscsr_coarse_drive_t *drive) {
-    const gt32u2086_syscsr_physical_pad_map_t *pad;
-    gt32u2086_syscsr_register_set_t registers;
-    neon_status_t status;
-    uint32_t bit;
-
-    if (drive == NULL) {
-        return NEON_INVALID_PARAM;
-    }
-
-    status = syscsr_resolve_pad(physical_pin, &pad, &registers);
-    if (status != NEON_OK) {
-        return status;
-    }
-    if ((uint32_t)pad->pad_index >= SYSCSR_PAD_LEGACY_COUNT) {
-        return NEON_NOT_SUPPORTED;
-    }
-
-    bit = 1UL << (uint32_t)pad->pad_index;
-    *drive = ((*registers.pad_control1 & bit) != 0UL) ? SYSCSR_COARSE_DRIVE_HIGH : SYSCSR_COARSE_DRIVE_LOW;
-    return NEON_OK;
-}
-
-/** @copydoc gt32u2086_syscsr_reset_pin */
-neon_status_t gt32u2086_syscsr_reset_pin(gt32u2086_syscsr_physical_pin_t physical_pin) {
-    const gt32u2086_syscsr_physical_pad_map_t *pad;
-    gt32u2086_syscsr_register_set_t registers;
-    neon_status_t status;
-    uint32_t index;
-    uint32_t pin_bit;
-    uint32_t upper_pin_bit;
-    uint32_t pdrv_position;
-    uint32_t pdrv_mask;
-    uint32_t ctrl_pair_mask;
-    const gt32u2086_syscsr_pad_reset_t *reset;
-    uint32_t primask;
-
-    status = syscsr_resolve_pad(physical_pin, &pad, &registers);
-    if (status != NEON_OK) {
-        return status;
-    }
-    if ((uint32_t)pad->pad_index >= SYSCSR_PAD_LEGACY_COUNT) {
-        /* The new VP defines mux selectors for all 24 pads. The legacy high-level
-     * PAD_CTRL encoding is only known for indexes 0..11, so restore only the
-     * unambiguous mux state for the remaining indexes. */
-        primask = syscsr_enter_critical();
-        syscsr_write_mux(pad, &registers, 0UL);
-        syscsr_exit_critical(primask);
-        return NEON_OK;
-    }
-
-    index = (uint32_t)pad->pad_index;
-    pin_bit = 1UL << index;
-    upper_pin_bit = 1UL << (12UL + index);
-    pdrv_position = index * 2UL;
-    pdrv_mask = SYSCSR_PDRV_VALUE_MASK << pdrv_position;
-    ctrl_pair_mask = pin_bit | upper_pin_bit;
-    reset = &gt32u2086_syscsr_pad_reset[(uint32_t)pad->register_group];
-
-    primask = syscsr_enter_critical();
-
-    /* IO_CFG reset = MUX_0. */
-    syscsr_write_mux(pad, &registers, 0UL);
-
-    *registers.pad_control0 = (*registers.pad_control0 & ~ctrl_pair_mask) | (reset->pad_control0 & ctrl_pair_mask);
-    *registers.pad_control1 = (*registers.pad_control1 & ~pin_bit) | (reset->pad_control1 & pin_bit);
-    *registers.pad_control2 = (*registers.pad_control2 & ~ctrl_pair_mask) | (reset->pad_control2 & ctrl_pair_mask);
-    *registers.pad_control3 = (*registers.pad_control3 & ~ctrl_pair_mask) | (reset->pad_control3 & ctrl_pair_mask);
-    *registers.pad_control4 = (*registers.pad_control4 & ~pdrv_mask) | (reset->pad_control4 & pdrv_mask);
-
-    syscsr_exit_critical(primask);
-    return NEON_OK;
-}
-
 /** @copydoc gt32u2086_syscsr_set_gpio_pins_function */
 neon_status_t gt32u2086_syscsr_set_gpio_pins_function(GPIO_TypeDef *gpio, uint32_t pin_mask) {
     const gt32u2086_syscsr_physical_pad_map_t *pads[8];
@@ -600,13 +289,13 @@ neon_status_t gt32u2086_syscsr_set_gpio_pins_function(GPIO_TypeDef *gpio, uint32
         return NEON_INVALID_PARAM;
     }
 
-    /* Resolve the entirety before writing so that errors at a pin do not create a bad state. */
+    /* Resolve all pins before writing so a mapping error leaves registers unchanged. */
     for (bit = 0UL; bit < 8UL; ++bit) {
         if ((pin_mask & (1UL << bit)) == 0UL) {
             continue;
         }
 
-        status = gt32u2086_syscsr_get_gpio_physical_pin(gpio, bit, &physical_pin);
+        status = syscsr_get_gpio_physical_pin(gpio, bit, &physical_pin);
         if (status != NEON_OK) {
             return status;
         }
@@ -620,19 +309,19 @@ neon_status_t gt32u2086_syscsr_set_gpio_pins_function(GPIO_TypeDef *gpio, uint32
         }
     }
 
-    primask = syscsr_enter_critical();
+    primask = neon_irq_save();
     for (bit = 0UL; bit < 8UL; ++bit) {
         if ((pin_mask & (1UL << bit)) != 0UL) {
             syscsr_write_mux(pads[bit], &registers[bit], mux_values[bit]);
         }
     }
-    syscsr_exit_critical(primask);
+    neon_irq_restore(primask);
     return NEON_OK;
 }
 
 /** @copydoc gt32u2086_syscsr_configure_gpio_pads */
 neon_status_t gt32u2086_syscsr_configure_gpio_pads(GPIO_TypeDef *gpio, uint32_t pin_mask,
-                                             const gt32u2086_syscsr_pad_config_t *config) {
+                                                   const gt32u2086_syscsr_pad_config_t *config) {
     const gt32u2086_syscsr_physical_pad_map_t *pads[8];
     gt32u2086_syscsr_register_set_t registers[8];
     gt32u2086_syscsr_physical_pin_t physical_pin;
@@ -645,13 +334,12 @@ neon_status_t gt32u2086_syscsr_configure_gpio_pads(GPIO_TypeDef *gpio, uint32_t 
         return NEON_INVALID_PARAM;
     }
 
-    /* Resolve the entirety before writing so that errors at a pin do not create a bad state. */
     for (bit = 0UL; bit < 8UL; ++bit) {
         if ((pin_mask & (1UL << bit)) == 0UL) {
             continue;
         }
 
-        status = gt32u2086_syscsr_get_gpio_physical_pin(gpio, bit, &physical_pin);
+        status = syscsr_get_gpio_physical_pin(gpio, bit, &physical_pin);
         if (status != NEON_OK) {
             return status;
         }
@@ -661,18 +349,13 @@ neon_status_t gt32u2086_syscsr_configure_gpio_pads(GPIO_TypeDef *gpio, uint32_t 
         }
     }
 
-    primask = syscsr_enter_critical();
+    primask = neon_irq_save();
     for (bit = 0UL; bit < 8UL; ++bit) {
         if (((pin_mask & (1UL << bit)) != 0UL) && ((uint32_t)pads[bit]->pad_index < SYSCSR_PAD_LEGACY_COUNT)) {
-            /* PAD_CTRL0..4 only document the legacy 12-pad field encoding.
-       * PAD_CTRL5..7 are exposed as raw registers by the new VP, without a
-       * complete per-property encoding. Keep high pads at their reset
-       * electrical state instead of guessing fields, but do not prevent the
-       * GPIO mux/core from being configured. */
             syscsr_write_pad(pads[bit], &registers[bit], config);
         }
     }
-    syscsr_exit_critical(primask);
+    neon_irq_restore(primask);
     return NEON_OK;
 }
 
@@ -694,7 +377,7 @@ neon_status_t gt32u2086_syscsr_validate_gpio_pins(GPIO_TypeDef *gpio, uint32_t p
             continue;
         }
 
-        status = gt32u2086_syscsr_get_gpio_physical_pin(gpio, bit, &physical_pin);
+        status = syscsr_get_gpio_physical_pin(gpio, bit, &physical_pin);
         if (status != NEON_OK) {
             return status;
         }
@@ -727,7 +410,7 @@ neon_status_t gt32u2086_syscsr_reset_gpio_pins(GPIO_TypeDef *gpio, uint32_t pin_
             continue;
         }
 
-        status = gt32u2086_syscsr_get_gpio_physical_pin(gpio, bit, &physical_pins[bit]);
+        status = syscsr_get_gpio_physical_pin(gpio, bit, &physical_pins[bit]);
         if (status != NEON_OK) {
             return status;
         }
@@ -735,7 +418,7 @@ neon_status_t gt32u2086_syscsr_reset_gpio_pins(GPIO_TypeDef *gpio, uint32_t pin_
 
     for (bit = 0UL; bit < 8UL; ++bit) {
         if ((pin_mask & (1UL << bit)) != 0UL) {
-            status = gt32u2086_syscsr_reset_pin(physical_pins[bit]);
+            status = syscsr_reset_pin(physical_pins[bit]);
             if (status != NEON_OK) {
                 return status;
             }
@@ -905,7 +588,7 @@ neon_status_t neon_syscsr_set_extended_io_config(neon_syscsr_edge_t edge, uint16
 }
 
 /** @copydoc neon_syscsr_get_extended_io_config */
-neon_status_t neon_syscsr_get_extended_io_config(neon_syscsr_edge_t edge, uint16_t *value) {
+neon_status_t neon_syscsr_get_extended_io_config(neon_syscsr_edge_t edge, uint32_t *value) {
     gt32u2086_syscsr_register_set_t registers;
     neon_status_t status;
 
@@ -918,8 +601,7 @@ neon_status_t neon_syscsr_get_extended_io_config(neon_syscsr_edge_t edge, uint16
         return status;
     }
 
-    const uint32_t result_word = *registers.io_config_extended & SYSCSR_EXT_IO_MASK;
-    memcpy(value, &result_word, 2U);
+    *value = *registers.io_config_extended & SYSCSR_EXT_IO_MASK;
     return NEON_OK;
 }
 
@@ -933,16 +615,16 @@ neon_status_t neon_syscsr_set_jtag_mux(uint8_t enable) {
         return NEON_INVALID_PARAM;
     }
 
-    primask = syscsr_enter_critical();
+    primask = neon_irq_save();
     sys_ctrl = SYSCSR->SYS_CTRL;
     desired = (enable != 0U) ? SYSCSR_SYS_CTRL_JTAGMUX_SEL_Msk : 0UL;
     if (((sys_ctrl & SYSCSR_SYS_CTRL_JTAGMUX_BLOCK_Msk) != 0UL) &&
         ((sys_ctrl & SYSCSR_SYS_CTRL_JTAGMUX_SEL_Msk) != desired)) {
-        syscsr_exit_critical(primask);
+        neon_irq_restore(primask);
         return NEON_LOCKED;
     }
     SYSCSR->SYS_CTRL = (sys_ctrl & ~SYSCSR_SYS_CTRL_JTAGMUX_SEL_Msk) | desired;
-    syscsr_exit_critical(primask);
+    neon_irq_restore(primask);
     return NEON_OK;
 }
 
@@ -966,46 +648,37 @@ neon_status_t neon_syscsr_set_jtag_mux_blocked(uint8_t blocked) {
     return syscsr_write_boolean_field(&SYSCSR->SYS_CTRL, SYSCSR_SYS_CTRL_JTAGMUX_BLOCK_Msk, blocked);
 }
 
-/** @copydoc neon_syscsr_request_subsystem_reset * @details
- * GT32U2086 v8 resets FLASHC but not the CPU on SW_RESET_REQ. This entire routine,
- * including its literal pool, must execute from SRAM until FLASH INIT is done.
- */
-__attribute__((section(".ramfunc.syscsr_reset"), noinline)) neon_status_t neon_syscsr_request_subsystem_reset(void) {
-    uint32_t primask = __get_PRIMASK();
+/** @copydoc neon_syscsr_request_subsystem_reset */
+NEON_RAMFUNC_SECTION("syscsr_reset") neon_status_t neon_syscsr_request_subsystem_reset(void) {
+    uint32_t primask = neon_irq_save();
     uint32_t attempt;
     uint32_t poll;
 
-    __disable_irq();
     SYSCSR->SYS_CTRL |= SYSCSR_SYS_CTRL_SW_RESET_REQ_Msk;
-    __DSB();
+    neon_dsb();
 
     for (attempt = 0UL; attempt < SYSCSR_RESET_ATTEMPTS; ++attempt) {
         FLASH_CTRL->COMMAND = SYSCSR_FLASH_INIT_CMD;
         for (poll = 0UL; poll < SYSCSR_RESET_POLLS; ++poll) {
             if (((FLASH_CTRL->COMMAND & FLASH_COMMAND_START_Msk) == 0UL) &&
                 ((FLASH_CTRL->STATUS & FLASH_STATUS_INIT_DONE_Msk) != 0UL)) {
-                __set_PRIMASK(primask);
+                neon_irq_restore(primask);
                 return NEON_OK;
             }
         }
     }
 
-    __set_PRIMASK(primask);
+    neon_irq_restore(primask);
     return NEON_TIMEOUT;
 }
 
-/** @copydoc neon_syscsr_request_software_reset */
-neon_status_t neon_syscsr_request_software_reset(void) {
-    return neon_syscsr_request_subsystem_reset();
-}
-
 /** @copydoc neon_syscsr_request_global_reset */
-__NO_RETURN void neon_syscsr_request_global_reset(void) {
-    __disable_irq();
+NEON_NORETURN void neon_syscsr_request_global_reset(void) {
+    (void)neon_irq_save();
     SYSCSR->SYS_CTRL |= SYSCSR_SYS_CTRL_SW_GLOBAL_RST_REQ_Msk;
-    __DSB();
+    neon_dsb();
     for (;;) {
-        __WFI();
+        neon_wfi();
     }
 }
 
@@ -1013,14 +686,54 @@ __NO_RETURN void neon_syscsr_request_global_reset(void) {
 *                                        PRIVATE FUNCTIONS
 ==================================================================================================*/
 
-static uint32_t syscsr_enter_critical(void) {
-    uint32_t primask = __get_PRIMASK();
-    __disable_irq();
-    return primask;
+static neon_status_t syscsr_get_gpio_physical_pin(GPIO_TypeDef const *gpio, uint32_t pin_index,
+                                                  gt32u2086_syscsr_physical_pin_t *physical_pin) {
+    const gt32u2086_syscsr_gpio_map_t *map;
+
+    if ((physical_pin == NULL) || (syscsr_is_valid_gpio(gpio) == 0U) || (pin_index >= 8UL)) {
+        return NEON_INVALID_PARAM;
+    }
+
+    map = syscsr_find_gpio_map(gpio, pin_index);
+    if ((map == NULL) || (map->physical_pin == SYSCSR_PIN_INVALID)) {
+        return NEON_NOT_SUPPORTED;
+    }
+
+    *physical_pin = map->physical_pin;
+    return NEON_OK;
 }
 
-static void syscsr_exit_critical(uint32_t primask) {
-    __set_PRIMASK(primask);
+static neon_status_t syscsr_reset_pin(gt32u2086_syscsr_physical_pin_t physical_pin) {
+    const gt32u2086_syscsr_physical_pad_map_t *pad;
+    gt32u2086_syscsr_register_set_t registers;
+    neon_status_t status = syscsr_resolve_pad(physical_pin, &pad, &registers);
+    if (status != NEON_OK) {
+        return status;
+    }
+    if ((uint32_t)pad->pad_index >= SYSCSR_PAD_LEGACY_COUNT) {
+        uint32_t primask = neon_irq_save();
+        syscsr_write_mux(pad, &registers, 0UL);
+        neon_irq_restore(primask);
+        return NEON_OK;
+    }
+
+    uint32_t index = (uint32_t)pad->pad_index;
+    uint32_t pin_bit = 1UL << index;
+    uint32_t upper_pin_bit = 1UL << (12UL + index);
+    uint32_t pdrv_position = index * 2UL;
+    uint32_t pdrv_mask = SYSCSR_PDRV_VALUE_MASK << pdrv_position;
+    uint32_t ctrl_pair_mask = pin_bit | upper_pin_bit;
+    const gt32u2086_syscsr_pad_reset_t *reset = &gt32u2086_syscsr_pad_reset[(uint32_t)pad->register_group];
+
+    uint32_t primask = neon_irq_save();
+    syscsr_write_mux(pad, &registers, 0UL);
+    *registers.pad_control0 = (*registers.pad_control0 & ~ctrl_pair_mask) | (reset->pad_control0 & ctrl_pair_mask);
+    *registers.pad_control1 = (*registers.pad_control1 & ~pin_bit) | (reset->pad_control1 & pin_bit);
+    *registers.pad_control2 = (*registers.pad_control2 & ~ctrl_pair_mask) | (reset->pad_control2 & ctrl_pair_mask);
+    *registers.pad_control3 = (*registers.pad_control3 & ~ctrl_pair_mask) | (reset->pad_control3 & ctrl_pair_mask);
+    *registers.pad_control4 = (*registers.pad_control4 & ~pdrv_mask) | (reset->pad_control4 & pdrv_mask);
+    neon_irq_restore(primask);
+    return NEON_OK;
 }
 
 static uint8_t syscsr_is_valid_physical_pin(gt32u2086_syscsr_physical_pin_t physical_pin) {
@@ -1282,12 +995,12 @@ static neon_status_t syscsr_write_boolean_field(volatile uint32_t *reg, uint32_t
         return NEON_INVALID_PARAM;
     }
 
-    primask = syscsr_enter_critical();
+    primask = neon_irq_save();
     if (enable != 0U) {
         *reg |= mask;
     } else {
         *reg &= ~mask;
     }
-    syscsr_exit_critical(primask);
+    neon_irq_restore(primask);
     return NEON_OK;
 }

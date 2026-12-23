@@ -14,11 +14,9 @@
 ==================================================================================================*/
 
 #include "gpio/neon_gpio.h"
-#include <string.h>
-
 #include "crm/neon_crm.h"
+#include "neon_arch.h"
 #include "syscsr/platform/gt32u2086/neon_syscsr_internal.h"
-
 #include <stddef.h>
 
 /*==================================================================================================
@@ -36,8 +34,6 @@ static uint8_t gpio_is_valid_instance(GPIO_TypeDef const *instance);
 static uint8_t gpio_is_valid_pin_mask(uint32_t pin_mask);
 static uint8_t gpio_is_valid_config(const neon_gpio_config_t *config);
 static neon_status_t gpio_claim_jtag_pins(GPIO_TypeDef const *instance, uint32_t pin_mask);
-static uint32_t gpio_enter_critical(void);
-static void gpio_exit_critical(uint32_t primask);
 static neon_status_t gpio_get_crm_peripheral(GPIO_TypeDef const *instance, neon_crm_peripheral_t *peripheral);
 static void gpio_make_pad_config(const neon_gpio_config_t *init, gt32u2086_syscsr_pad_config_t *pad_config);
 
@@ -95,10 +91,14 @@ neon_status_t neon_gpio_init(GPIO_TypeDef *instance, const neon_gpio_config_t *i
     }
 
     /* Confirm all pins selected are bonded pins and have GPIO route before writing any register. GPIOE has
-   * E0/E1/E2/E4 according to IO_PAD_MAP; E3 has no bonded pins. GPIOF currently does not have a
-   * bonded pin in the pin-mux panel GT32U2086 v8 so the corresponding mask will be rejected. */
-    memcpy(&pin_mask, &init->pin, sizeof(pin_mask));
+     * E0/E1/E2/E4 according to IO_PAD_MAP; E3 has no bonded pins. GPIOF has no bonded pins in v8. */
+    pin_mask = init->pin;
     status = gt32u2086_syscsr_validate_gpio_pins(instance, pin_mask);
+    if (status != NEON_OK) {
+        return status;
+    }
+
+    status = neon_gpio_clock_enable(instance);
     if (status != NEON_OK) {
         return status;
     }
@@ -110,9 +110,9 @@ neon_status_t neon_gpio_init(GPIO_TypeDef *instance, const neon_gpio_config_t *i
 
     gpio_make_pad_config(init, &pad_config);
 
-    /* Disable output and interrupt before seeing PAD/mux. flash OUT while OE is off so that when output is
-   * on, straight output pins initial_state see because of the old OUT level. */
-    primask = gpio_enter_critical();
+    /* Disable output and interrupt before changing PAD/mux. Preload OUT while OE is off so the pin
+     * drives initial_state immediately when enabled without glitching. */
+    primask = neon_irq_save();
     instance->OE &= ~(pin_mask & GPIO_OE_EN_Msk);
     instance->INT_EN &= ~(pin_mask & GPIO_INT_EN_INTR_A_Msk);
     if (init->mode == NEON_GPIO_MODE_OUTPUT) {
@@ -122,7 +122,7 @@ neon_status_t neon_gpio_init(GPIO_TypeDef *instance, const neon_gpio_config_t *i
             instance->OUT &= ~(pin_mask & GPIO_OUT_OUT_Msk);
         }
     }
-    gpio_exit_critical(primask);
+    neon_irq_restore(primask);
 
     status = gt32u2086_syscsr_configure_gpio_pads(instance, pin_mask, &pad_config);
     if (status != NEON_OK) {
@@ -134,7 +134,7 @@ neon_status_t neon_gpio_init(GPIO_TypeDef *instance, const neon_gpio_config_t *i
         return status;
     }
 
-    primask = gpio_enter_critical();
+    primask = neon_irq_save();
 
     if ((init->input_sync == NEON_GPIO_INPUT_SYNC_ENABLE) || (init->interrupt == NEON_GPIO_INTERRUPT_ENABLE)) {
         instance->CTL |= pin_mask & GPIO_CTL_SYNC_EN_Msk;
@@ -143,19 +143,18 @@ neon_status_t neon_gpio_init(GPIO_TypeDef *instance, const neon_gpio_config_t *i
     }
 
     if (init->interrupt == NEON_GPIO_INTERRUPT_ENABLE) {
-        /* INT_STA = (RAW_INT | INT_INJ) & INT_EN. erase both old and new sources enable to not accept an IRQ
-     * that existed before configuration. */
+        /* INT_STA = (RAW_INT | INT_INJ) & INT_EN. Clear stale sources before enabling IRQ. */
         instance->INT_INJ &= ~(pin_mask & GPIO_INT_INJ_INTR_A_Msk);
         instance->RAW_INT = pin_mask & GPIO_RAW_INT_INTR_A_Msk;
         instance->INT_EN |= pin_mask & GPIO_INT_EN_INTR_A_Msk;
     }
 
-    /* OE is written last so that output only works after PAD/mux is complete. */
+    /* Enable OE last so output activates only after PAD/mux is configured. */
     if (init->mode == NEON_GPIO_MODE_OUTPUT) {
         instance->OE |= pin_mask & GPIO_OE_EN_Msk;
     }
 
-    gpio_exit_critical(primask);
+    neon_irq_restore(primask);
     return NEON_OK;
 }
 
@@ -173,16 +172,16 @@ neon_status_t neon_gpio_deinit(GPIO_TypeDef *instance, uint32_t pin_mask) {
         return status;
     }
 
-    /* Return the GPIO register to LL state for the selected batteries alone. */
-    primask = gpio_enter_critical();
+    /* Restore GPIO registers to reset state for the selected pins only. */
+    primask = neon_irq_save();
     instance->OE &= ~(pin_mask & GPIO_OE_EN_Msk);
     instance->OUT &= ~(pin_mask & GPIO_OUT_OUT_Msk);
     instance->CTL &= ~(pin_mask & GPIO_CTL_SYNC_EN_Msk);
     instance->INT_EN &= ~(pin_mask & GPIO_INT_EN_INTR_A_Msk);
     instance->INT_INJ &= ~(pin_mask & GPIO_INT_INJ_INTR_A_Msk);
-    gpio_exit_critical(primask);
+    neon_irq_restore(primask);
 
-    /* RAW_INT is W1C, absolutely not read-modify-write. */
+    /* RAW_INT is W1C; never read-modify-write. */
     instance->RAW_INT = pin_mask & GPIO_RAW_INT_INTR_A_Msk;
 
     return gt32u2086_syscsr_reset_gpio_pins(instance, pin_mask);
@@ -202,13 +201,13 @@ void neon_gpio_write_pin(GPIO_TypeDef *instance, uint32_t pin_mask, uint8_t stat
         return;
     }
 
-    primask = gpio_enter_critical();
+    primask = neon_irq_save();
     if (state != 0U) {
         instance->OUT |= selected_pins;
     } else {
         instance->OUT &= ~selected_pins;
     }
-    gpio_exit_critical(primask);
+    neon_irq_restore(primask);
 }
 
 /** @copydoc neon_gpio_read_pin */
@@ -234,9 +233,9 @@ void neon_gpio_toggle_pin(GPIO_TypeDef *instance, uint32_t pin_mask) {
         return;
     }
 
-    primask = gpio_enter_critical();
+    primask = neon_irq_save();
     instance->OUT = (instance->OUT ^ selected_pins) & GPIO_OUT_OUT_Msk;
-    gpio_exit_critical(primask);
+    neon_irq_restore(primask);
 }
 
 /** @copydoc neon_gpio_set_interrupt_enabled */
@@ -247,10 +246,9 @@ neon_status_t neon_gpio_set_interrupt_enabled(GPIO_TypeDef *instance, uint32_t p
         return NEON_INVALID_PARAM;
     }
 
-    primask = gpio_enter_critical();
+    primask = neon_irq_save();
     if (enable != 0U) {
-        /* GT32U2086 only detects edges when SYNC_EN is on. A new session must erase both raw pending and software
-     * injection before opening the mask. */
+        /* Edge detection requires SYNC_EN. Clear raw pending and software injection before unmasking. */
         instance->CTL |= pin_mask & GPIO_CTL_SYNC_EN_Msk;
         instance->INT_INJ &= ~(pin_mask & GPIO_INT_INJ_INTR_A_Msk);
         instance->RAW_INT = pin_mask & GPIO_RAW_INT_INTR_A_Msk;
@@ -258,7 +256,7 @@ neon_status_t neon_gpio_set_interrupt_enabled(GPIO_TypeDef *instance, uint32_t p
     } else {
         instance->INT_EN &= ~(pin_mask & GPIO_INT_EN_INTR_A_Msk);
     }
-    gpio_exit_critical(primask);
+    neon_irq_restore(primask);
     return NEON_OK;
 }
 
@@ -290,10 +288,10 @@ neon_status_t neon_gpio_clear_interrupt(GPIO_TypeDef *instance, uint32_t pin_mas
         return NEON_INVALID_PARAM;
     }
 
-    primask = gpio_enter_critical();
+    primask = neon_irq_save();
     instance->INT_INJ &= ~(pin_mask & GPIO_INT_INJ_INTR_A_Msk);
     instance->RAW_INT = pin_mask & GPIO_RAW_INT_INTR_A_Msk;
-    gpio_exit_critical(primask);
+    neon_irq_restore(primask);
     return NEON_OK;
 }
 
@@ -305,13 +303,13 @@ neon_status_t neon_gpio_set_interrupt_injection(GPIO_TypeDef *instance, uint32_t
         return NEON_INVALID_PARAM;
     }
 
-    primask = gpio_enter_critical();
+    primask = neon_irq_save();
     if (enable != 0U) {
         instance->INT_INJ |= pin_mask & GPIO_INT_INJ_INTR_A_Msk;
     } else {
         instance->INT_INJ &= ~(pin_mask & GPIO_INT_INJ_INTR_A_Msk);
     }
-    gpio_exit_critical(primask);
+    neon_irq_restore(primask);
     return NEON_OK;
 }
 
@@ -353,16 +351,6 @@ static neon_status_t gpio_claim_jtag_pins(GPIO_TypeDef const *instance, uint32_t
    * If the route is locked while on, SYSCSR returns NEON_LOCKED and config stops before seeing
    * GPIO/PAD. change */
     return neon_syscsr_set_jtag_mux(0U);
-}
-
-static uint32_t gpio_enter_critical(void) {
-    uint32_t primask = __get_PRIMASK();
-    __disable_irq();
-    return primask;
-}
-
-static void gpio_exit_critical(uint32_t primask) {
-    __set_PRIMASK(primask);
 }
 
 static neon_status_t gpio_get_crm_peripheral(GPIO_TypeDef const *instance, neon_crm_peripheral_t *peripheral) {

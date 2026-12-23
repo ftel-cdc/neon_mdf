@@ -12,12 +12,11 @@
 ==================================================================================================*/
 
 #include "i2c/neon_i2c.h"
-#include <string.h>
-
 #include "crm/neon_crm.h"
+#include "neon_arch.h"
 #include "syscsr/platform/gt32u2086/neon_syscsr_internal.h"
-
 #include <stddef.h>
+#include <string.h>
 
 /*==================================================================================================
 *                                        DEFINES AND MACROS
@@ -39,20 +38,14 @@ static neon_i2c_handle_t *gt32u2086_i2c_owner;
 static neon_i2c_config_t i2c_active_config;
 static gt32u2086_syscsr_pin_group_t i2c_pins;
 
-static neon_status_t i2c_reset_pin_route(void);
-
 /*==================================================================================================
 *                                   PRIVATE FUNCTION PROTOTYPES
 ==================================================================================================*/
 
 static neon_status_t i2c_apply_config(neon_i2c_handle_t *hi2c, const neon_i2c_config_t *settings);
-
-static uint32_t i2c_enter_critical(void);
-static void i2c_exit_critical(uint32_t primask);
 static uint8_t i2c_is_valid_handle(const neon_i2c_handle_t *hi2c);
-static uint8_t i2c_is_valid_address(const neon_i2c_handle_t *hi2c, uint16_t address);
+static uint8_t i2c_is_valid_address(uint16_t address);
 static uint8_t i2c_is_valid_config(const neon_i2c_config_t *config);
-static neon_status_t i2c_validate_pin_route(void);
 static neon_status_t i2c_configure_pin_route(void);
 static neon_status_t i2c_reset_pin_route(void);
 static void i2c_pulse_interrupt_clear(I2C_TypeDef *instance, uint32_t interrupts);
@@ -105,6 +98,7 @@ void neon_i2c_get_default_config(neon_i2c_config_t *config) {
     config->clock_stretch = NEON_I2C_CLOCK_STRETCH_DISABLE;
     config->own_address = 0U;
     config->pin_config = NEON_I2C_PIN_CONFIG_AUTO;
+    config->bus_speed_hz = 100000U;
     memset(&config->timing, 0, sizeof(config->timing));
     (void)neon_i2c_calculate_timing(neon_crm_get_system_clock_frequency(), 100000U, &config->timing);
     config->fifo.tx_full_level = 0U;
@@ -166,11 +160,11 @@ uint32_t neon_i2c_get_error(const neon_i2c_handle_t *hi2c) {
 
 /** @copydoc neon_i2c_clear_error */
 void neon_i2c_clear_error(neon_i2c_handle_t *hi2c) {
-    uint32_t primask = i2c_enter_critical();
+    uint32_t primask = neon_irq_save();
     if ((hi2c != NULL) && (hi2c->state == NEON_I2C_STATE_READY)) {
         hi2c->error_code = NEON_I2C_ERROR_NONE;
     }
-    i2c_exit_critical(primask);
+    neon_irq_restore(primask);
 }
 
 /** @copydoc neon_i2c_init */
@@ -178,15 +172,15 @@ neon_status_t neon_i2c_init(neon_i2c_handle_t *hi2c, neon_i2c_t instance) {
     if (hi2c == NULL || !(instance == I2C0)) {
         return NEON_INVALID_PARAM;
     }
-    uint32_t saved = i2c_enter_critical();
+    uint32_t saved = neon_irq_save();
     if (gt32u2086_i2c_owner != NULL) {
-        i2c_exit_critical(saved);
+        neon_irq_restore(saved);
         return NEON_BUSY;
     }
     memset(hi2c, 0, sizeof(*hi2c));
     hi2c->instance = instance;
     hi2c->state = NEON_I2C_STATE_INITIALIZED;
-    i2c_exit_critical(saved);
+    neon_irq_restore(saved);
     return NEON_OK;
 }
 
@@ -195,18 +189,20 @@ neon_status_t neon_i2c_set_config(neon_i2c_handle_t *hi2c, const neon_i2c_config
     if (hi2c == NULL || config == NULL || !(hi2c->instance == I2C0)) {
         return NEON_INVALID_PARAM;
     }
-    if (i2c_is_valid_config(config) == 0U) {
-        return NEON_INVALID_PARAM;
-    }
     /* Ultra Fast needs push-pull pins and different transfer semantics. */
     if (config->speed_mode == NEON_I2C_SPEED_ULTRA_FAST) {
         return NEON_NOT_SUPPORTED;
     }
-    if (config->pin_config == NEON_I2C_PIN_CONFIG_AUTO) {
-        neon_status_t route_status = i2c_validate_pin_route();
-        if (route_status != NEON_OK) {
-            return route_status;
+    neon_i2c_config_t resolved = *config;
+    if (resolved.bus_speed_hz != 0U && resolved.timing.scl_low_count == 0U && resolved.timing.scl_high_count == 0U) {
+        neon_status_t timing_status = neon_i2c_calculate_timing(neon_crm_get_system_clock_frequency(),
+                                                                resolved.bus_speed_hz, &resolved.timing);
+        if (timing_status != NEON_OK) {
+            return timing_status;
         }
+    }
+    if (i2c_is_valid_config(&resolved) == 0U) {
+        return NEON_INVALID_PARAM;
     }
     if (hi2c->state == NEON_I2C_STATE_READY || hi2c->state == NEON_I2C_STATE_FAULT) {
         neon_status_t status = neon_i2c_deinit(hi2c);
@@ -215,7 +211,7 @@ neon_status_t neon_i2c_set_config(neon_i2c_handle_t *hi2c, const neon_i2c_config
         }
         hi2c->state = NEON_I2C_STATE_INITIALIZED;
     }
-    return i2c_apply_config(hi2c, config);
+    return i2c_apply_config(hi2c, &resolved);
 }
 
 /** @copydoc neon_i2c_get_config */
@@ -223,16 +219,16 @@ neon_status_t neon_i2c_get_config(const neon_i2c_handle_t *hi2c, neon_i2c_config
     if (hi2c == NULL || config == NULL || !(hi2c->instance == I2C0)) {
         return NEON_INVALID_PARAM;
     }
-    uint32_t saved = i2c_enter_critical();
+    uint32_t saved = neon_irq_save();
     neon_status_t status = NEON_ERROR;
     if (gt32u2086_i2c_owner == hi2c) {
         status = NEON_BUSY;
         if (hi2c->state == NEON_I2C_STATE_READY) {
-            memcpy(config, &(i2c_active_config), sizeof(*config));
+            memcpy(config, &i2c_active_config, sizeof(*config));
             status = NEON_OK;
         }
     }
-    i2c_exit_critical(saved);
+    neon_irq_restore(saved);
     return status;
 }
 
@@ -256,13 +252,13 @@ neon_status_t neon_i2c_deinit(neon_i2c_handle_t *hi2c) {
         return NEON_INVALID_PARAM;
     }
 
-    primask = i2c_enter_critical();
+    primask = neon_irq_save();
     if (gt32u2086_i2c_owner != hi2c) {
-        i2c_exit_critical(primask);
+        neon_irq_restore(primask);
         return NEON_ERROR;
     }
     if (hi2c->state != NEON_I2C_STATE_READY && hi2c->state != NEON_I2C_STATE_FAULT) {
-        i2c_exit_critical(primask);
+        neon_irq_restore(primask);
         return NEON_BUSY;
     }
     /* Request disable alone does not acknowledge outstanding DMAC accesses. */
@@ -271,11 +267,11 @@ neon_status_t neon_i2c_deinit(neon_i2c_handle_t *hi2c) {
         (hi2c->state == NEON_I2C_STATE_READY &&
          (((hi2c->instance->ISR & I2C_ISR_BUS_BUSY_Msk) != 0U) ||
           ((hi2c->instance->ICTLR & (I2C_ICTLR_START_Msk | I2C_ICTLR_STOP_Msk)) != 0U)))) {
-        i2c_exit_critical(primask);
+        neon_irq_restore(primask);
         return NEON_BUSY;
     }
     hi2c->state = NEON_I2C_STATE_BUSY_CONFIG;
-    i2c_exit_critical(primask);
+    neon_irq_restore(primask);
 
     hi2c->instance->IER = 0U;
     next_status = neon_crm_peripheral_reset(NEON_CRM_PERIPHERAL_I2C0);
@@ -301,31 +297,32 @@ neon_status_t neon_i2c_deinit(neon_i2c_handle_t *hi2c) {
         NVIC_ClearPendingIRQ(I2C0_IRQn);
         NVIC_EnableIRQ(I2C0_IRQn);
     }
-    primask = i2c_enter_critical();
+    primask = neon_irq_save();
     gt32u2086_i2c_owner = NULL;
     hi2c->state = NEON_I2C_STATE_RESET;
     hi2c->error_code = NEON_I2C_ERROR_NONE;
     hi2c->private_context = 0U;
-    i2c_exit_critical(primask);
+    neon_irq_restore(primask);
     return status;
 }
 
 /** @copydoc neon_i2c_master_transmit */
 neon_status_t neon_i2c_master_transmit(neon_i2c_handle_t *hi2c, uint16_t dev_address, const uint8_t *data,
                                        uint16_t size, uint32_t timeout_polls) {
-    neon_status_t status;
-
-    if ((i2c_is_valid_handle(hi2c) == 0U) || (data == NULL) || (size == 0U) || (size > NEON_I2C_MAX_TRANSFER_SIZE) ||
-        (i2c_is_valid_address(hi2c, dev_address) == 0U)) {
+    if ((i2c_is_valid_handle(hi2c) == 0U) || (data == NULL) || (size == 0U) || (size > NEON_I2C_MAX_TRANSFER_SIZE)) {
         return NEON_INVALID_PARAM;
     }
-    if (i2c_active_config.mode != NEON_I2C_MODE_MASTER) {
-        return NEON_NOT_SUPPORTED;
-    }
-
-    status = i2c_acquire(hi2c, NEON_I2C_STATE_BUSY_TX);
+    neon_status_t status = i2c_acquire(hi2c, NEON_I2C_STATE_BUSY_TX);
     if (status != NEON_OK) {
         return status;
+    }
+    if (i2c_active_config.mode != NEON_I2C_MODE_MASTER) {
+        i2c_release(hi2c);
+        return NEON_NOT_SUPPORTED;
+    }
+    if (i2c_is_valid_address(dev_address) == 0U) {
+        i2c_release(hi2c);
+        return NEON_INVALID_PARAM;
     }
     hi2c->error_code = NEON_I2C_ERROR_NONE;
     status = i2c_master_write_core(hi2c, dev_address, 0U, 0U, data, size, timeout_polls);
@@ -336,19 +333,20 @@ neon_status_t neon_i2c_master_transmit(neon_i2c_handle_t *hi2c, uint16_t dev_add
 /** @copydoc neon_i2c_master_receive */
 neon_status_t neon_i2c_master_receive(neon_i2c_handle_t *hi2c, uint16_t dev_address, uint8_t *data, uint16_t size,
                                       uint32_t timeout_polls) {
-    neon_status_t status;
-
-    if ((i2c_is_valid_handle(hi2c) == 0U) || (data == NULL) || (size == 0U) || (size > NEON_I2C_MAX_TRANSFER_SIZE) ||
-        (i2c_is_valid_address(hi2c, dev_address) == 0U)) {
+    if ((i2c_is_valid_handle(hi2c) == 0U) || (data == NULL) || (size == 0U) || (size > NEON_I2C_MAX_TRANSFER_SIZE)) {
         return NEON_INVALID_PARAM;
     }
-    if (i2c_active_config.mode != NEON_I2C_MODE_MASTER) {
-        return NEON_NOT_SUPPORTED;
-    }
-
-    status = i2c_acquire(hi2c, NEON_I2C_STATE_BUSY_RX);
+    neon_status_t status = i2c_acquire(hi2c, NEON_I2C_STATE_BUSY_RX);
     if (status != NEON_OK) {
         return status;
+    }
+    if (i2c_active_config.mode != NEON_I2C_MODE_MASTER) {
+        i2c_release(hi2c);
+        return NEON_NOT_SUPPORTED;
+    }
+    if (i2c_is_valid_address(dev_address) == 0U) {
+        i2c_release(hi2c);
+        return NEON_INVALID_PARAM;
     }
     hi2c->error_code = NEON_I2C_ERROR_NONE;
     status = i2c_master_read_core(hi2c, dev_address, 0U, 0U, data, size, timeout_polls);
@@ -359,19 +357,21 @@ neon_status_t neon_i2c_master_receive(neon_i2c_handle_t *hi2c, uint16_t dev_addr
 /** @copydoc neon_i2c_mem_read */
 neon_status_t neon_i2c_mem_read(neon_i2c_handle_t *hi2c, uint16_t dev_address, uint8_t register_address, uint8_t *data,
                                 neon_field16_t data_size, uint32_t timeout_polls) {
-    neon_status_t status;
-
     if ((i2c_is_valid_handle(hi2c) == 0U) || (data == NULL) || (data_size == 0U) ||
-        (data_size > NEON_I2C_MAX_TRANSFER_SIZE) || (i2c_is_valid_address(hi2c, dev_address) == 0U)) {
+        (data_size > NEON_I2C_MAX_TRANSFER_SIZE)) {
         return NEON_INVALID_PARAM;
     }
-    if (i2c_active_config.mode != NEON_I2C_MODE_MASTER) {
-        return NEON_NOT_SUPPORTED;
-    }
-
-    status = i2c_acquire(hi2c, NEON_I2C_STATE_BUSY_RX);
+    neon_status_t status = i2c_acquire(hi2c, NEON_I2C_STATE_BUSY_RX);
     if (status != NEON_OK) {
         return status;
+    }
+    if (i2c_active_config.mode != NEON_I2C_MODE_MASTER) {
+        i2c_release(hi2c);
+        return NEON_NOT_SUPPORTED;
+    }
+    if (i2c_is_valid_address(dev_address) == 0U) {
+        i2c_release(hi2c);
+        return NEON_INVALID_PARAM;
     }
     hi2c->error_code = NEON_I2C_ERROR_NONE;
     status = i2c_master_read_core(hi2c, dev_address, 1U, register_address, data, data_size, timeout_polls);
@@ -382,19 +382,20 @@ neon_status_t neon_i2c_mem_read(neon_i2c_handle_t *hi2c, uint16_t dev_address, u
 /** @copydoc neon_i2c_mem_write */
 neon_status_t neon_i2c_mem_write(neon_i2c_handle_t *hi2c, uint16_t dev_address, uint8_t register_address,
                                  const uint8_t *data, neon_field16_t data_size, uint32_t timeout_polls) {
-    neon_status_t status;
-
-    if ((i2c_is_valid_handle(hi2c) == 0U) || ((data == NULL) && (data_size != 0U)) || (data_size > 255U) ||
-        (i2c_is_valid_address(hi2c, dev_address) == 0U)) {
+    if ((i2c_is_valid_handle(hi2c) == 0U) || ((data == NULL) && (data_size != 0U)) || (data_size > 255U)) {
         return NEON_INVALID_PARAM;
     }
-    if (i2c_active_config.mode != NEON_I2C_MODE_MASTER) {
-        return NEON_NOT_SUPPORTED;
-    }
-
-    status = i2c_acquire(hi2c, NEON_I2C_STATE_BUSY_TX);
+    neon_status_t status = i2c_acquire(hi2c, NEON_I2C_STATE_BUSY_TX);
     if (status != NEON_OK) {
         return status;
+    }
+    if (i2c_active_config.mode != NEON_I2C_MODE_MASTER) {
+        i2c_release(hi2c);
+        return NEON_NOT_SUPPORTED;
+    }
+    if (i2c_is_valid_address(dev_address) == 0U) {
+        i2c_release(hi2c);
+        return NEON_INVALID_PARAM;
     }
     hi2c->error_code = NEON_I2C_ERROR_NONE;
     status = i2c_master_write_core(hi2c, dev_address, 1U, register_address, data, data_size, timeout_polls);
@@ -408,9 +409,14 @@ neon_status_t neon_i2c_slave_transmit(neon_i2c_handle_t *hi2c, const uint8_t *da
     if (i2c_is_valid_handle(hi2c) == 0U || data == NULL || size == 0U || size > NEON_I2C_MAX_TRANSFER_SIZE) {
         return NEON_INVALID_PARAM;
     }
-    if (i2c_active_config.mode != NEON_I2C_MODE_SLAVE) { return NEON_NOT_SUPPORTED; }
     neon_status_t status = i2c_acquire(hi2c, NEON_I2C_STATE_BUSY_TX);
-    if (status != NEON_OK) { return status; }
+    if (status != NEON_OK) {
+        return status;
+    }
+    if (i2c_active_config.mode != NEON_I2C_MODE_SLAVE) {
+        i2c_release(hi2c);
+        return NEON_NOT_SUPPORTED;
+    }
     /* The master must wait until this blocking operation has been armed. */
     if ((hi2c->instance->ISR & I2C_ISR_BUS_BUSY_Msk) != 0U) {
         i2c_release(hi2c);
@@ -467,9 +473,14 @@ neon_status_t neon_i2c_slave_receive_ex(neon_i2c_handle_t *hi2c, uint8_t *data, 
         return NEON_INVALID_PARAM;
     }
     *received_count = 0U;
-    if (i2c_active_config.mode != NEON_I2C_MODE_SLAVE) { return NEON_NOT_SUPPORTED; }
     neon_status_t status = i2c_acquire(hi2c, NEON_I2C_STATE_BUSY_RX);
-    if (status != NEON_OK) { return status; }
+    if (status != NEON_OK) {
+        return status;
+    }
+    if (i2c_active_config.mode != NEON_I2C_MODE_SLAVE) {
+        i2c_release(hi2c);
+        return NEON_NOT_SUPPORTED;
+    }
     if ((hi2c->instance->ISR & I2C_ISR_BUS_BUSY_Msk) != 0U) {
         i2c_release(hi2c);
         return NEON_BUSY;
@@ -513,16 +524,13 @@ neon_status_t neon_i2c_slave_receive_ex(neon_i2c_handle_t *hi2c, uint8_t *data, 
 
 /** @copydoc neon_i2c_write_data */
 neon_status_t neon_i2c_write_data(neon_i2c_handle_t *hi2c, uint8_t data) {
-    neon_status_t status;
-    if ((i2c_is_valid_handle(hi2c) == 0U) || (gt32u2086_i2c_owner != hi2c)) {
-        return NEON_INVALID_PARAM;
-    }
-    if (i2c_active_config.mode != NEON_I2C_MODE_SLAVE) {
-        return NEON_NOT_SUPPORTED;
-    }
-    status = i2c_acquire(hi2c, NEON_I2C_STATE_BUSY_TX);
+    neon_status_t status = i2c_acquire(hi2c, NEON_I2C_STATE_BUSY_TX);
     if (status != NEON_OK) {
         return status;
+    }
+    if (i2c_active_config.mode != NEON_I2C_MODE_SLAVE) {
+        i2c_release(hi2c);
+        return NEON_NOT_SUPPORTED;
     }
     if ((hi2c->instance->ISR & I2C_ISR_TXFF_FULL_Msk) != 0U) {
         status = NEON_BUSY;
@@ -534,23 +542,22 @@ neon_status_t neon_i2c_write_data(neon_i2c_handle_t *hi2c, uint8_t data) {
 }
 
 /** @copydoc neon_i2c_read_data */
-neon_status_t neon_i2c_read_data(neon_i2c_handle_t *hi2c, uint8_t *data) {
-    neon_status_t status;
-    if ((i2c_is_valid_handle(hi2c) == 0U) || (data == NULL) || (gt32u2086_i2c_owner != hi2c)) {
+neon_status_t neon_i2c_read_data(neon_i2c_handle_t *hi2c, uint32_t *data) {
+    if (data == NULL) {
         return NEON_INVALID_PARAM;
     }
-    if (i2c_active_config.mode != NEON_I2C_MODE_SLAVE) {
-        return NEON_NOT_SUPPORTED;
-    }
-    status = i2c_acquire(hi2c, NEON_I2C_STATE_BUSY_RX);
+    neon_status_t status = i2c_acquire(hi2c, NEON_I2C_STATE_BUSY_RX);
     if (status != NEON_OK) {
         return status;
+    }
+    if (i2c_active_config.mode != NEON_I2C_MODE_SLAVE) {
+        i2c_release(hi2c);
+        return NEON_NOT_SUPPORTED;
     }
     if ((hi2c->instance->ISR & I2C_ISR_RXFF_EMPTY_Msk) != 0U) {
         status = NEON_BUSY;
     } else {
-        const uint32_t result_word = (uint8_t)(hi2c->instance->IRDR & I2C_IRDR_RX_DATA_Msk);
-        memcpy(data, &result_word, 1U);
+        *data = hi2c->instance->IRDR & I2C_IRDR_RX_DATA_Msk;
     }
     i2c_release(hi2c);
     return status;
@@ -644,13 +651,12 @@ neon_status_t neon_i2c_get_flags(const neon_i2c_handle_t *hi2c, uint32_t *flags)
 }
 
 /** @copydoc neon_i2c_is_active_flag */
-neon_status_t neon_i2c_is_active_flag(const neon_i2c_handle_t *hi2c, uint32_t flags, uint8_t *active) {
+neon_status_t neon_i2c_is_active_flag(const neon_i2c_handle_t *hi2c, uint32_t flags, uint32_t *active) {
     if ((i2c_is_valid_handle(hi2c) == 0U) || (active == NULL) || (flags == 0U) || ((flags & ~I2C_FLAG_MASK) != 0U) ||
         (gt32u2086_i2c_owner != hi2c) || (hi2c->state == NEON_I2C_STATE_RESET)) {
         return NEON_INVALID_PARAM;
     }
-    const uint32_t result_word = ((i2c_logical_flags(hi2c->instance) & flags) == flags) ? 1U : 0U;
-    memcpy(active, &result_word, 1U);
+    *active = ((i2c_logical_flags(hi2c->instance) & flags) == flags) ? 1U : 0U;
     return NEON_OK;
 }
 
@@ -716,32 +722,121 @@ neon_status_t neon_i2c_configure_dma(neon_i2c_handle_t *hi2c, neon_i2c_dma_direc
 
 /** @copydoc neon_i2c_is_dma_complete */
 neon_status_t neon_i2c_is_dma_complete(const neon_i2c_handle_t *hi2c, neon_i2c_dma_direction_t direction,
-                                     uint8_t *complete) {
+                                       uint32_t *complete) {
     if (i2c_is_valid_handle(hi2c) == 0U || gt32u2086_i2c_owner != hi2c || complete == NULL ||
         (uint32_t)direction > NEON_I2C_DMA_RX) {
         return NEON_INVALID_PARAM;
     }
-    uint32_t done = direction == NEON_I2C_DMA_TX ?
-        NEON_I2C_INTERRUPT_DMA_TX_DONE : NEON_I2C_INTERRUPT_DMA_RX_DONE;
+    uint32_t done =
+        direction == NEON_I2C_DMA_TX ? NEON_I2C_INTERRUPT_DMA_TX_DONE : NEON_I2C_INTERRUPT_DMA_RX_DONE;
     uint32_t busy = direction == NEON_I2C_DMA_TX ? I2C_ISR_DMA_BUSY_TX_Msk : I2C_ISR_DMA_BUSY_RX_Msk;
-    const uint32_t result = (hi2c->instance->IITR & done) != 0U && (hi2c->instance->ISR & busy) == 0U;
-    memcpy(complete, &result, 1U);
+    *complete = ((hi2c->instance->IITR & done) != 0U && (hi2c->instance->ISR & busy) == 0U) ? 1U : 0U;
     return NEON_OK;
+}
+
+/** @copydoc neon_i2c_prepare_dma_transfer */
+neon_status_t neon_i2c_prepare_dma_transfer(neon_i2c_handle_t *hi2c, uint16_t dev_address,
+                                            neon_i2c_dma_direction_t direction, const uint8_t *prefix,
+                                            uint32_t prefix_size, const neon_i2c_dma_config_t *dma_config) {
+    if ((uint32_t)direction > NEON_I2C_DMA_RX || dma_config == NULL ||
+        (uint32_t)dma_config->mode > NEON_I2C_DMA_BURST ||
+        (uint32_t)dma_config->burst_length > NEON_I2C_DMA_BURST_16 || dma_config->total_bytes == 0U ||
+        dma_config->total_bytes > 255U || (prefix_size != 0U && (prefix == NULL || direction == NEON_I2C_DMA_RX)) ||
+        prefix_size > NEON_I2C_FIFO_DEPTH || (dma_config->total_bytes + prefix_size) > NEON_I2C_MAX_TRANSFER_SIZE) {
+        return NEON_INVALID_PARAM;
+    }
+
+    neon_status_t status = i2c_acquire(hi2c, NEON_I2C_STATE_BUSY_CONFIG);
+    if (status != NEON_OK) {
+        return status;
+    }
+    if (i2c_active_config.mode != NEON_I2C_MODE_MASTER) {
+        i2c_release(hi2c);
+        return NEON_NOT_SUPPORTED;
+    }
+    if (i2c_is_valid_address(dev_address) == 0U) {
+        i2c_release(hi2c);
+        return NEON_INVALID_PARAM;
+    }
+
+    I2C_TypeDef *instance = hi2c->instance;
+    if ((instance->ISR & (I2C_ISR_BUS_BUSY_Msk | I2C_DMA_BUSY_MASK)) != 0U ||
+        (instance->ICTLR & (I2C_ICTLR_START_Msk | I2C_ICTLR_STOP_Msk)) != 0U ||
+        ((instance->IDTR | instance->IDRR) & I2C_IDTR_ENABLE_Msk) != 0U) {
+        i2c_release(hi2c);
+        return NEON_BUSY;
+    }
+
+    i2c_pulse_interrupt_clear(instance, NEON_I2C_INTERRUPT_ALL);
+    volatile uint32_t *control = (direction == NEON_I2C_DMA_TX) ? &instance->IDTR : &instance->IDRR;
+    *control = ((uint32_t)dma_config->burst_length << I2C_IDTR_MAX_BURST_LEN_Pos) |
+               ((uint32_t)dma_config->mode << I2C_IDTR_BURST_MODE_Pos) |
+               ((uint32_t)dma_config->total_bytes << I2C_IDTR_TOTAL_BYTES_Pos);
+
+    instance->ITSAR = ((uint32_t)dev_address << I2C_ITSAR_SLAVE_ADDR_Pos) & I2C_ITSAR_SLAVE_ADDR_Msk;
+    instance->IBCR = (dma_config->total_bytes + prefix_size) & I2C_IBCR_BYTE_COUNT_Msk;
+    uint32_t cfg = instance->ICFGR & ~(I2C_ICFGR_READ_WRITE_Msk | I2C_ICFGR_SUB_ADDR_EN_Msk | I2C_ICFGR_HW_AUTO_END_Msk);
+    if (direction == NEON_I2C_DMA_RX) {
+        cfg |= I2C_ICFGR_READ_WRITE_Msk;
+    }
+    instance->ICFGR = cfg;
+
+    for (uint32_t i = 0U; i < prefix_size; ++i) {
+        uint32_t word = 0U;
+        memcpy(&word, &prefix[i], 1U);
+        instance->ITDR = word;
+    }
+
+    uint32_t done_irq = (direction == NEON_I2C_DMA_TX) ? NEON_I2C_INTERRUPT_DMA_TX_DONE : NEON_I2C_INTERRUPT_DMA_RX_DONE;
+    instance->IIER |=
+        NEON_I2C_INTERRUPT_TRANSFER_DONE | NEON_I2C_INTERRUPT_ADDRESS_NACK | NEON_I2C_INTERRUPT_DATA_NACK | done_irq;
+    *control |= I2C_IDTR_ENABLE_Msk;
+    neon_dmb();
+
+    i2c_release(hi2c);
+    return NEON_OK;
+}
+
+/** @copydoc neon_i2c_trigger_start */
+neon_status_t neon_i2c_trigger_start(neon_i2c_handle_t *hi2c) {
+    neon_status_t status = i2c_acquire(hi2c, NEON_I2C_STATE_BUSY_CONFIG);
+    if (status != NEON_OK) {
+        return status;
+    }
+    if (i2c_active_config.mode != NEON_I2C_MODE_MASTER) {
+        i2c_release(hi2c);
+        return NEON_NOT_SUPPORTED;
+    }
+    hi2c->instance->ICTLR |= I2C_ICTLR_START_Msk;
+    i2c_release(hi2c);
+    return NEON_OK;
+}
+
+/** @copydoc neon_i2c_wait_bus_idle */
+neon_status_t neon_i2c_wait_bus_idle(const neon_i2c_handle_t *hi2c, uint32_t timeout_polls) {
+    if (i2c_is_valid_handle(hi2c) == 0U || gt32u2086_i2c_owner != hi2c || hi2c->state == NEON_I2C_STATE_RESET) {
+        return NEON_INVALID_PARAM;
+    }
+    for (;;) {
+        if ((hi2c->instance->ICTLR & (I2C_ICTLR_START_Msk | I2C_ICTLR_STOP_Msk)) == 0U &&
+            (hi2c->instance->ISR & I2C_ISR_BUS_BUSY_Msk) == 0U) {
+            return NEON_OK;
+        }
+        if (timeout_polls-- == 0U) {
+            return NEON_TIMEOUT;
+        }
+    }
 }
 
 /** @copydoc neon_i2c_request_bus_clear */
 neon_status_t neon_i2c_request_bus_clear(neon_i2c_handle_t *hi2c) {
-    neon_status_t status;
-
-    if (i2c_is_valid_handle(hi2c) == 0U) {
-        return NEON_INVALID_PARAM;
-    }
-    if (i2c_active_config.mode != NEON_I2C_MODE_MASTER) {
-        return NEON_NOT_SUPPORTED;
-    }
-    status = i2c_acquire(hi2c, NEON_I2C_STATE_BUSY_CONFIG);
+    neon_status_t status = i2c_acquire(hi2c, NEON_I2C_STATE_BUSY_CONFIG);
     if (status != NEON_OK) {
         return status;
+    }
+    if (i2c_active_config.mode != NEON_I2C_MODE_MASTER) {
+        i2c_release(hi2c);
+        return NEON_NOT_SUPPORTED;
     }
     hi2c->instance->IBCER |= I2C_IBCER_BUS_CLR_Msk;
     i2c_release(hi2c);
@@ -750,16 +845,13 @@ neon_status_t neon_i2c_request_bus_clear(neon_i2c_handle_t *hi2c) {
 
 /** @copydoc neon_i2c_generate_stop */
 neon_status_t neon_i2c_generate_stop(neon_i2c_handle_t *hi2c) {
-    neon_status_t status;
-    if ((i2c_is_valid_handle(hi2c) == 0U) || (gt32u2086_i2c_owner != hi2c) || (hi2c->state == NEON_I2C_STATE_RESET)) {
-        return NEON_INVALID_PARAM;
-    }
-    if (i2c_active_config.mode != NEON_I2C_MODE_MASTER) {
-        return NEON_NOT_SUPPORTED;
-    }
-    status = i2c_acquire(hi2c, NEON_I2C_STATE_BUSY_CONFIG);
+    neon_status_t status = i2c_acquire(hi2c, NEON_I2C_STATE_BUSY_CONFIG);
     if (status != NEON_OK) {
         return status;
+    }
+    if (i2c_active_config.mode != NEON_I2C_MODE_MASTER) {
+        i2c_release(hi2c);
+        return NEON_NOT_SUPPORTED;
     }
     hi2c->instance->ICTLR |= I2C_ICTLR_STOP_Msk;
     i2c_release(hi2c);
@@ -831,20 +923,16 @@ neon_status_t neon_i2c_clear_smbus_flags(neon_i2c_handle_t *hi2c, uint8_t clear_
 
 /** @copydoc neon_i2c_set_device_id */
 neon_status_t neon_i2c_set_device_id(neon_i2c_handle_t *hi2c, uint32_t device_id) {
-    neon_status_t status;
-
     if ((device_id & ~I2C_ISDIR_DEV_ID_Msk) != 0U) {
         return NEON_INVALID_PARAM;
     }
-    if (i2c_is_valid_handle(hi2c) == 0U) {
-        return NEON_INVALID_PARAM;
-    }
-    if (i2c_active_config.mode != NEON_I2C_MODE_SLAVE) {
-        return NEON_NOT_SUPPORTED;
-    }
-    status = i2c_acquire(hi2c, NEON_I2C_STATE_BUSY_CONFIG);
+    neon_status_t status = i2c_acquire(hi2c, NEON_I2C_STATE_BUSY_CONFIG);
     if (status != NEON_OK) {
         return status;
+    }
+    if (i2c_active_config.mode != NEON_I2C_MODE_SLAVE) {
+        i2c_release(hi2c);
+        return NEON_NOT_SUPPORTED;
     }
     hi2c->instance->ISDIR = device_id & I2C_ISDIR_DEV_ID_Msk;
     i2c_release(hi2c);
@@ -853,20 +941,16 @@ neon_status_t neon_i2c_set_device_id(neon_i2c_handle_t *hi2c, uint32_t device_id
 
 /** @copydoc neon_i2c_enable_device_id_read */
 neon_status_t neon_i2c_enable_device_id_read(neon_i2c_handle_t *hi2c, uint8_t enable) {
-    neon_status_t status;
-
     if (enable > 1U) {
         return NEON_INVALID_PARAM;
     }
-    if (i2c_is_valid_handle(hi2c) == 0U) {
-        return NEON_INVALID_PARAM;
-    }
-    if (i2c_active_config.mode != NEON_I2C_MODE_MASTER) {
-        return NEON_NOT_SUPPORTED;
-    }
-    status = i2c_acquire(hi2c, NEON_I2C_STATE_BUSY_CONFIG);
+    neon_status_t status = i2c_acquire(hi2c, NEON_I2C_STATE_BUSY_CONFIG);
     if (status != NEON_OK) {
         return status;
+    }
+    if (i2c_active_config.mode != NEON_I2C_MODE_MASTER) {
+        i2c_release(hi2c);
+        return NEON_NOT_SUPPORTED;
     }
     hi2c->instance->IDIER = (enable != 0U) ? I2C_IDIER_DEV_ID_Msk : 0U;
     i2c_release(hi2c);
@@ -925,16 +1009,9 @@ static neon_status_t i2c_apply_config(neon_i2c_handle_t *hi2c, const neon_i2c_co
         return NEON_INVALID_PARAM;
     }
 
-    if (settings->pin_config == NEON_I2C_PIN_CONFIG_AUTO) {
-        status = i2c_validate_pin_route();
-        if (status != NEON_OK) {
-            return status;
-        }
-    }
-
-    primask = i2c_enter_critical();
+    primask = neon_irq_save();
     if ((gt32u2086_i2c_owner != NULL) || (hi2c->state != NEON_I2C_STATE_INITIALIZED)) {
-        i2c_exit_critical(primask);
+        neon_irq_restore(primask);
         return NEON_BUSY;
     }
     gt32u2086_i2c_owner = hi2c;
@@ -942,7 +1019,7 @@ static neon_status_t i2c_apply_config(neon_i2c_handle_t *hi2c, const neon_i2c_co
     hi2c->state = NEON_I2C_STATE_BUSY_CONFIG;
     hi2c->error_code = NEON_I2C_ERROR_NONE;
     hi2c->private_context = 0U;
-    i2c_exit_critical(primask);
+    neon_irq_restore(primask);
 
     status = neon_crm_peripheral_clock_enable(NEON_CRM_PERIPHERAL_I2C0);
     if (status == NEON_OK) {
@@ -956,10 +1033,10 @@ static neon_status_t i2c_apply_config(neon_i2c_handle_t *hi2c, const neon_i2c_co
     }
     if (status != NEON_OK) {
         (void)neon_crm_peripheral_clock_disable(NEON_CRM_PERIPHERAL_I2C0);
-        primask = i2c_enter_critical();
+        primask = neon_irq_save();
         gt32u2086_i2c_owner = NULL;
         hi2c->state = NEON_I2C_STATE_RESET;
-        i2c_exit_critical(primask);
+        neon_irq_restore(primask);
         return status;
     }
 
@@ -1004,27 +1081,17 @@ static neon_status_t i2c_apply_config(neon_i2c_handle_t *hi2c, const neon_i2c_co
     hi2c->instance->ISMBR = 0U;
     hi2c->instance->IER = I2C_IER_ENABLE_Msk;
 
-    primask = i2c_enter_critical();
+    primask = neon_irq_save();
     hi2c->state = NEON_I2C_STATE_READY;
-    i2c_exit_critical(primask);
+    neon_irq_restore(primask);
     return NEON_OK;
-}
-
-static uint32_t i2c_enter_critical(void) {
-    uint32_t primask = __get_PRIMASK();
-    __disable_irq();
-    return primask;
-}
-
-static void i2c_exit_critical(uint32_t primask) {
-    __set_PRIMASK(primask);
 }
 
 static uint8_t i2c_is_valid_handle(const neon_i2c_handle_t *hi2c) {
     return ((hi2c != NULL) && (hi2c->instance == I2C0)) ? 1U : 0U;
 }
 
-static uint8_t i2c_is_valid_address(const neon_i2c_handle_t *hi2c, uint16_t address) {
+static uint8_t i2c_is_valid_address(uint16_t address) {
     if (i2c_active_config.addressing_mode == NEON_I2C_ADDRESSING_10BIT) {
         return (address <= 0x03FFU) ? 1U : 0U;
     }
@@ -1062,48 +1129,6 @@ static uint8_t i2c_is_valid_config(const neon_i2c_config_t *config) {
     return 1U;
 }
 
-static neon_status_t i2c_validate_pin_route(void) {
-    gt32u2086_syscsr_physical_pad_map_t pad_map;
-    gt32u2086_syscsr_pin_function_map_t function_map;
-    neon_status_t status;
-    uint32_t index;
-    uint8_t found;
-
-    status = gt32u2086_syscsr_get_physical_pad_map(SYSCSR_PIN_18, &pad_map);
-    if (status != NEON_OK) {
-        return status;
-    }
-    status = gt32u2086_syscsr_get_pin_function_map(SYSCSR_PIN_18, &function_map);
-    if (status != NEON_OK) {
-        return status;
-    }
-    found = 0U;
-    for (index = 0U; index < 4U; index++) {
-        if (function_map.mux_function[index] == SYSCSR_PIN_FUNCTION_I2C0_SDA) {
-            found = 1U;
-        }
-    }
-    if (found == 0U) {
-        return NEON_NOT_MAPPED;
-    }
-
-    status = gt32u2086_syscsr_get_physical_pad_map(SYSCSR_PIN_19, &pad_map);
-    if (status != NEON_OK) {
-        return status;
-    }
-    status = gt32u2086_syscsr_get_pin_function_map(SYSCSR_PIN_19, &function_map);
-    if (status != NEON_OK) {
-        return status;
-    }
-    found = 0U;
-    for (index = 0U; index < 4U; index++) {
-        if (function_map.mux_function[index] == SYSCSR_PIN_FUNCTION_I2C0_SCL) {
-            found = 1U;
-        }
-    }
-    return (found != 0U) ? NEON_OK : NEON_NOT_MAPPED;
-}
-
 static neon_status_t i2c_configure_pin_route(void) {
     static const gt32u2086_syscsr_pin_route_t routes[] = {
         {SYSCSR_PIN_18, SYSCSR_PIN_FUNCTION_I2C0_SDA},
@@ -1119,12 +1144,11 @@ static neon_status_t i2c_reset_pin_route(void) {
 }
 
 static void i2c_pulse_interrupt_clear(I2C_TypeDef *instance, uint32_t interrupts) {
-    uint32_t primask = i2c_enter_critical();
-    /* All valid bits of the IICR are clear pulses, with no field configuration to retain. DTI requires
-   * write 1 and returns 0. */
+    uint32_t primask = neon_irq_save();
+    /* All valid bits of IICR are clear pulses: DTI requires write 1 then write 0. */
     instance->IICR = interrupts & I2C_INTERRUPT_MASK;
     instance->IICR = 0U;
-    i2c_exit_critical(primask);
+    neon_irq_restore(primask);
 }
 
 static uint32_t i2c_error_to_clear_mask(uint32_t status) {
@@ -1337,17 +1361,17 @@ static neon_status_t i2c_acquire(neon_i2c_handle_t *hi2c, neon_i2c_state_t state
         return NEON_INVALID_PARAM;
     }
 
-    primask = i2c_enter_critical();
+    primask = neon_irq_save();
     if (gt32u2086_i2c_owner != hi2c) {
-        i2c_exit_critical(primask);
+        neon_irq_restore(primask);
         return NEON_ERROR;
     }
     if (hi2c->state == NEON_I2C_STATE_FAULT) {
-        i2c_exit_critical(primask);
+        neon_irq_restore(primask);
         return NEON_ERROR;
     }
     if (hi2c->state != NEON_I2C_STATE_READY) {
-        i2c_exit_critical(primask);
+        neon_irq_restore(primask);
         return NEON_BUSY;
     }
     /* DMA requests must be disabled before software touches the FIFOs. */
@@ -1355,18 +1379,20 @@ static neon_status_t i2c_acquire(neon_i2c_handle_t *hi2c, neon_i2c_state_t state
         (((hi2c->instance->IDTR & I2C_IDTR_ENABLE_Msk) |
           (hi2c->instance->IDRR & I2C_IDRR_ENABLE_Msk)) != 0U ||
          (hi2c->instance->ISR & I2C_DMA_BUSY_MASK) != 0U)) {
-        i2c_exit_critical(primask);
+        neon_irq_restore(primask);
         return NEON_BUSY;
     }
     hi2c->state = state;
-    i2c_exit_critical(primask);
+    neon_irq_restore(primask);
     return NEON_OK;
 }
 
 static void i2c_release(neon_i2c_handle_t *hi2c) {
-    uint32_t primask = i2c_enter_critical();
-    if (hi2c->state != NEON_I2C_STATE_FAULT) { hi2c->state = NEON_I2C_STATE_READY; }
-    i2c_exit_critical(primask);
+    uint32_t primask = neon_irq_save();
+    if (hi2c->state != NEON_I2C_STATE_FAULT) {
+        hi2c->state = NEON_I2C_STATE_READY;
+    }
+    neon_irq_restore(primask);
 }
 
 static void i2c_flush_fifos(I2C_TypeDef *instance) {

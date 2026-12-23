@@ -9,8 +9,7 @@
 *                                          INCLUDE FILES
 ==================================================================================================*/
 #include "crm/neon_crm.h"
-#include <string.h>
-
+#include "neon_arch.h"
 #include <stddef.h>
 
 /*==================================================================================================
@@ -51,27 +50,6 @@ typedef struct {
     uint32_t clock_mask;
     uint32_t reset_mask;
 } gt32u2086_crm_peripheral_map_t;
-
-/*==================================================================================================
-*                                   PRIVATE FUNCTION PROTOTYPES
-==================================================================================================*/
-
-static uint32_t crm_enter_critical(void);
-static void crm_exit_critical(uint32_t primask);
-
-/*==================================================================================================
-*                                        PRIVATE FUNCTIONS
-==================================================================================================*/
-
-static uint32_t crm_enter_critical(void) {
-    uint32_t primask = __get_PRIMASK();
-    __disable_irq();
-    return primask;
-}
-
-static void crm_exit_critical(uint32_t primask) {
-    __set_PRIMASK(primask);
-}
 
 /*==================================================================================================
 *                                         LOCAL VARIABLES
@@ -181,20 +159,18 @@ void neon_crm_get_default_config(neon_crm_config_t *config) {
 
 /** @copydoc neon_crm_init */
 neon_status_t neon_crm_init(const neon_crm_config_t *config) {
-    uint32_t timeout_polls;
-
     if (crm_config_is_valid(config) == 0U) {
         return NEON_INVALID_PARAM;
     }
 
-    /* Always switch back to HSI before seeing change or disable PLL so that the CPU does not lose clock if
-   * the current configuration is using PLL. */
+    uint32_t saved = neon_irq_save();
+
+    /* Always switch back to HSI before changing or disabling PLL so the CPU never loses clock. */
     CRM->CLK_1 &= ~CRM_CLK_1_SEL_Msk;
     CRM->CLK_0 &= ~CRM_CLK_0_SEL_Msk;
 
     CRM->PLL_CTRL |= CRM_PLL_CTRL_POWERDOWN_Msk;
-    CRM->PLL = (CRM->PLL & CRM_PLL_LOCK_Msk) |
-               (((uint32_t)config->pll_output_divider << CRM_PLL_OD_Pos) & CRM_PLL_OD_Msk) |
+    CRM->PLL = (((uint32_t)config->pll_output_divider << CRM_PLL_OD_Pos) & CRM_PLL_OD_Msk) |
                (((uint32_t)config->pllm_divider << CRM_PLL_M_DIV_Pos) & CRM_PLL_M_DIV_Msk) |
                (((uint32_t)config->plln_divider << CRM_PLL_N_DIV_Pos) & CRM_PLL_N_DIV_Msk);
     CRM->PLL_CTRL = (CRM->PLL_CTRL & ~(CRM_PLL_CTRL_BYPASS_Msk | CRM_PLL_CTRL_LKEN_Msk | CRM_PLL_CTRL_LOCK_TYPE_Msk |
@@ -203,11 +179,11 @@ neon_status_t neon_crm_init(const neon_crm_config_t *config) {
                     (((uint32_t)config->pll_lock_count << CRM_PLL_CTRL_COUNT_Pos) & CRM_PLL_CTRL_COUNT_Msk);
 
     if (config->pll_state == NEON_CRM_PLL_ENABLE) {
-        CRM->PLL_CTRL |= CRM_PLL_CTRL_LOCK_TYPE_Msk | CRM_PLL_CTRL_OE_Msk;
+        CRM->PLL_CTRL |= CRM_PLL_CTRL_LOCK_TYPE_Msk;
         CRM->PLL_CTRL &= ~CRM_PLL_CTRL_POWERDOWN_Msk;
 
         if (config->pll_bypass == 0U) {
-            timeout_polls = config->pll_timeout_polls;
+            uint32_t timeout_polls = config->pll_timeout_polls;
             while ((CRM->PLL & CRM_PLL_LOCK_Msk) == 0U && timeout_polls > 0U) {
                 timeout_polls--;
             }
@@ -216,9 +192,12 @@ neon_status_t neon_crm_init(const neon_crm_config_t *config) {
                 CRM->PLL_CTRL |= CRM_PLL_CTRL_POWERDOWN_Msk;
                 CRM->PLL_CTRL &= ~CRM_PLL_CTRL_OE_Msk;
                 SystemCoreClockUpdate();
+                neon_irq_restore(saved);
                 return NEON_TIMEOUT;
             }
         }
+        /* Assert PLL output enable only after lock (or immediately when bypassed). */
+        CRM->PLL_CTRL |= CRM_PLL_CTRL_OE_Msk;
     }
 
     CRM->CLK = (CRM->CLK & ~CRM_CLK_DIV_Msk) | ((config->clock_divider << CRM_CLK_DIV_Pos) & CRM_CLK_DIV_Msk);
@@ -229,6 +208,7 @@ neon_status_t neon_crm_init(const neon_crm_config_t *config) {
     }
 
     SystemCoreClockUpdate();
+    neon_irq_restore(saved);
     return NEON_OK;
 }
 
@@ -316,10 +296,10 @@ neon_status_t neon_crm_peripheral_clock_enable(neon_crm_peripheral_t peripheral)
         return NEON_OK;
     }
 
-    primask = crm_enter_critical();
+    primask = neon_irq_save();
     *reg |= map->clock_mask;
     (void)*reg;
-    crm_exit_critical(primask);
+    neon_irq_restore(primask);
     return NEON_OK;
 }
 
@@ -338,15 +318,15 @@ neon_status_t neon_crm_peripheral_clock_disable(neon_crm_peripheral_t peripheral
         return NEON_OK;
     }
 
-    primask = crm_enter_critical();
+    primask = neon_irq_save();
     *reg &= ~map->clock_mask;
     (void)*reg;
-    crm_exit_critical(primask);
+    neon_irq_restore(primask);
     return NEON_OK;
 }
 
 /** @copydoc neon_crm_is_peripheral_clock_enabled */
-neon_status_t neon_crm_is_peripheral_clock_enabled(neon_crm_peripheral_t peripheral, uint8_t *enabled) {
+neon_status_t neon_crm_is_peripheral_clock_enabled(neon_crm_peripheral_t peripheral, uint32_t *enabled) {
     const gt32u2086_crm_peripheral_map_t *map = crm_get_peripheral_map(peripheral);
     volatile uint32_t *reg;
 
@@ -356,13 +336,11 @@ neon_status_t neon_crm_is_peripheral_clock_enabled(neon_crm_peripheral_t periphe
 
     reg = crm_get_clock_register(map->clock_register);
     if (reg == NULL) {
-        const uint32_t result_word = 1U;
-        memcpy(enabled, &result_word, 1U);
+        *enabled = 1U;
         return NEON_OK;
     }
 
-    const uint32_t result_word = ((*reg & map->clock_mask) == map->clock_mask) ? 1U : 0U;
-    memcpy(enabled, &result_word, 1U);
+    *enabled = ((*reg & map->clock_mask) == map->clock_mask) ? 1U : 0U;
     return NEON_OK;
 }
 
@@ -381,11 +359,11 @@ neon_status_t neon_crm_peripheral_force_reset(neon_crm_peripheral_t peripheral) 
         return NEON_NOT_SUPPORTED;
     }
 
-    primask = crm_enter_critical();
+    primask = neon_irq_save();
     *reg &= ~map->reset_mask;
     (void)*reg;
-    __DSB();
-    crm_exit_critical(primask);
+    neon_dsb();
+    neon_irq_restore(primask);
     return NEON_OK;
 }
 
@@ -404,15 +382,14 @@ neon_status_t neon_crm_peripheral_release_reset(neon_crm_peripheral_t peripheral
         return NEON_NOT_SUPPORTED;
     }
 
-    primask = crm_enter_critical();
+    primask = neon_irq_save();
     *reg |= map->reset_mask;
     (void)*reg;
-    __DSB();
-    crm_exit_critical(primask);
+    neon_dsb();
+    neon_irq_restore(primask);
     return NEON_OK;
 }
 
-/** @copydoc neon_crm_peripheral_reset */
 /** @copydoc neon_crm_peripheral_reset */
 neon_status_t neon_crm_peripheral_reset(neon_crm_peripheral_t peripheral) {
     neon_status_t status = neon_crm_peripheral_force_reset(peripheral);
@@ -423,11 +400,11 @@ neon_status_t neon_crm_peripheral_reset(neon_crm_peripheral_t peripheral) {
 
     /*
      * Hold reset low long enough for slow clock domains (e.g., 36 kHz RTC domain
-     * where 1 cycle ~ 27.8 us) to capture the reset edge across RST_SYNC[cite: 44, 67].
+     * where 1 cycle is ~27.8 us) to capture the reset edge across RST_SYNC.
      */
     const uint32_t hold_cycles = (peripheral == NEON_CRM_PERIPHERAL_RTC) ? 5000U : 64U;
     for (volatile uint32_t i = 0U; i < hold_cycles; ++i) {
-        __NOP();
+        neon_nop();
     }
 
     status = neon_crm_peripheral_release_reset(peripheral);
@@ -436,14 +413,14 @@ neon_status_t neon_crm_peripheral_reset(neon_crm_peripheral_t peripheral) {
     }
 
     for (volatile uint32_t i = 0U; i < hold_cycles; ++i) {
-        __NOP();
+        neon_nop();
     }
 
     return NEON_OK;
 }
 
 /** @copydoc neon_crm_is_peripheral_reset_asserted */
-neon_status_t neon_crm_is_peripheral_reset_asserted(neon_crm_peripheral_t peripheral, uint8_t *asserted) {
+neon_status_t neon_crm_is_peripheral_reset_asserted(neon_crm_peripheral_t peripheral, uint32_t *asserted) {
     const gt32u2086_crm_peripheral_map_t *map = crm_get_peripheral_map(peripheral);
     volatile uint32_t *reg;
 
@@ -456,8 +433,7 @@ neon_status_t neon_crm_is_peripheral_reset_asserted(neon_crm_peripheral_t periph
         return NEON_NOT_SUPPORTED;
     }
 
-    const uint32_t result_word = ((*reg & map->reset_mask) == 0U) ? 1U : 0U;
-    memcpy(asserted, &result_word, 1U);
+    *asserted = ((*reg & map->reset_mask) == 0U) ? 1U : 0U;
     return NEON_OK;
 }
 

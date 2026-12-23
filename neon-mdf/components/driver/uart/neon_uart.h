@@ -19,16 +19,39 @@
 /*==================================================================================================
 *                                          INCLUDE FILES
 ==================================================================================================*/
+#include "mcu_device.h"
 #include "neon_types.h"
-#include "uart/neon_uart_device.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /*==================================================================================================
+*                                        DEFINES AND MACROS
+==================================================================================================*/
+#if defined(UART0)
+#define NEON_UART0 UART0
+#elif defined(USART1)
+#define NEON_UART0 USART1
+#endif
+#if defined(UART1)
+#define NEON_UART1 UART1
+#endif
+#if defined(UART2)
+#define NEON_UART2 UART2
+#endif
+#if defined(UART3)
+#define NEON_UART3 UART3
+#endif
+#if defined(UART4)
+#define NEON_UART4 UART4
+#endif
+
+/*==================================================================================================
 *                                  STRUCTURES AND OTHER TYPEDEFS
 ==================================================================================================*/
+/** @brief Device UART register instance pointer alias. */
+typedef UART_TypeDef *neon_uart_t;
 typedef enum {
     NEON_UART_WORD_LENGTH_8B = 0,
     NEON_UART_WORD_LENGTH_5B = 1,
@@ -78,14 +101,6 @@ typedef enum {
     /* Maintain that pinmux/PAD board or boot firmware configured. */
     NEON_UART_PIN_CONFIG_KEEP = 1,
 } neon_uart_pin_config_t;
-
-typedef enum {
-    /* GT32U2086 DTI: TX stands for LSR.THRF=0; RX stands for LSR.DR=1. */
-    NEON_UART_STATUS_SOURCE_HARDWARE = 0,
-    /* Legacy compatibility shim: The old firmware/VP used to use MSR like PL011 FR with RXFE at bit 4. Do
-   * not use this mode for the current GT32U2086 VP. */
-    NEON_UART_STATUS_SOURCE_FVP_MSR = 1,
-} neon_uart_status_source_t;
 
 typedef enum {
     NEON_UART_STATE_RESET = 0,
@@ -153,7 +168,6 @@ typedef struct {
     /* GT32U2086 does not have RTS/CTS mapping in SYSCSR LL table: hardware flow-control must select KEEP and
    * configure the handshake pins on board. */
     neon_uart_pin_config_t pin_config;
-    neon_uart_status_source_t status_source;
 } neon_uart_config_t;
 
 typedef struct neon_uart_handle_s {
@@ -327,7 +341,7 @@ neon_status_t neon_uart_get_interrupt_id(const neon_uart_handle_t *huart, neon_u
  * @param[out] pending Receives whether an interrupt is pending.
  * @return NEON_OK on success, or a module error/status code.
  */
-neon_status_t neon_uart_is_interrupt_pending(const neon_uart_handle_t *huart, uint8_t *pending);
+neon_status_t neon_uart_is_interrupt_pending(const neon_uart_handle_t *huart, uint32_t *pending);
 /* The above APIs control only UART's IER/IIR; the application still enables NVIC with
  * NVIC_EnableIRQ(USARTx_IRQn) and self - grants matching ISR/callback.
  * GT32U2086 ALL includes interrupt sources only; select AUTO_CLEAR or MANUAL_CLEAR
@@ -363,7 +377,6 @@ neon_uart_state_t neon_uart_get_state(const neon_uart_handle_t *huart);
  */
 uint32_t neon_uart_get_error(const neon_uart_handle_t *huart);
 
-#ifdef GT32U2086
 typedef enum {
     NEON_UART_DMA_RX = 0,
     NEON_UART_DMA_TX = 1,
@@ -373,21 +386,23 @@ typedef enum {
 #define NEON_UART0_DMA_PERIPHERAL_ID 2U
 
 /**
- * @brief Configure single-request UART DMA handshaking (GT32U2086).
+ * @brief Configure single-request UART DMA handshaking.
  * @param[in,out] huart Configured 8-bit UART in FIFO mode.
  * @param[in] direction RX or TX.
  * @param[in] count UART characters; zero disables that direction.
  * @return NEON_OK, NEON_BUSY, NEON_INVALID_PARAM, NEON_NOT_SUPPORTED or NEON_ERROR.
- * @details Configure/start the DMA controller separately. Use aligned uint32_t
- * buffer elements, one UART character in each low byte; the DMA moves 4*count
- * memory bytes with one 32-bit FIFO access per request. Only one UART DMA
- * direction may be enabled at a time. CPU access to that direction and UART
- * reconfiguration are blocked until disabled. Polling TX remains available
- * during RX DMA for READY/status messages. Finish or reset the DMA controller
- * before reusing the buffer. Disabling RX also snapshots UART receive errors.
  */
 neon_status_t neon_uart_set_dma(neon_uart_handle_t *huart, neon_uart_dma_direction_t direction, uint16_t count);
-#endif
+
+/**
+ * @brief Check whether the UART hardware DMA transfer counter has completed.
+ * @param[in] huart Configured UART handle.
+ * @param[in] direction RX or TX.
+ * @param[out] complete Receives 1 when transfer done flag is set, otherwise 0.
+ * @return NEON_OK on success, or an error code.
+ */
+neon_status_t neon_uart_is_dma_complete(const neon_uart_handle_t *huart, neon_uart_dma_direction_t direction,
+                                        uint32_t *complete);
 
 /**
  * @brief Clear UART error.

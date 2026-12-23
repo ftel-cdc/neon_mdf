@@ -386,7 +386,7 @@ void rtc_calendar_run(void) {
         printf("[ERROR] RTC CRM reset failed (Status=%d).\n", (int)status);
         return;
     }
-    status = neon_crm_is_peripheral_reset_asserted(NEON_CRM_PERIPHERAL_RTC, (uint8_t *)&reset_asserted);
+    status = neon_crm_is_peripheral_reset_asserted(NEON_CRM_PERIPHERAL_RTC, &reset_asserted);
     if (status != NEON_OK) {
         printf("[ERROR] RTC CRM reset status read failed (Status=%d).\n", (int)status);
         return;

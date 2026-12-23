@@ -52,7 +52,7 @@ static bool adc_read_batch(uint32_t length, uint32_t *samples) {
         return false;
     }
 
-    status = neon_adc_read_samples(ADC, (uint16_t *)samples, length, ADC_SAMPLING_TIMEOUT_POLLS);
+    status = neon_adc_read_samples(ADC, samples, length, ADC_SAMPLING_TIMEOUT_POLLS);
     if (status != NEON_OK) {
         printf("[ADC][FAIL] read batch of %lu sample(s): status=%d\n", (unsigned long)length, (int)status);
         (void)neon_adc_deinit(ADC);
@@ -60,9 +60,8 @@ static bool adc_read_batch(uint32_t length, uint32_t *samples) {
     }
 
     printf("[ADC] channel=%u, batch=%lu: ", (unsigned int)config.channel, (unsigned long)length);
-    const volatile uint32_t *sample_words = samples;
     for (uint32_t i = 0U; i < length; ++i) {
-        const uint32_t value = (sample_words[i / 2U] >> ((i % 2U) * 16U)) & 0xFFFFU;
+        const uint32_t value = samples[i];
 
         printf("%u%s", (unsigned int)value, (i + 1U == length) ? "" : ", ");
         if (value > 4095U) {
@@ -90,8 +89,8 @@ static bool adc_read_batch(uint32_t length, uint32_t *samples) {
 }
 
 void adc_sampling_run(void) {
-    /* The driver reads complete aligned 32-bit words for uint16_t samples. */
-    uint32_t sample_storage[ADC_SAMPLING_SAMPLE_SLOTS / 2U] = {0U};
+    /* Each ADC sample is stored in a dedicated 32-bit word for word-only SRAM safety. */
+    uint32_t sample_storage[ADC_SAMPLING_SAMPLE_SLOTS] = {0U};
     static const uint32_t batch_lengths[] = {1U, 4U, 16U};
     const uint32_t batch_count = (uint32_t)(sizeof(batch_lengths) / sizeof(batch_lengths[0]));
     bool passed = true;
