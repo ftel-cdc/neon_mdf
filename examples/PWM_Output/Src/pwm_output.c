@@ -105,44 +105,22 @@ void pwm_output_run(neon_uart_handle_t *uart) {
 
         switch (rx_byte) {
             case '0':
-                status = neon_pwm_set_pulse(TEST_PWM_INSTANCE, TEST_PWM_CHANNEL, 0U);
-                if (status == NEON_OK) {
-                    printf("[ACTION] Set Duty Cycle -> 0%%\n");
-                    pwm_output_verify_hardware_readback();
-                }
-                break;
-
             case '1':
-                status = neon_pwm_set_pulse(TEST_PWM_INSTANCE, TEST_PWM_CHANNEL, TEST_PWM_PERIOD_TICKS / 4U);
-                if (status == NEON_OK) {
-                    printf("[ACTION] Set Duty Cycle -> 25%%\n");
-                    pwm_output_verify_hardware_readback();
-                }
-                break;
-
             case '2':
-                status = neon_pwm_set_pulse(TEST_PWM_INSTANCE, TEST_PWM_CHANNEL, TEST_PWM_PERIOD_TICKS / 2U);
-                if (status == NEON_OK) {
-                    printf("[ACTION] Set Duty Cycle -> 50%%\n");
-                    pwm_output_verify_hardware_readback();
-                }
-                break;
-
             case '3':
-                status = neon_pwm_set_pulse(TEST_PWM_INSTANCE, TEST_PWM_CHANNEL, (TEST_PWM_PERIOD_TICKS * 3U) / 4U);
+            case '4': {
+                const uint32_t quarter = (uint32_t)(rx_byte - '0');
+                const uint32_t pulse = (TEST_PWM_PERIOD_TICKS * quarter) / 4U;
+                status = neon_pwm_set_pulse(TEST_PWM_INSTANCE, TEST_PWM_CHANNEL, pulse);
                 if (status == NEON_OK) {
-                    printf("[ACTION] Set Duty Cycle -> 75%%\n");
+                    printf("[ACTION] Set Duty Cycle -> %lu%% (pulse=%lu)\n", (unsigned long)(quarter * 25U),
+                           (unsigned long)pulse);
                     pwm_output_verify_hardware_readback();
+                } else {
+                    printf("[ERROR] neon_pwm_set_pulse(%lu) failed (Status=%d)\n", (unsigned long)pulse, (int)status);
                 }
                 break;
-
-            case '4':
-                status = neon_pwm_set_pulse(TEST_PWM_INSTANCE, TEST_PWM_CHANNEL, TEST_PWM_PERIOD_TICKS);
-                if (status == NEON_OK) {
-                    printf("[ACTION] Set Duty Cycle -> 100%%\n");
-                    pwm_output_verify_hardware_readback();
-                }
-                break;
+            }
 
             case 's':
             case 'S':
@@ -150,6 +128,8 @@ void pwm_output_run(neon_uart_handle_t *uart) {
                 if (status == NEON_OK) {
                     printf("[ACTION] Stopped PWM Output.\n");
                     pwm_output_verify_hardware_readback();
+                } else {
+                    printf("[ERROR] neon_pwm_stop failed (Status=%d)\n", (int)status);
                 }
                 break;
 
@@ -159,6 +139,8 @@ void pwm_output_run(neon_uart_handle_t *uart) {
                 if (status == NEON_OK) {
                     printf("[ACTION] Resumed/Started PWM Output.\n");
                     pwm_output_verify_hardware_readback();
+                } else {
+                    printf("[ERROR] neon_pwm_start failed (Status=%d)\n", (int)status);
                 }
                 break;
 
@@ -189,16 +171,16 @@ void pwm_output_run(neon_uart_handle_t *uart) {
  * @brief Print the PWM duty-cycle and start/stop commands.
  */
 static void pwm_output_print_pwm_menu(void) {
-    printf("\n=================== 5P1 PWM OUTPUT TEST MENU ===================\n");
+    printf("\n=================== PWM OUTPUT TEST MENU ===================\n");
     printf("  [0] Set Duty 0%%   (pulse = 0, Force LOW)\n");
-    printf("  [1] Set Duty 25%%  (pulse = 250)\n");
-    printf("  [2] Set Duty 50%%  (pulse = 500)\n");
-    printf("  [3] Set Duty 75%%  (pulse = 750)\n");
-    printf("  [4] Set Duty 100%% (pulse = 1000, Force HIGH)\n");
+    printf("  [1] Set Duty 25%%  (pulse = %lu)\n", (unsigned long)(TEST_PWM_PERIOD_TICKS / 4U));
+    printf("  [2] Set Duty 50%%  (pulse = %lu)\n", (unsigned long)(TEST_PWM_PERIOD_TICKS / 2U));
+    printf("  [3] Set Duty 75%%  (pulse = %lu)\n", (unsigned long)((TEST_PWM_PERIOD_TICKS * 3U) / 4U));
+    printf("  [4] Set Duty 100%% (pulse = %lu, Force HIGH)\n", (unsigned long)TEST_PWM_PERIOD_TICKS);
     printf("  [s] Stop PWM Output (Check Inactive state)\n");
     printf("  [r] Start/Resume PWM Output\n");
     printf("  [q] Quit Testcase (Stop & DeInit)\n");
-    printf("================================================================\n");
+    printf("============================================================\n");
 }
 
 /**

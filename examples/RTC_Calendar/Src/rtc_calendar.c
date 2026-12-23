@@ -26,8 +26,8 @@
 #endif
 
 /*
- * GT32U2086 CRM Spec v3.3 Section 3.7: RTC core clock operates at 36 kHz[cite: 67].
- * DTI RTC UG Section 5: Divisor = 36,000 Hz / 100 Hz = 360[cite: 16].
+ * GT32U2086 CRM Spec v3.3 Section 3.7: RTC core clock operates at 36 kHz.
+ * DTI RTC UG Section 5: Divisor = 36,000 Hz / 100 Hz = 360.
  */
 #ifndef CONFIG_RTC_CALENDAR_PRESCALER
 #define CONFIG_RTC_CALENDAR_PRESCALER 360U
@@ -42,7 +42,6 @@
 ==================================================================================================*/
 static bool time_equal(const neon_rtc_time_t *a, const neon_rtc_time_t *b);
 static bool date_equal(const neon_rtc_date_t *a, const neon_rtc_date_t *b);
-static neon_status_t read_consistent_datetime(neon_rtc_date_t *date, neon_rtc_time_t *time);
 static bool wait_for_time(const neon_rtc_time_t *expected, neon_rtc_time_t *actual);
 static bool wait_for_date(const neon_rtc_date_t *expected, neon_rtc_date_t *actual);
 static void print_hardware_registers(void);
@@ -66,35 +65,6 @@ static bool time_equal(const neon_rtc_time_t *a, const neon_rtc_time_t *b) {
 
 static bool date_equal(const neon_rtc_date_t *a, const neon_rtc_date_t *b) {
     return a->year == b->year && a->month == b->month && a->date == b->date;
-}
-
-/* Prevents midnight rollover race condition between RDATE and RTIME reads */
-static neon_status_t read_consistent_datetime(neon_rtc_date_t *date, neon_rtc_time_t *time) {
-    neon_rtc_date_t date_before = {0};
-    neon_rtc_date_t date_after = {0};
-    neon_status_t status;
-
-    for (uint32_t retry = 0U; retry < 3U; ++retry) {
-        status = neon_rtc_get_date(TEST_RTC_INSTANCE, &date_before);
-        if (status != NEON_OK) {
-            return status;
-        }
-        status = neon_rtc_get_time(TEST_RTC_INSTANCE, time);
-        if (status != NEON_OK) {
-            return status;
-        }
-        status = neon_rtc_get_date(TEST_RTC_INSTANCE, &date_after);
-        if (status != NEON_OK) {
-            return status;
-        }
-        if (date_equal(&date_before, &date_after)) {
-            *date = date_after;
-            return NEON_OK;
-        }
-    }
-
-    *date = date_after;
-    return NEON_OK;
 }
 
 static bool wait_for_time(const neon_rtc_time_t *expected, neon_rtc_time_t *actual) {
@@ -188,9 +158,9 @@ static bool wait_for_next_second(const neon_rtc_time_t *previous, neon_rtc_time_
 static bool wait_for_datetime_rollover(const neon_rtc_date_t *target_date, const neon_rtc_time_t *target_time,
                                        neon_rtc_date_t *actual_date, neon_rtc_time_t *actual_time) {
     for (uint32_t poll = 0U; poll < RTC_WAIT_POLL_LIMIT; ++poll) {
-        const neon_status_t status = read_consistent_datetime(actual_date, actual_time);
+        const neon_status_t status = neon_rtc_get_datetime(TEST_RTC_INSTANCE, actual_date, actual_time);
         if (status != NEON_OK) {
-            printf("[ERROR] read_consistent_datetime failed (Status=%d).\n", (int)status);
+            printf("[ERROR] neon_rtc_get_datetime failed (Status=%d).\n", (int)status);
             return false;
         }
         if (date_equal(actual_date, target_date) && time_equal(actual_time, target_time)) {
@@ -209,7 +179,7 @@ static void run_basic_readback_test(void) {
     printf("\n[TEST 1] Set/get date and time\n");
     const bool date_ok = set_and_check_date(&expected_date);
     const bool time_ok = set_and_check_time(&expected_time);
-    if (!date_ok || !time_ok || read_consistent_datetime(&actual_date, &actual_time) != NEON_OK) {
+    if (!date_ok || !time_ok || neon_rtc_get_datetime(TEST_RTC_INSTANCE, &actual_date, &actual_time) != NEON_OK) {
         printf("[FAIL] RTC set/get operation failed.\n");
         return;
     }
@@ -345,7 +315,7 @@ static void run_validation_test(void) {
 }
 
 static void print_rtc_menu(void) {
-    printf("\n=================== 12. RTC CALENDAR TEST MENU ===================\n");
+    printf("\n=================== RTC CALENDAR TEST MENU ===================\n");
     printf("  [1] Set/get date and time\n");
     printf("  [2] Verify five consecutive RTC second increments\n");
     printf("  [3] Check minute, leap-day, and year rollover\n");
@@ -384,11 +354,13 @@ void rtc_calendar_run(void) {
     status = neon_crm_peripheral_reset(NEON_CRM_PERIPHERAL_RTC);
     if (status != NEON_OK) {
         printf("[ERROR] RTC CRM reset failed (Status=%d).\n", (int)status);
+        (void)neon_crm_peripheral_clock_disable(NEON_CRM_PERIPHERAL_RTC);
         return;
     }
     status = neon_crm_is_peripheral_reset_asserted(NEON_CRM_PERIPHERAL_RTC, &reset_asserted);
     if (status != NEON_OK) {
         printf("[ERROR] RTC CRM reset status read failed (Status=%d).\n", (int)status);
+        (void)neon_crm_peripheral_clock_disable(NEON_CRM_PERIPHERAL_RTC);
         return;
     }
     printf("[RTC] CRM reset OK (SW_RST_N_1=0x%08lX, asserted=%u).\n", (unsigned long)CRM->SW_RST_N_1,
@@ -405,6 +377,7 @@ void rtc_calendar_run(void) {
     status = neon_rtc_init(TEST_RTC_INSTANCE, &rtc_config);
     if (status != NEON_OK) {
         printf("[ERROR] neon_rtc_init failed (Status=%d).\n", (int)status);
+        (void)neon_crm_peripheral_clock_disable(NEON_CRM_PERIPHERAL_RTC);
         return;
     }
     printf("[RTC] Init OK (DIV=%lu).\n", (unsigned long)rtc_config.prescaler);
@@ -454,4 +427,5 @@ void rtc_calendar_run(void) {
     } else {
         printf("[ERROR] neon_rtc_deinit failed (Status=%d).\n", (int)status);
     }
+    (void)neon_crm_peripheral_clock_disable(NEON_CRM_PERIPHERAL_RTC);
 }

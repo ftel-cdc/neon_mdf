@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.21)
+cmake_minimum_required(VERSION 3.25)
 project(gt32u2086_flash_read_write C ASM)
 
 if(NOT NEON_MDF_PATH)
@@ -10,14 +10,14 @@ if(NOT NEON_MDF_PATH)
 endif()
 
 include(${NEON_MDF_PATH}/tools/cmake/project.cmake)
-if(NOT NEON_MDF_TARGET STREQUAL "GT32U2086")
-  message(FATAL_ERROR "This example supports GT32U2086 only")
-endif()
 
 include(${CMAKE_BINARY_DIR}/config/sdkconfig.cmake)
 if(NOT CONFIG_GT32U2086_EXAMPLE_FIXED_CLOCK_HZ EQUAL 0)
   target_compile_definitions(${NEON_MDF_DEVICE_TARGET} PUBLIC
     GT32U2086_FPGA_FIXED_CLOCK_HZ=${CONFIG_GT32U2086_EXAMPLE_FIXED_CLOCK_HZ}UL)
+endif()
+if(NOT NEON_MDF_TARGET STREQUAL "GT32U2086")
+  message(FATAL_ERROR "This example supports GT32U2086 only")
 endif()
 
 neon_mdf_add_executable(${PROJECT_NAME}

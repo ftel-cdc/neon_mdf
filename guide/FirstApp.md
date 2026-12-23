@@ -1,19 +1,16 @@
-# Your first GT32U2086 application
+# Your First NEON-MDF Application
 
-Complete [environment setup](Setup.md) and activate `.venv` before starting.
-The quickest approach is to create a project from a template or copy a suitable example.
+Complete [Environment Setup](Setup.md) and activate `.venv` before starting. You can scaffold a new project from VS Code or from a terminal using the SDK templates.
 
-## Create from VS Code
+## 1. Create a Project
 
-Open the repository or an existing example and run **NEON-MDF: Create New App...**.
-Name the project, select bare-metal or FreeRTOS, and choose its destination.
-The wizard copies the SDK template and writes the application name and the
-relative SDK path. See [VS Code](VSCode.md) for installation and SDK selection.
+### From VS Code
 
-## Create from a terminal
+Open the repository (or an existing example) and run **NEON-MDF: Create New App...** from the Command Palette. Enter a project name, choose **bare-metal** or **FreeRTOS**, and pick the destination folder. See [VS Code](VSCode.md).
 
-Run the following cross-platform script from the repository root using Python
-in `.venv`. It creates `examples/MyApp` from the bare-metal template:
+### From a Terminal
+
+Run this Python snippet from the repository root (using `.venv`) to create `examples/MyApp` from the bare-metal template (`neon-mdf/tools/templates/`):
 
 ```python
 from pathlib import Path
@@ -30,41 +27,33 @@ for path in destination.rglob("*"):
         path.write_text(text, encoding="utf-8")
 ```
 
-Save this as a temporary script and run it with `python`, or execute it in the
-Python REPL. `copytree` reports an error if the destination already exists.
-For a FreeRTOS application, replace `templates` with `templates_freertos`;
-kernel configuration is in `Inc/FreeRTOSConfig.h`. For applications outside the
-repository, replace `../../neon-mdf` with the SDK path relative to your project.
+For a FreeRTOS project, replace `neon-mdf/tools/templates` with `neon-mdf/tools/templates_freertos`. For a project stored outside the repository, replace `../../neon-mdf` with the relative path to `neon-mdf/` (or set `NEON_MDF_PATH`).
 
-## Project structure
+## 2. Project Layout
 
 ```text
 MyApp/
-├── CMakeLists.txt       # Application name, SDK path and source list
-├── CMakePresets.json    # GT32U2086 preset, Arm GNU, Ninja, build/GT32U2086
-├── Kconfig             # Optional application-specific settings
-├── Src/main.c          # Application entry point
-└── Inc/FreeRTOSConfig.h # FreeRTOS template only
+├── CMakeLists.txt         # Project name, SDK include, and source list
+├── CMakePresets.json      # Includes neon-mdf/cmake/presets/targets.json
+├── Kconfig                # Optional application-specific Kconfig options
+├── sdkconfig              # Saved Kconfig values (commit this; ignore build/)
+├── Src/main.c             # Application entry point
+└── Inc/FreeRTOSConfig.h   # FreeRTOS template only
 ```
 
-After the first configuration, `sdkconfig` stores application settings and
-`build/` contains generated artifacts. Keep `sdkconfig` in version control;
-do not commit `build/`.
-
-The application calls `project()` before including the SDK:
+A minimal `CMakeLists.txt` calls `project()` before including `project.cmake`:
 
 ```cmake
 cmake_minimum_required(VERSION 3.25)
 project(MyApp C ASM)
+
 include($ENV{NEON_MDF_PATH}/tools/cmake/project.cmake)
 neon_mdf_add_executable(MyApp Src/main.c)
 ```
 
-This minimal version requires `NEON_MDF_PATH`; templates already provide
-SDK path discovery. Add `.c` files to `neon_mdf_add_executable()` and register
-include directories with `target_include_directories(MyApp PRIVATE Inc)` as needed.
+Templates already include relative SDK path discovery fallback if `NEON_MDF_PATH` is not set. Add additional `.c` files to `neon_mdf_add_executable()` and include directories via `target_include_directories(MyApp PRIVATE Inc)`.
 
-## Configure and build
+## 3. Configure Clock and Build
 
 ```sh
 cd examples/MyApp
@@ -72,52 +61,30 @@ cmake --preset GT32U2086
 cmake --build --preset GT32U2086
 ```
 
-For a known 10 MHz FPGA, configure the template with
-`cmake --preset GT32U2086 -DNEON_APP_FIXED_CLOCK_HZ=10000000`. The default `0`
-uses CRM clock detection. See [board configuration](BoardConfiguration.md).
+- **Board clock**: Templates default to `NEON_APP_FIXED_CLOCK_HZ=0` (CRM auto detection). For a fixed 10 MHz FPGA bitstream, configure with `cmake --preset GT32U2086 -DNEON_APP_FIXED_CLOCK_HZ=10000000`. See [GT32U2086 Overview](targets/gt32u2086/Overview.md#3-board-clock-configuration).
+- **Console output**: `CONFIG_NEON_MDF_DRIVER_UART=y` is enabled by default, providing `printf()` over UART0.
+- **Outputs**: `build/GT32U2086/MyApp_image.bin` (BootROM header + payload), `MyApp.bin` (raw payload), `MyApp` (ELF), and `MyApp.map` (linker map).
 
-The template enables UART through the default driver configuration. Check
-`CONFIG_NEON_MDF_DRIVER_UART=y` in `sdkconfig` if the application calls `printf`.
-The main output is `build/GT32U2086/MyApp_image.bin`; a `.bin` without `_image`
-is the payload without its header. `MyApp` is the ELF and `MyApp.map` is the linker map.
-
-## Program, run and edit
+## 4. Flash and Monitor
 
 ```sh
-cmake -E env NEON_MDF_SERIAL_PORT=/dev/ttyUSB0 NEON_MDF_SERIAL_BAUD=19200 cmake --build --preset GT32U2086 --target flash_uart_gt32u2086
-cmake -E env NEON_MDF_SERIAL_PORT=/dev/ttyUSB0 NEON_MDF_MONITOR_BAUD=19200 cmake --build --preset GT32U2086 --target serial_monitor
+# Flash via generic CMake target (select boot mode 100, then press RESET when prompted)
+cmake -E env NEON_MDF_SERIAL_PORT=/dev/ttyUSB0 NEON_MDF_SERIAL_BAUD=19200 \
+  cmake --build --preset GT32U2086 --target flash
+
+# Open serial monitor (Ctrl+C to exit)
+cmake -E env NEON_MDF_SERIAL_PORT=/dev/ttyUSB0 NEON_MDF_MONITOR_BAUD=19200 \
+  cmake --build --preset GT32U2086 --target monitor
 ```
 
-Set the port and baud for your board. Select boot mode `100`, wait for the loader
-to be ready, then press RESET. The template prints `MyApp is running` through
-UART0. If initial logs are missed, keep the monitor open and reset in boot mode
-`000`. See [UART programming](GT32U2086Flashing.md).
-
-Edit `Src/main.c`, build and program again. For a bare-metal application using
-interrupts, finish peripheral/NVIC configuration before calling `__enable_irq()`;
-BootROM hands off with global interrupts masked. The FreeRTOS port enables
-interrupts when starting the scheduler; see [FreeRTOS](FreeRTOSPort.md).
-
-## Configuration and CLI
+Legacy aliases `flash_uart_gt32u2086` and `serial_monitor` remain available. Or run build, flash, and monitor via `neon_mdf.py` (after sourcing `neon-mdf/export.sh`):
 
 ```sh
-cmake --build --preset GT32U2086 --target menuconfig
-cmake --preset GT32U2086
-cmake --build --preset GT32U2086
+python3 "$NEON_MDF_PATH/tools/neon_mdf.py" -p /dev/ttyUSB0 -b 19200 build flash-uart-gt32u2086 monitor
 ```
 
-The CLI provides a shorter way to invoke the same CMake targets. From the
-application directory, after setting `NEON_MDF_PATH`:
+Available `neon_mdf.py` actions: `build`, `flash-uart-gt32u2086`, `monitor`, `menuconfig`, and `set-target` (plus `--version` and `--monitor-baud`).
 
-```sh
-python "$NEON_MDF_PATH/tools/neon_mdf.py" -p /dev/ttyUSB0 -b 19200 build flash-uart-gt32u2086 monitor
-```
+The template prints `MyApp is running` over UART0. Switch boot mode to **`000`** for subsequent resets.
 
-Available actions are `build`, `flash-uart-gt32u2086`, `monitor`, `menuconfig`
-and `set-target`. `GT32U2086` is the only target; see `--help` for parameters.
-
-Check the SDK version from any directory after setting `NEON_MDF_PATH`:
-
-```sh
-python "$NEON_MDF_PATH/tools/neon_mdf.py" --version
-```
+> **Bare-metal interrupt note:** BootROM v5 hands off with `PRIMASK = 1`. After configuring peripherals and NVIC in bare-metal apps, call `__enable_irq()` explicitly. FreeRTOS apps unmask interrupts automatically when `vTaskStartScheduler()` runs (see [FreeRTOS Port](FreeRTOSPort.md)).

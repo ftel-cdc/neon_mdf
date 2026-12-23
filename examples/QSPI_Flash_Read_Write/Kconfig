@@ -2,7 +2,7 @@ menu "GT32U2086 example configuration"
 
 config GT32U2086_EXAMPLE_FIXED_CLOCK_HZ
     int "Fixed FPGA clock (Hz; 0 uses normal SDK clock setup)"
-    range 0 60000000
+    range 0 1000000000
     default 10000000
     help
         Must match the actual FPGA clock. Zero retains the SDK SystemInit settings.

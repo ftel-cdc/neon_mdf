@@ -22,7 +22,7 @@ cmake -E env NEON_MDF_SERIAL_PORT=/dev/ttyUSB0 NEON_MDF_SERIAL_BAUD=19200 \
 Load `build/GT32U2086/gt32u2086_tim_periodic_interrupt_image.bin` when selecting an image manually. This file includes the GT32U2086
 128-byte image header; `gt32u2086_tim_periodic_interrupt.bin` is the raw payload. Open a serial monitor after the loader
 releases the port. Use the board's UART-download/normal-boot straps as described in
-[GT32U2086 build and boot](../../guide/GT32U2086.md).
+[GT32U2086 build and boot](../../guide/targets/gt32u2086/Overview.md).
 
 ## Run
 

@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.21)
+cmake_minimum_required(VERSION 3.25)
 project(gt32u2086_pwm_output C ASM)
 
 if(NOT NEON_MDF_PATH)
@@ -10,9 +10,6 @@ if(NOT NEON_MDF_PATH)
 endif()
 
 include(${NEON_MDF_PATH}/tools/cmake/project.cmake)
-if(NOT NEON_MDF_TARGET STREQUAL "GT32U2086")
-  message(FATAL_ERROR "This example supports GT32U2086 only")
-endif()
 
 include(${CMAKE_BINARY_DIR}/config/sdkconfig.cmake)
 if(NOT CONFIG_GT32U2086_EXAMPLE_FIXED_CLOCK_HZ EQUAL 0)

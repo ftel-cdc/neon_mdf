@@ -7,11 +7,6 @@ config GT32U2086_EXAMPLE_FIXED_CLOCK_HZ
     help
         Must match the actual FPGA clock. Zero retains the SDK SystemInit settings.
 
-config GT32U2086_EXAMPLE_RX_TIMEOUT_POLLS
-    int "Console RX polling budget"
-    range 1 100000000
-    default 10000
-
 endmenu
 
 menu "I2C DMA example"
@@ -30,4 +25,3 @@ config I2C_DMA_TIMEOUT_POLLS
         and STOP cleanup. An incomplete DMA command requires an FPGA reset.
 
 endmenu
-

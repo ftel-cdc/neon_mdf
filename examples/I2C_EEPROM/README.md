@@ -29,7 +29,7 @@ cmake -E env NEON_MDF_SERIAL_PORT=/dev/ttyUSB0 NEON_MDF_SERIAL_BAUD=19200 \
 ```
 
 The packaged image is `build/GT32U2086/gt32u2086_i2c_eeprom_image.bin`, including the 128-byte GT32U2086 header.
-Use the UART-download/boot straps described in [GT32U2086 build and boot](../../guide/GT32U2086.md).
+Use the UART-download/boot straps described in [GT32U2086 build and boot](../../guide/targets/gt32u2086/Overview.md).
 Open the serial monitor after the loader releases the port, with local echo and flow control off.
 
 ## Menu

@@ -21,8 +21,6 @@ CONFIG_NEON_MDF_DRIVER_QSPI=y
 # GT32U2086 example configuration
 #
 CONFIG_GT32U2086_EXAMPLE_FIXED_CLOCK_HZ=10000000
-# end of GT32U2086 example configuration
-
 #
 # QSPI_XIP_Read configuration
 #

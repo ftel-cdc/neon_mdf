@@ -1,22 +1,19 @@
-# Kconfig app's own __APP_NAME__ - option, erase this file if the app does not need its own option (no
-# error at all for missing files - see neon-mdf/Kconfig + cmake/kconfig.cmake, dynamic osource
-# "optional source").
+# Optional application-specific Kconfig for __APP_NAME__.
+# Delete this file if the application has no custom Kconfig options.
 #
-# options declared here share one menuconfig and sdkconfig/sdkconfig.h with
-# SDK options (components/driver) - open via CMake target `menuconfig` (VS Code: command "NEON-MDF:
-# Menuconfig", CLI: neon_mdf.py menuconfig). read value in code C via `#include "sdkconfig.h"` +
-# macro CONFIG_<name>.
+# Options defined here appear alongside SDK options in menuconfig
+# (`cmake --build --preset <target> --target menuconfig` or `neon_mdf.py menuconfig`)
+# and are exposed to C code via `#include "sdkconfig.h"` as `CONFIG_<NAME>`.
 #
-# Micro enough (comment set to use - erase this guess if not needed):
+# Example:
 #
 # menu "__APP_NAME__"
 #
 # config APP_EXAMPLE_OPTION
-#     bool "Example app-specific boolean option"
+#     bool "Example application option"
 #     default y
 #     help
-#         read through CONFIG_APP_EXAMPLE_OPTION in Src/main.c (#include "sdkconfig.h") - see
-#         Projects/Examples/Blinky/Kconfig + Src/main.c (CONFIG_BLINKY_DELAY_LOOPS) to see 1 micro
-#         true enough already running on hardware.
+#         Read via CONFIG_APP_EXAMPLE_OPTION after including "sdkconfig.h".
+#         See examples/Blinky/Kconfig for a working example.
 #
 # endmenu

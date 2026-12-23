@@ -1,14 +1,14 @@
-# GT32U2086 development in VS Code
+# Developing in VS Code
 
-NEON-MDF Tools provides serial port selection, an interactive UART monitor,
-building, UART programming, menuconfig, debugging and project creation. Complete
-[Setup](Setup.md) before running build tasks.
+The **NEON-MDF Tools** extension (`vscode-extension/`) integrates project scaffolding, preset/target discovery, serial port selection, building, UART flashing, interactive serial monitoring, `menuconfig`, and Cortex-Debug attach workflows inside VS Code.
 
-## Build and install the extension
+Complete [Environment Setup](Setup.md) before running build tasks in VS Code.
 
-If a `.vsix` package built for the current version is available, install it
-through **Install from VSIX...**. To build from source, install Node.js with
-`npm`, then run from the repository root:
+## 1. Install or Build the Extension
+
+A pre-packaged VSIX (`vscode-extension/neon-mdf-tools-1.0.0.vsix`) is included in the repository. Install it via Extensions → `…` → **Install from VSIX...**.
+
+To rebuild from source (requires Node.js and `npm`):
 
 ```sh
 cd vscode-extension
@@ -18,98 +18,53 @@ npm run compile
 npm run vsix
 ```
 
-The last command creates `neon-mdf-tools-<version>.vsix` using the version in
-`vscode-extension/package.json`. In VS Code, open Extensions → the `…` menu →
-**Install from VSIX...** and select the generated file. Press `F5`
-from the extension project to test in an Extension Development Host. `.vsix`
-packages and `dist/` are generated artifacts; rebuild them after extension changes.
+Install the generated `neon-mdf-tools-<version>.vsix` via **Install from VSIX...**, or press `F5` inside `vscode-extension/` to launch an Extension Development Host.
 
-For Remote SSH, install the VSIX from the connected SSH window so build and
-UART operations use the remote host. Verify the version under **SSH: Installed**
-in the Extensions view, then run **Developer: Reload Window** if prompted.
-See the [VS Code Remote SSH notes](https://code.visualstudio.com/docs/remote/troubleshooting#_need-to-install-local-vsix-on-remote-endpoint).
+- **Remote SSH**: Install the VSIX from inside the connected Remote SSH window so build and serial tasks execute on the remote host. Verify it appears under **SSH: Installed** and reload the window if prompted.
+- **Recommended companion extensions**: Microsoft C/C++ and CMake Tools for IntelliSense and CMake navigation.
 
-C/C++ and CMake Tools provide IntelliSense and standard CMake editor support.
-Node.js is only needed to develop/package the extension; the installed extension
-runs within VS Code.
+## 2. Opening a Workspace and Selecting a Target
 
-## Open an application
+1. Open the repository root or an individual application directory (such as `examples/GPIO_Input_Output`).
+2. Click the **NEON-MDF** icon in the Activity Bar to open **Board Tools** (or run **NEON-MDF: Open Board Tools** from the Command Palette).
+3. In the **Project** section:
+   - Click **Application** (`neonMdf.selectApp`) to pick the active application in a multi-app workspace.
+   - Click **Target** (`neonMdf.selectTarget`) to pick from presets discovered in `CMakePresets.json` and its direct `include` targets (such as `neon-mdf/cmake/presets/targets.json`).
+   - Click **SDK Path** (`neonMdf.selectSdkPath`) to browse for a host SDK checkout or reset to **Auto**.
+4. Use **NEON-MDF: Create New App...** (`neonMdf.createApp`) to scaffold a bare-metal or FreeRTOS project from the SDK templates.
 
-Open the repository or an application folder such as
-`examples/GPIO_Input_Output`. Select the **NEON-MDF** icon in the left Activity
-Bar to open **Board Tools**, or run **NEON-MDF: Open Board Tools** from the
-Command Palette. If the icon is hidden, right-click the Activity Bar and
-enable **NEON-MDF**. The **Project** section shows the selected
-application, target and SDK path. Click **Application** to choose an app for
-this workspace. Until you choose one, commands use the app in the active
-editor when possible.
+## 3. Build, Flash, and Monitor
 
-Click **SDK Path** in the sidebar to browse for an SDK on the workspace host or
-return to **Auto**. Bundled applications locate the SDK relative to the checkout.
-The folder selection is saved for the current workspace. The extension ignores
-a default path from another machine if the SDK is missing there.
-Use **NEON-MDF: Create New App...** to create a bare-metal or FreeRTOS project.
-**Select Target** and **Select Transport** show the supported GT32U2086 preset
-and UART transport. VS Code tasks need access to the toolchain and Python environment
-described in [Setup](Setup.md).
+1. Select your board's UART port under **Device → Serial Port** (`neonMdf.selectPort`).
+2. Run **Build** (`neonMdf.build`) to configure and build the active target preset.
+3. Run **Flash** (`neonMdf.flash`) to build and execute `flash_uart_gt32u2086` using your selected port and `neonMdf.gt32u2086FlashBaudRate`:
+   - Select boot mode **`100`** on the board and press **RESET** when the task terminal prints `[WAIT] UART is ready`.
+   - Any open Serial Monitor session is released automatically before flashing and restored upon success.
+4. Run **Build + Flash + Log** (`neonMdf.buildFlashMonitor`) to build, flash, and open the Serial Monitor automatically afterward.
+5. Run **Serial Monitor** (`neonMdf.openMonitor`) to open the interactive UART terminal at `neonMdf.baudRate` (type characters such as `r` and Enter directly into the monitor).
+6. Run **Menuconfig** (`neonMdf.menuconfig`) to edit `sdkconfig` in the terminal Kconfig UI; the next build applies saved changes automatically.
 
-## Build, program and view logs
+### Extension Settings
 
-1. Click **Serial Port** under **Device** and choose the board's UART port,
-   such as `/dev/ttyUSB0` on Linux.
-2. Under **Actions**, select **Build** to configure with `--fresh` and build the application.
-3. Select **Flash via UART** to build as needed and program the image selected by CMake.
-   Set boot mode `100` and press RESET when the task reports that UART is ready.
-4. Select **Serial Monitor** to open the UART terminal. Type directly into it
-   to send characters such as `r` and Enter to the firmware.
+| Setting | Default | Purpose |
+|---|---|---|
+| `neonMdf.gt32u2086FlashBaudRate` | `19200` | GT32U2086 ROMCODE UART programming baud rate (must match board ROMCODE) |
+| `neonMdf.baudRate` | `19200` | Application UART / Serial Monitor baud rate |
+| `neonMdf.sdkPath` | `""` | Optional SDK path override (blank uses automatic detection) |
+| `neonMdf.target` | `"GT32U2086"` | Active target device preset |
+| `neonMdf.transport` | `"uart"` | Programming transport (`uart`) |
 
-**Flash via UART** also configures with `--fresh`, then runs the `flash_uart_gt32u2086` CMake target with the selected
-port and flash baud. It sets `NEON_MDF_UART_BYTE_GAP_MS=0` and
-`NEON_MDF_UART_LOG=progress`. Follow the task terminal for the reset prompt
-and upload progress. The status bar and Command Palette also expose the existing
-build and flash commands. The extension carries forward the selected Python
-interpreter, memory profile, firmware version and signing options when using
-`--fresh`. It resolves the SDK path again on the workspace host.
-When no Python interpreter was explicitly configured, the extension looks for
-`.venv` in the application, workspace and SDK checkout before letting CMake pick
-a system interpreter. Install the SDK dependencies into that environment.
-Template `NEON_APP_FIXED_CLOCK_HZ` and `Printf_Log`’s `NEON_PRINTF_FIXED_CLOCK_HZ`
-are also retained across fresh configuration.
+When no Python interpreter is explicitly configured, the extension checks for `.venv` in the application, workspace, and SDK directories before falling back to system Python. For signed firmware builds, configure `NEON_MDF_SECURE_BOOT=ON` as described in [Secure Boot](targets/gt32u2086/SecureBoot.md); `flash_uart_gt32u2086` selects `<app>_image_signed.bin` automatically.
 
-Flash releases an open monitor session and opens a new one after a successful
-upload. **NEON-MDF: Build + Flash + Log** opens the monitor after programming
-even if it was closed before the upload. To build and program signed firmware,
-configure the application with the options in the [Secure Boot guide](SecureBoot.md).
-The extension uses the CMake flash target, which selects the signed artifact
-when signing is enabled. To see startup logs again, set boot mode `000` and reset the board with
-the monitor open.
+## 4. Debug (Cortex-Debug Attach)
 
-| Setting | Purpose |
-|---|---|
-| `neonMdf.gt32u2086FlashBaudRate` | ROMCODE UART rate, default `19200` |
-| `neonMdf.baudRate` | Application UART rate, default `19200` |
-| `neonMdf.sdkPath` | Optional SDK path override |
+Install [Cortex-Debug](https://github.com/Marus/cortex-debug) and provide a verified OpenOCD configuration for your board (the SDK's `neon-mdf/cmake/openocd/GT32U2086_openocd.cfg` is a placeholder).
 
-## Menuconfig
-
-**Menuconfig** opens the SDK's terminal configuration UI. Save and exit to
-regenerate the build configuration. The next build uses the saved `sdkconfig`.
-
-## Debug
-
-Install [Cortex-Debug](https://github.com/Marus/cortex-debug) and set up OpenOCD
-and GDB for your board. The SDK ships an OpenOCD placeholder. Use adapter and
-target files verified for your GT32U2086 board.
-
-Build and program the matching firmware first. Add a configuration like this
-to `.vscode/launch.json` in the open workspace folder. The executable path
-below assumes you opened `examples/GPIO_Input_Output`. For the repository root,
-prefix `build/` with `examples/GPIO_Input_Output/`. Adjust the OpenOCD config
-path to point to your board configuration.
+Build and flash matching firmware first, then add an attach configuration in `.vscode/launch.json`:
 
 ```json
 {
-  "version": "0.2.0",
+  "version": 0.2.0,
   "configurations": [
     {
       "name": "GT32U2086: Attach",
@@ -124,7 +79,4 @@ path to point to your board configuration.
 }
 ```
 
-Choose **Debug** from the NEON-MDF status bar to start the attach configuration.
-The extension offers a picker if the folder has multiple Cortex-Debug attach
-configurations. See the [Cortex-Debug configuration reference](https://github.com/Marus/cortex-debug/blob/master/debug_attributes.md)
-for adapter and GDB settings.
+Click **Debug** (`neonMdf.debug`) from the status bar or Command Palette to launch the attach session. See [Debugging](Debugging.md) for JTAG integration notes.

@@ -510,7 +510,7 @@ void spi_w5500_run(neon_uart_handle_t *uart) {
     static const uint32_t speeds[] = {100000U, 500000U, 1000000U, 2500000U, 5000000U};
     for (;;) {
         uint32_t key = 0U;
-        neon_status_t status = neon_uart_receive(uart, (uint8_t *)&key, 1U, CONFIG_GT32U2086_EXAMPLE_RX_TIMEOUT_POLLS);
+        neon_status_t status = neon_uart_try_receive(uart, &key);
         if (status == NEON_OK) {
             if (key == 3U || key == 'q' || key == 'Q') {
                 break;

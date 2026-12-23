@@ -1,21 +1,22 @@
 /**
  * @file main.c
- * @brief GT32U2086 application example.
+ * @brief Bare-metal application entry point for __APP_NAME__.
+ * @details
+ * Prints a periodic heartbeat message over the default console UART.
  */
 
 /*==================================================================================================
 *                                          INCLUDE FILES
 ==================================================================================================*/
-
 #include <stdint.h>
-
 #include <stdio.h>
+
+#include "neon_arch.h"
 
 /*==================================================================================================
 *                                   PRIVATE FUNCTION PROTOTYPES
 ==================================================================================================*/
-
-static void templates_delay_busy(volatile uint32_t count);
+static void delay_busy(volatile uint32_t count);
 
 /*==================================================================================================
 *                                         GLOBAL FUNCTIONS
@@ -23,12 +24,12 @@ static void templates_delay_busy(volatile uint32_t count);
 
 /**
  * @brief Initialize the application and run its main loop.
- * @return The application normally runs indefinitely.
+ * @return This function does not return under normal operation.
  */
 int main(void) {
     for (;;) {
         printf("__APP_NAME__ is running\n");
-        templates_delay_busy(2000000U);
+        delay_busy(2000000U);
     }
 }
 
@@ -36,7 +37,13 @@ int main(void) {
 *                                        PRIVATE FUNCTIONS
 ==================================================================================================*/
 
-static void templates_delay_busy(volatile uint32_t count) {
-    while (count--) {
+/**
+ * @brief Delay using an uncalibrated busy-wait loop.
+ * @param[in] count Number of loop iterations.
+ */
+static void delay_busy(volatile uint32_t count) {
+    while (count > 0U) {
+        --count;
+        neon_nop();
     }
 }

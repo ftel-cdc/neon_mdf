@@ -49,7 +49,7 @@ Load `build/GT32U2086/gt32u2086_qspi_flash_read_write_image.bin`, which includes
 These apps execute from internal Flash and require the **normal** build profile.
 CMake rejects `-DNEON_MDF_PROFILE=xip` because the app changes the QSPI configuration
 and erases/programs the NOR. Booting/executing firmware from NOR is a separate test.
-See [GT32U2086 build and boot](../../guide/GT32U2086.md) for UART-download and normal-boot straps.
+See [GT32U2086 build and boot](../../guide/targets/gt32u2086/Overview.md) for UART-download and normal-boot straps.
 
 Open UART0 at **19200 baud, 8N1**, local echo and flow control off. At `fpga:>>`, press
 `r` without Enter to open the example menu. Enter prints a fresh prompt; CR, LF and

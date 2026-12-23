@@ -1,27 +1,5 @@
 {
   "version": 6,
-  "cmakeMinimumRequired": {
-    "major": 3,
-    "minor": 25
-  },
-  "configurePresets": [
-    {
-      "name": "GT32U2086",
-      "displayName": "GT32U2086 standalone example",
-      "generator": "Ninja",
-      "binaryDir": "${sourceDir}/build/GT32U2086",
-      "cacheVariables": {
-        "CMAKE_TOOLCHAIN_FILE": "${fileDir}/../../neon-mdf/cmake/toolchain/arm-none-eabi.cmake",
-        "CMAKE_BUILD_TYPE": "Debug",
-        "NEON_MDF_TARGET": "GT32U2086",
-        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
-      }
-    }
-  ],
-  "buildPresets": [
-    {
-      "name": "GT32U2086",
-      "configurePreset": "GT32U2086"
-    }
-  ]
+  "cmakeMinimumRequired": { "major": 3, "minor": 25 },
+  "include": ["../../neon-mdf/cmake/presets/targets.json"]
 }

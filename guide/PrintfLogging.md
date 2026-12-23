@@ -1,142 +1,88 @@
-# Export log using printf on GT32U2086
+# Console Output (`printf` and `_write`)
 
-GT32U2086 has a compact `printf` set, outputting via the `_write` syscall hook, without newlib's heap or
-stdio. The formatter uses 32-bit word access to match GT32U2086 SRAM. For GT32U2086, only the
-`CONFIG_NEON_MDF_DRIVER_UART` flag enables both the UART driver and `printf/_write`.
-There is no separate printf flag.
+NEON-MDF includes a compact, target-independent console backend at `neon-mdf/components/console/neon_console.{h,c}` providing `printf`, `vprintf`, `puts`, `putchar`, and `_write` without newlib's stdio buffering or heap. All SRAM accesses use aligned 32-bit words, making it safe on `NEON_WORD_ONLY_SRAM` targets such as GT32U2086.
 
-## Use in app
+Enabling `CONFIG_NEON_MDF_DRIVER_UART=y` automatically compiles both the UART driver and the console backend — there is no separate printf Kconfig flag. Disabling UART excludes both from `neon_mdf_driver`.
 
-Build using the SDK's project helpers. The `<stdio.h>` header provides standard declarations; the
-SDK provides implementations of `printf`, `vprintf`, `puts` and `putchar`. Enable UART in sdkconfig:
+## 1. Quick Usage
 
-```text
-CONFIG_NEON_MDF_DRIVER_UART=y
-```
-
-No need to manually write `_write()` or enable a different printf flag. When UART is turned off,
-drivers and consoles are not compiled; the app that calls printf will report link errors. App only
-needs to include `<stdio.h>` and then call `printf`. First output manually initialize UART0 at 19200
-baud, 8N1, using the startup setup `SystemCoreClock`.
+Include `<stdio.h>` and call `printf()`. On first output, the console lazily initializes `NEON_UART0` at **19200 baud, 8N1** (`NEON_CONSOLE_DEFAULT_BAUD_RATE`) using `SystemCoreClock`:
 
 ```c
 #include <stdio.h>
 
-int main(void)
-{
+int main(void) {
     if (printf("[INFO] counter=%u status=0x%08lX\n", 1U, 0x1234UL) < 0) {
-        /* Log failure; can be checked by debugger. */
+        /* Inspect neon_console_get_status() on error. */
     }
-    for (;;) { }
+    for (;;) {
+    }
 }
 ```
 
-The startup clock must match the board. For example, `Printf_Log` uses a 10 MHz fixed FPGA clock.
-The console manually turns on/reset UART0 and configuration baud at the first write; it does not
-automatically change the system-wide clock policy.
+Ensure the board clock setting matches your physical hardware (`NEON_PRINTF_FIXED_CLOCK_HZ` for `Printf_Log`, `CONFIG_GT32U2086_EXAMPLE_FIXED_CLOCK_HZ` for FPGA examples, or `NEON_APP_FIXED_CLOCK_HZ` for templates) so baud division is accurate.
 
-If another UART/baud is needed, it can be include `console/neon_console.h`, initialize a `static`
-handle according to the application configuration and invoke `neon_console_attach_uart()` before
-printing. This API is optional; only accepts READY handles, 8-bit word lengths, and non-zero
-timeouts. The handle must exist for the duration of the attach. Invoke `neon_console_detach_uart()`
-before deinit that handle; next print returns to default UART0. Other UART0 transactions must
-coordinate with the console; the first printf can reset UART0 if the application handle has not been
-attached yet.
+### Using a Custom UART or Baud Rate
 
-## Mechanism of operation
+Include `console/neon_console.h`, initialize a caller-owned `static` UART handle, and attach it before printing:
 
-1. when the family is GT32U2086 and `CONFIG_NEON_MDF_DRIVER_UART=y`, CMake puts
-   `components/console/platform/gt32u2086/neon_console.c` and
-   `components/driver/uart/platform/gt32u2086/neon_uart.c` into `neon_mdf_driver` library. There is no
-   separate printf flag.
-2. `<stdio.h>` declares `printf`. when the app calls a function, the linker takes the SDK
-   implementation from the driver library. GT32U2086 links to `-nostdlib` and uses the SDK formatter, not
-   newlib's stdio formatter.
-3. `printf` collect arguments using `va_list`, call `vprintf`, then formatter analyze `%s`, `%d`, `%x`,
-   width/precision… and generate each character.
-4. `emit` puts the character in a 32-bit aligned word, then calls `_write(1, data, 1)`. `_write`
-   initializes UART0 itself if no handle console is available, changes LF to CRLF, and calls HAL
-   UART. stdout (`file=1`) and stderr (`file=2`) share the same console.
-5. Driver UART polling for TX ready, write character to register THR; hardware UART outputs bits to the
-   TX pin according to the configured baud. USB-UART and Serial Monitor receive byte streams and
-   display them as text.
+```c
+#include "console/neon_console.h"
 
-`neon_console_attach_uart` is the optional way to see the default UART, not the required step before
-printf. `_write` is the console's general output layer. Functions not used by the app can be removed
-from the firmware by the linker using `--gc-sections`; with UART enabled, the printf API is
-available without additional flags.
+static neon_uart_handle_t app_uart;
+/* After neon_uart_init(&app_uart, ...) and neon_uart_set_config(&app_uart, ...): */
+neon_console_attach_uart(&app_uart, NEON_CONSOLE_DEFAULT_TIMEOUT_POLLS);
+```
 
-### Syscall hook on bare-metal
+- `neon_console_attach_uart()` accepts only a `READY` 8-bit UART handle and a non-zero `timeout_polls` budget. Ownership stays with the caller.
+- Call `neon_console_detach_uart()` before reconfiguring or deinitializing the attached handle; subsequent output falls back to lazy default `NEON_UART0` initialization.
+- `neon_console_get_uart()` borrows the currently attached handle (or returns `NULL` before init / after detach).
+- `neon_console_get_status()` returns the `neon_status_t` recorded by the most recent console operation.
 
-With newlib, the output stream is usually `printf → stdio → _write → UART`. `_write` is a C function
-whose firmware is the same level as the C library; on bare-metal it does not necessarily call the
-kernel or issue SVC commands. It can call HAL UART or polling and write straight register TX,
-depending on the backend.
+## 2. How It Works
 
-GT32U2086 uses its own formatter because SRAM only supports word aligned access. Only `_write` can be
-found, but not byte/halfword in newlib's formatter, buffer and backend functions. Current
-implementation is
-`printf → vprintf → formatter word-only → _write → HAL UART → TX`.
-The app does not need to call drivers; inside the SDK, `_write` reuses HAL to manage
-clock/reset/pinmux/baud and timeout, without repeating register logic.
+```text
+printf / puts / putchar  →  vprintf (word-safe formatter)  →  _write(1|2, buf, len)  →  HAL UART (neon_uart)
+```
 
-Direct call `_write` returns the number of bytes input consumed, may partially count when UART fails
-after sending data, or `-1` when no bytes have been sent. `neon_console_get_status()` explains the
-error; this bare-metal backend does not set up newlib's errno. The buffer transmitted to `_write`
-must own all word aligned containing it, like other GT32U2086 buffers.
+- Applications link with `-nostdlib`, so `<stdio.h>` declarations resolve directly to `neon_console.c` in `neon_mdf_driver`.
+- `stdout` (`fd = 1`) and `stderr` (`fd = 2`) share the same console output.
+- Each `\n` (LF) is automatically translated to `\r\n` (CRLF) unless already preceded by `\r`.
+- Output is transmitted immediately via UART polling; `fflush()` and `setvbuf()` are neither needed nor provided.
+- Direct `_write()` returns bytes consumed, a partial count if UART fails mid-transfer, or `-1` on failure before progress (check `neon_console_get_status()`).
 
-## Format and behavior
+## 3. Supported Format Specifiers
 
-| Supports | Examples |
-| --- | --- |
-| String, Character, Mark `%` | `%s`, `%c`, `%%` |
-| Integer signed/unsigned | `%d`, `%i`, `%u` |
-| Hex and octal | `%x`, `%X`, `%o`, `%08lX`, `%#x` |
-| pointer | `%p` — always prefixed with `0x`, including pointer null |
-| Integer length | `hh`, `h`, `l`, `ll`, `z` |
-| Margins, marks, padding | `-`, `+`, space, `#`, `0` |
-| Width/precision | `%8.3s`, `%*.*d`; each field max 1024 |
+| Category | Supported |
+|---|---|
+| Characters & strings | `%c`, `%s`, `%%` |
+| Signed & unsigned integers | `%d`, `%i`, `%u` |
+| Hexadecimal & octal | `%x`, `%X`, `%o` (e.g. `%08lX`, `%#x`) |
+| Pointers | `%p` (always prefixed with `0x`, including `NULL`) |
+| Length modifiers | `hh`, `h`, `l`, `ll`, `z` |
+| Flags | `-`, `+`, space, `#`, `0` |
+| Width & precision | Literal or `*` (e.g. `%8.3s`, `%*.*d`), maximum 1024 |
 
-No floats are supported (`%f/%e/%g/...`), `%n`, wide characters, positional arguments or the entire
-stdio library (`fprintf`, `snprintf`, `scanf`, `fflush`, ...). No `setvbuf()` is needed instead of
-`fflush()`: each character is sent immediately using UART polling. Do not add newlib stdio to extend
-these functions on GT32U2086, because those lines do not guarantee word access to SRAM.
+**Not supported:** floating point (`%f`, `%e`, `%g`, `%a`), `%n`, wide characters, positional arguments (`%1$d`), and other stdio functions (`fprintf`, `snprintf`, `scanf`). Unsupported conversions return `-1` and record `NEON_NOT_SUPPORTED` in `neon_console_get_status()`. Do not link newlib stdio on GT32U2086 because newlib's formatter performs byte/halfword SRAM accesses.
 
-LF (`\n`) changes itself to CRLF on UART; existing string `\r\n` is not added CR again.
-`printf/vprintf` returns the number of logical characters before converting newline. when
-encountering unsupported format or UART error, returns `-1`; log header may have been sent.
-`neon_console_get_status()` returns `NEON_NOT_SUPPORTED`, `NEON_INVALID_PARAM`, `NEON_BUSY`,
-`NEON_TIMEOUT` or corresponding driver error code. A successful call follows a status update; status
-is not permanently saved error.
+## 4. Concurrency, ISR, and Buffer Rules
 
-timeout is the budget poll for each UART byte, not milliseconds or deadline of the entire log
-stream. Longer logs may take longer to occupy the main. The console rejects a nhau/concurrent nested
-call with BUSY; no lock waiting. In FreeRTOS, use mutex or a task log for serialization. In ISR,
-give data/events to main/task for processing. If other code also uses that UART or directly calls
-`_write`, the application must protect the entire transaction to avoid data interspersal between log
-characters.
+- **No ISR calls**: Do not call `printf` or `_write` from an ISR or before `SystemInit()` completes. Pass events to task/main context instead.
+- **No automatic locking**: Concurrent or reentrant calls are rejected immediately with `NEON_BUSY` (no spin-wait). In FreeRTOS applications, serialize multi-task logging with a mutex or dedicated logging task.
+- **Polling budget**: `timeout_polls` applies per transmitted byte, not to the entire formatted string.
+- **Word-only SRAM buffers**: On GT32U2086 (`NEON_WORD_ONLY_SRAM`), format strings, `%s` arguments, and buffers passed to `_write()` in SRAM must own the complete aligned 32-bit words covering their bytes and NUL terminator. Flash string literals are read via aligned word loads automatically.
 
-Format strings and `%s` in SRAM must own all word aligned data, according to `neon_utils_memory.h`.
-Buffers that DMA is updating need to be handed over ownership before printing. literal strings in
-Flash are read with word aligned. Call printf from main/task after startup/SystemInit. Not used in
-reset/ISR before platform ready.
+## 5. Viewing Output
 
-## Build and view logs
+See [examples/Printf_Log](../examples/Printf_Log/README.md) for a minimal working project. View logs using the `monitor` (or `serial_monitor`) CMake target, `neon_mdf.py monitor`, the VS Code Serial Monitor, or `pyserial`:
 
-View the complete project at [examples/Printf_Log](../examples/Printf_Log/README.md). SDK has Serial
-Monitor in VS Code; select the correct port, baud 19200 and 8N1 for this example. Can be opened
-directly with pyserial:
+```sh
+cmake -E env NEON_MDF_SERIAL_PORT=/dev/ttyUSB0 NEON_MDF_MONITOR_BAUD=19200 \
+  cmake --build --preset GT32U2086 --target monitor
+```
+
+Or with `pyserial` miniterm (`Ctrl+]` to exit):
 
 ```sh
 python3 -m serial.tools.miniterm /dev/ttyUSB0 19200
 ```
-
-Connect UART0 TX of the board to RX of USB-UART, general GND; confirm pins and voltage level in
-board map. Do not infer 3.3 V/5 V tolerance from UART name. Reset after opening monitor to see boot
-log; exit with `Ctrl+]`.
-
-## Confirmation Status
-
-Checked build when UART is on/off, format integer 64-bits, line `_write`, initialize UART
-automatically, down to CRLF and restore after timeout. Runtime GT32U2086 uses memory access functions in
-word 32-bits. No baud, UART pin or log confirmation on real FPGA/silicon.

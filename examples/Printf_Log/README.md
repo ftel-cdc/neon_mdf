@@ -27,7 +27,7 @@ Outputs:
 - `build/GT32U2086/printf_log_image.bin`: 128-byte ROM v5 header and payload, programmed
   at `0x00020000` with the existing GT32U2086 tools.
 
-Use the complete image for ROM boot. See [GT32U2086.md](../../guide/GT32U2086.md) for the
+Use the complete image for ROM boot. See [GT32U2086.md](../../guide/targets/gt32u2086/Overview.md) for the
 programming and XIP contract. This example does not add a separate GT32U2086 flashing
 tool or bootloader.
 

@@ -1,50 +1,50 @@
 /**
  * @file main.c
- * @brief GT32U2086 application example.
+ * @brief FreeRTOS application entry point for __APP_NAME__.
+ * @details
+ * Spawns a single FreeRTOS task that prints a heartbeat message every second.
  */
 
 /*==================================================================================================
 *                                          INCLUDE FILES
 ==================================================================================================*/
+#include <stdio.h>
 
 #include "FreeRTOS.h"
 #include "task.h"
+
 #include "mcu_device.h"
-
-#include <stdio.h>
-
-
+#include "neon_arch.h"
 
 /*==================================================================================================
 *                                   PRIVATE FUNCTION PROTOTYPES
 ==================================================================================================*/
-
-static void templates_freertos_v_main_task(void *pvParameters);
+static void main_task(void *pvParameters);
 
 /*==================================================================================================
 *                                         GLOBAL FUNCTIONS
 ==================================================================================================*/
 
 /**
- * @brief Initialize the application and run its main loop.
- * @return The application normally runs indefinitely.
+ * @brief Create the main FreeRTOS task and start the scheduler.
+ * @return This function does not return under normal operation.
  */
 int main(void) {
-    xTaskCreate(templates_freertos_v_main_task, "main", configMINIMAL_STACK_SIZE, NULL, tskIDLE_PRIORITY + 1, NULL);
-    vTaskStartScheduler();
+    if (xTaskCreate(main_task, "main", configMINIMAL_STACK_SIZE, NULL, tskIDLE_PRIORITY + 1U, NULL) == pdPASS) {
+        vTaskStartScheduler();
+    }
 
-    /* Reached only if creating the idle/timer task exhausts the heap; not expected during normal
-   * operation. */
     for (;;) {
+        neon_wfi();
     }
 }
 
 /**
- * @brief V application stack overflow hook.
- * @param[in] xTask X task.
- * @param[in,out] pcTaskName Pc task name.
+ * @brief FreeRTOS stack overflow hook.
+ * @param[in] xTask Handle of the offending task.
+ * @param[in] pcTaskName Name of the offending task.
  * @details
- * configCHECK_FOR_STACK_OVERFLOW == 2 (see Inc/FreeRTOSConfig.h) forces the app to be of this level.
+ * Required when configCHECK_FOR_STACK_OVERFLOW == 2 in FreeRTOSConfig.h.
  */
 void vApplicationStackOverflowHook(TaskHandle_t xTask, char *pcTaskName) {
     (void)xTask;
@@ -58,12 +58,14 @@ void vApplicationStackOverflowHook(TaskHandle_t xTask, char *pcTaskName) {
 *                                        PRIVATE FUNCTIONS
 ==================================================================================================*/
 
-
-
-static void templates_freertos_v_main_task(void *pvParameters) {
+/**
+ * @brief Run the periodic application heartbeat task.
+ * @param[in] pvParameters Unused task context.
+ */
+static void main_task(void *pvParameters) {
     (void)pvParameters;
     for (;;) {
         printf("__APP_NAME__ is running\n");
-        vTaskDelay(pdMS_TO_TICKS(1000));
+        vTaskDelay(pdMS_TO_TICKS(1000U));
     }
 }

@@ -7,6 +7,10 @@ config GT32U2086_EXAMPLE_FIXED_CLOCK_HZ
     help
         Must match the actual FPGA clock. Zero retains the SDK SystemInit settings.
 
+endmenu
+
+menu "FreeRTOS Peripheral Queue example"
+
 config FREERTOS_PERIPHERAL_QUEUE_LENGTH
     int "Number of events in the shared queue"
     range 1 128
@@ -21,4 +25,3 @@ config FREERTOS_PERIPHERAL_QUEUE_PERIOD_MS
     default 1000
 
 endmenu
-

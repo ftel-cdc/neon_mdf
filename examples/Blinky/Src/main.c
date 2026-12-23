@@ -1,28 +1,28 @@
 /**
  * @file main.c
- * @brief GT32U2086 application example.
+ * @brief Minimal bare-metal GPIO LED blink example.
+ * @details
+ * Configures GPIOA pin 0 as an output and toggles it periodically using a
+ * Kconfig-controlled busy-wait delay loop.
  */
 
 /*==================================================================================================
 *                                          INCLUDE FILES
 ==================================================================================================*/
-
 #include "gpio/neon_gpio.h"
 #include "mcu_device.h"
+#include "neon_arch.h"
 #include "sdkconfig.h"
 
-
-
-/* The old GPIO0 instance no longer exists. GT32U2086.yaml declares GPIOA-D from inc_gt32u2086/gt32u2086.h, with eight
- * pins per port. GPIOA pin 0 is provisional pending hardware/pin_map.md verification, not a
- * confirmed LED pin. */
+/*==================================================================================================
+*                                        DEFINES AND MACROS
+==================================================================================================*/
 #define LED_INSTANCE GPIOA
 #define LED_PIN (1U << 0)
 
 /*==================================================================================================
 *                                   PRIVATE FUNCTION PROTOTYPES
 ==================================================================================================*/
-
 static void blinky_delay_busy(volatile uint32_t count);
 
 /*==================================================================================================
@@ -30,22 +30,24 @@ static void blinky_delay_busy(volatile uint32_t count);
 ==================================================================================================*/
 
 /**
- * @brief Initialize the application and run its main loop.
- * @return The application normally runs indefinitely.
+ * @brief Initialize GPIO and run the periodic LED blink loop.
+ * @return This function does not return under normal operation.
  */
 int main(void) {
     neon_gpio_config_t led_init = {
         .pin = LED_PIN,
         .mode = NEON_GPIO_MODE_OUTPUT,
     };
-    neon_gpio_clock_enable(LED_INSTANCE);
-    neon_gpio_init(LED_INSTANCE, &led_init);
 
+    if (neon_gpio_init(LED_INSTANCE, &led_init) != NEON_OK) {
+        for (;;) {
+            neon_wfi();
+        }
+    }
 
     for (;;) {
-        neon_gpio_toggle_pin(LED_INSTANCE, LED_PIN);
+        (void)neon_gpio_toggle_pin(LED_INSTANCE, LED_PIN);
         blinky_delay_busy(CONFIG_BLINKY_DELAY_LOOPS);
-
     }
 }
 
@@ -54,11 +56,12 @@ int main(void) {
 ==================================================================================================*/
 
 /**
- * @brief Delay using an uncalibrated busy loop.
+ * @brief Delay using an uncalibrated busy-wait loop.
  * @param[in] count Number of loop iterations.
  */
 static void blinky_delay_busy(volatile uint32_t count) {
-    while (count--) {
-        __NOP();
+    while (count > 0U) {
+        --count;
+        neon_nop();
     }
 }

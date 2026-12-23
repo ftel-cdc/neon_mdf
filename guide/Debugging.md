@@ -1,45 +1,43 @@
-# Testing and debugging GT32U2086
+# Testing and Debugging
 
-The current workflow is **build → program through UART → inspect UART output and
-hardware measurements**. `neon-mdf/cmake/openocd/GT32U2086_openocd.cfg` remains a
-placeholder; the SDK does not provide a complete JTAG/OpenOCD configuration for
-programming or debugging GT32U2086.
+The primary debug workflow on GT32U2086 is **build → inspect image/map → flash over UART → observe UART logs and logic-analyzer/oscilloscope measurements**.
 
-## Validate before running
+`neon-mdf/cmake/openocd/GT32U2086_openocd.cfg` is currently a placeholder; the SDK does not yet ship a verified OpenOCD/JTAG programming configuration for GT32U2086.
+
+## 1. Offline Image and Map Validation
+
+Inspect the packaged BootROM image before touching hardware:
 
 ```sh
+cd examples/Printf_Log
 cmake --preset GT32U2086
 cmake --build --preset GT32U2086
-python ../../neon-mdf/tools/gt32u2086_image.py info build/GT32U2086/printf_log_image.bin
+python3 ../../neon-mdf/tools/gt32u2086_image.py info build/GT32U2086/printf_log_image.bin
+python3 ../../neon-mdf/tools/gt32u2086_flash.py --image build/GT32U2086/printf_log_image.bin --check-only
 ```
 
-These commands use `Printf_Log`; substitute the image filename for other
-applications. Check the normal image base `0x00020000`, 128-byte header and
-application vector base `0x00020080`. Inspect the linker map for incorrect
-Flash/RAM placement. `gt32u2086_flash.py --check-only` validates images without
-opening a UART port; see [UART programming](GT32U2086Flashing.md).
+Verify:
 
-## Logs and measurements
+- Normal image base `0x00020000`, 128-byte header, and application vector base `0x00020080` (or `0x30000000` / `0x30000080` for `xip`).
+- Valid header/payload CRCs and initial stack pointer (`0x01020000`).
+- Linker map (`build/GT32U2086/<app>.map`) places `.data`/`.bss` in `0x01001000`–`0x0101FFFF`, leaving the 4 KB SRAM IRQ relay untouched.
 
-Open the monitor at the application baud (19200, 8N1 by default). If no logs
-appear, check the actual clock, UART mux, TX/RX/GND, baud and
-`CONFIG_NEON_MDF_DRIVER_UART=y`. Examples with the `fpga:>>` terminal typically
-wait for `r` before running. Use a logic analyzer/oscilloscope to measure GPIO,
-UART, SPI, I2C and PWM timing.
+See [Boot and Flashing](targets/gt32u2086/BootAndFlashing.md) for image details.
 
-BootROM hands off with global interrupts masked. If polling works but ISRs do
-not run, check peripheral configuration, NVIC and `__enable_irq()` in bare-metal
-applications. See the IRQ relay mechanism in [GT32U2086](GT32U2086.md).
+## 2. UART Logs and Runtime Diagnostics
 
-## Preparing JTAG integration
+- Open the serial monitor at the application baud rate (19200, 8N1 by default) via `cmake --build --preset GT32U2086 --target monitor` (or `serial_monitor`), or pass `--monitor` directly to `gt32u2086_flash.py` so early boot output is not lost.
+- If no output appears:
+  1. Check `CONFIG_NEON_MDF_DRIVER_UART=y` in `sdkconfig` and verify your board clock setting (`CONFIG_GT32U2086_EXAMPLE_FIXED_CLOCK_HZ`, `NEON_PRINTF_FIXED_CLOCK_HZ`, or `NEON_APP_FIXED_CLOCK_HZ`).
+  2. Verify TX/RX crossover, GND, logic voltage, and monitor baud.
+  3. Interactive peripheral examples wait at the `fpga:>>` prompt in `Src/main.c` until you press `r`.
+- If polling works but interrupts never fire in a bare-metal app, verify that your code calls `__enable_irq()` after configuring peripherals and NVIC (BootROM v5 enters `Reset_Handler` with `PRIMASK = 1`). See [GT32U2086 Overview](targets/gt32u2086/Overview.md#1-memory-map-and-profiles).
+- Use an oscilloscope or logic analyzer to verify UART bit timing, SPI/I2C/QSPI waveforms, and TIM/PWM periods on the physical board.
 
-Identify the adapter, JTAG transport, target script, Flash programming algorithm
-and board reset behavior before replacing the placeholder and validating a
-GDB/OpenOCD session. The extension can start an attach session from a
-board-specific Cortex-Debug configuration. See [VS Code](VSCode.md#debug) for
-the configuration and workflow.
+## 3. Preparing JTAG / OpenOCD Attach
 
-BootROM firmware requires a header outside the raw ELF payload. When implementing
-a debugger workflow, keep the header and code consistent: verify that the probe's
-erase/program operations preserve the complete image. See the
-[image format](GT32U2086.md).
+When bringing up a board-specific JTAG probe:
+
+1. Prepare an OpenOCD script verified for your adapter, transport, target reset, and Flash algorithm.
+2. Remember that GT32U2086 BootROM requires the 128-byte image header at `0x00020000` ahead of the ELF vectors at `0x00020080`; any JTAG flasher must preserve the complete `_image.bin` layout rather than writing only the raw ELF payload.
+3. Attach GDB or launch Cortex-Debug via VS Code (see [VS Code Debug](VSCode.md#4-debug-cortex-debug-attach)). The generated `<build>/generated/GT32U2086/GT32U2086.svd` provides peripheral register views in Cortex-Debug.
