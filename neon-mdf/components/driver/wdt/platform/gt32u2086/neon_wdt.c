@@ -13,12 +13,6 @@
 /*==================================================================================================
 *                                        DEFINES AND MACROS
 ==================================================================================================*/
-#define WDT_CR_EN_Msk (1UL << 0)
-#define WDT_CR_RM_Pos 1U
-#define WDT_CR_RM_Msk (1UL << WDT_CR_RM_Pos)
-#define WDT_CR_RPL_Pos 2U
-#define WDT_CR_RPL_Msk (0xFFUL << WDT_CR_RPL_Pos)
-#define WDT_STAT_ISR_Msk (1UL << 0)
 #define WDT_RESTART_KEY 0x76U
 #define WDT_RPL_MAX (WDT_CR_RPL_Msk >> WDT_CR_RPL_Pos)
 

@@ -114,7 +114,7 @@ NEON_RAMFUNC neon_status_t neon_qspi_init(QSPI_TypeDef *instance, const neon_qsp
         return NEON_BUSY;
     }
     if (init->pin_config == NEON_QSPI_PIN_CONFIG_AUTO) {
-        status = gt32u2086_syscsr_configure_pins(&qspi_pins, qspi_routes, 6U, 0U);
+        status = gt32u2086_syscsr_configure_pins(&qspi_pins, qspi_routes, 6U);
     } else {
         gt32u2086_syscsr_release_pins(&qspi_pins);
     }

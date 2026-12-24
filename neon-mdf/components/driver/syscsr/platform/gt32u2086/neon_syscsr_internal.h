@@ -283,9 +283,6 @@ typedef struct {
 typedef struct {
     gt32u2086_syscsr_physical_pin_t pin;
     uint32_t input_enable;
-    uint32_t drive;
-    uint32_t open_source;
-    uint32_t open_drain;
     uint32_t mux;
 } gt32u2086_syscsr_saved_pin_t;
 
@@ -294,11 +291,11 @@ typedef struct {
     gt32u2086_syscsr_saved_pin_t pins[GT32U2086_SYSCSR_MAX_ROUTE_PINS];
 } gt32u2086_syscsr_pin_group_t;
 
-/* SYSCSR v11: input buffer enabled, high drive, open-source disabled;
- * open_drain=1 for I2C, 0 for UART/SPI/QSPI/PWM. Pull/slew settings are kept.
- * Validate all routes before writing. Pass a zero-initialized group. */
+/* Configure peripheral pin routes per TRM Chapter 3: update IO_CFG/IO_CFG_EXT mux
+ * and enable PAD_CTRL0.IE only for selectors 0..11; selectors 12..23 keep reset pad
+ * settings and PAD_CTRL5..7 are preserved. Validate all routes before writing. */
 neon_status_t gt32u2086_syscsr_configure_pins(gt32u2086_syscsr_pin_group_t *group,
-                                       const gt32u2086_syscsr_pin_route_t *routes, uint32_t count, uint32_t open_drain);
+                                              const gt32u2086_syscsr_pin_route_t *routes, uint32_t count);
 void gt32u2086_syscsr_release_pins(gt32u2086_syscsr_pin_group_t *group);
 
 /*==================================================================================================

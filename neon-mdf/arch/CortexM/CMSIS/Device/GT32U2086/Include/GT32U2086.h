@@ -528,7 +528,7 @@ typedef struct {
   __IO uint32_t CR;               /*!< offset 0x00, Control Register bit[0] EN | bit[1] RM | bit[9:2] RPL | bit[10] DEBUG */
   __IO uint32_t TORR;             /*!< offset 0x04, Timeout Range Register bit[31:0] TOP           */
   __I  uint32_t CCVR;             /*!< offset 0x08, Current Counter Value Register bit[31:0] CNT_VAL */
-  __O  uint32_t CRR;              /*!< offset 0x0C, Counter Restart Register bit[7:0] CNT_RESTART; write 0x76 to restart; PDF labels W1C, header declares WO */
+  __O  uint32_t CRR;              /*!< offset 0x0C, Counter Restart Register bit[7:0] CNT_RESTART; write 0x76 to restart */
   __I  uint32_t STAT;             /*!< offset 0x10, Interrupt Status Register bit[0] ISR           */
   __I  uint32_t EOI;              /*!< offset 0x14, Interrupt Clear Register bit[0] ICR; read clears interrupt */
   __I  uint32_t CLKS;             /*!< offset 0x18, Clock Status Register bit[0] CLK_FAILURE | bit[8:1] ADDR_FAILURE | bit[9] CMD_FAILURE */
@@ -777,16 +777,16 @@ typedef struct {
   __IO uint32_t DATECFG;          /*!< offset 0x0C, Date configuration register bit[5:0] DATE | bit[10:6] MONTH | bit[26:11] YEAR */
   __IO uint32_t CPSR;             /*!< offset 0x10, Counter prescaler register bit[25:0] DIV | bit[29:26] DLF_VALUE | bit[30] DLF_EN | bit[31] RTC_EN */
   __IO uint32_t ALAR0;            /*!< offset 0x14, Alarm 0 duration register bit[15:0] ALARM_TIME */
-  __IO uint32_t ALAR1_INS0;       /*!< offset 0x18, Alarm 1 channel 0 register bit[6:0] ALARM_SECOND | bit[13:7] ALARM_MINUTE | bit[19:14] ALARM_HOUR | bit[20] ALARM_EN | bit[21] ALARM_ON; ALARM_ON bit[21] is RO */
-  __IO uint32_t ALAR1_INS1;       /*!< offset 0x1C, Alarm 1 channel 1 register bit[6:0] ALARM_SECOND | bit[13:7] ALARM_MINUTE | bit[19:14] ALARM_HOUR | bit[20] ALARM_EN | bit[21] ALARM_ON; ALARM_ON bit[21] is RO */
-  __IO uint32_t INTR_INS0;        /*!< offset 0x20, Event interrupt channel 0 register bit[7:0] INT_SECOND | bit[15:8] INT_MINUTE | bit[23:16] INT_HOUR | bit[24] INT_EN */
-  __IO uint32_t INTR_INS1;        /*!< offset 0x24, Event interrupt channel 1 register bit[7:0] INT_SECOND | bit[15:8] INT_MINUTE | bit[23:16] INT_HOUR | bit[24] INT_EN */
+  __IO uint32_t ALAR1_INS0;       /*!< offset 0x18, Alarm 1 channel 0 register bit[6:0] ALARM_SECOND | bit[13:7] ALARM_MINUTE | bit[19:14] ALARM_HOUR | bit[20] ALARM_EN | bit[21] ALARM_ON */
+  __IO uint32_t ALAR1_INS1;       /*!< offset 0x1C, Alarm 1 channel 1 register bit[6:0] ALARM_SECOND | bit[13:7] ALARM_MINUTE | bit[19:14] ALARM_HOUR | bit[20] ALARM_EN | bit[21] ALARM_ON */
+  __IO uint32_t INTR_INS0;        /*!< offset 0x20, Event interrupt channel 0 register bit[7:0] INT_SECOND | bit[15:8] INT_MINUTE | bit[23:16] INT_HOUR | bit[24] INTERRUPT_EN */
+  __IO uint32_t INTR_INS1;        /*!< offset 0x24, Event interrupt channel 1 register bit[7:0] INT_SECOND | bit[15:8] INT_MINUTE | bit[23:16] INT_HOUR | bit[24] INTERRUPT_EN */
   __IO uint32_t CSTW;             /*!< offset 0x28, Control stopwatch register bit[0] ENABLE | bit[1] AUTO_SAVE */
   __IO uint32_t RSTW;             /*!< offset 0x2C, Reset stopwatch register bit[0] RESET          */
   __IO uint32_t CTSTW;            /*!< offset 0x30, Capture stopwatch register bit[0] CAPTURE      */
   __I  uint32_t TSTW;             /*!< offset 0x34, Captured stopwatch time register (BCD) bit[7:0] MILLISECOND | bit[14:8] SECOND | bit[21:15] MINUTE | bit[29:22] HOUR */
   __I  uint32_t STT;              /*!< offset 0x38, Status register bit[0] INT_TXFF_FULL | bit[1] INT_TXFF_EMPTY */
-  __I  uint32_t CLKS;             /*!< offset 0x3C, Clock status register (Read-to-Clear) bit[0] CLK_FAILURE | bit[8:1] ADDR_FAILURE | bit[9] CMD_FAILURE; read-to-clear */
+  __I  uint32_t CLKS;             /*!< offset 0x3C, Clock status register (Read-to-Clear) bit[0] CLK_FAILURE | bit[8:1] ADDR_FAILURE | bit[9] CMD_FAILURE */
 } RTC_TypeDef;
 
 /* =========================== Definition of peripheral register bits ===================== */
@@ -3290,6 +3290,174 @@ typedef struct {
 #define DMA_CORE_IDLE_STATUS_IDLE_Msk                    (0x1UL << DMA_CORE_IDLE_STATUS_IDLE_Pos)
 #define DMA_CORE_IDLE_STATUS_IDLE                        DMA_CORE_IDLE_STATUS_IDLE_Msk
 
+/* Schools of RNG_REC */
+#define RNG_REC_EN_Pos           (0U)  /*!< Enable random engine */
+#define RNG_REC_EN_Msk           (0x1UL << RNG_REC_EN_Pos)
+#define RNG_REC_EN               RNG_REC_EN_Msk
+#define RNG_REC_MODE_Pos         (1U)  /*!< 0=normal TRNG mode, 1=LFSR test mode */
+#define RNG_REC_MODE_Msk         (0x1UL << RNG_REC_MODE_Pos)
+#define RNG_REC_MODE             RNG_REC_MODE_Msk
+
+/* Schools of RNG_TREG */
+#define RNG_TREG_TWARM_Pos       (0U)  /*!< Warm-up time count */
+#define RNG_TREG_TWARM_Msk       (0x3FFUL << RNG_TREG_TWARM_Pos)
+#define RNG_TREG_TWARM           RNG_TREG_TWARM_Msk
+
+/* Schools of RNG_LFSR0 */
+#define RNG_LFSR0_LEN_Pos        (0U)  /*!< LFSR test 0 length */
+#define RNG_LFSR0_LEN_Msk        (0x3FUL << RNG_LFSR0_LEN_Pos)
+#define RNG_LFSR0_LEN            RNG_LFSR0_LEN_Msk
+
+/* Schools of RNG_LFSR1 */
+#define RNG_LFSR1_LEN_Pos        (0U)  /*!< LFSR test 1 length */
+#define RNG_LFSR1_LEN_Msk        (0x7FUL << RNG_LFSR1_LEN_Pos)
+#define RNG_LFSR1_LEN            RNG_LFSR1_LEN_Msk
+
+/* Schools of RNG_LFSR2 */
+#define RNG_LFSR2_LEN_Pos        (0U)  /*!< LFSR test 2 length */
+#define RNG_LFSR2_LEN_Msk        (0x1FFUL << RNG_LFSR2_LEN_Pos)
+#define RNG_LFSR2_LEN            RNG_LFSR2_LEN_Msk
+
+/* Schools of RNG_LFSR3 */
+#define RNG_LFSR3_LEN_Pos        (0U)  /*!< LFSR test 3 length */
+#define RNG_LFSR3_LEN_Msk        (0x3FFUL << RNG_LFSR3_LEN_Pos)
+#define RNG_LFSR3_LEN            RNG_LFSR3_LEN_Msk
+
+/* Schools of RNG_LFSR4 */
+#define RNG_LFSR4_LEN_Pos        (0U)  /*!< LFSR test 4 length */
+#define RNG_LFSR4_LEN_Msk        (0xFFFFFFFFUL << RNG_LFSR4_LEN_Pos)
+#define RNG_LFSR4_LEN            RNG_LFSR4_LEN_Msk
+
+/* Schools of RNG_DAT */
+#define RNG_DAT_RNUM_Pos         (0U)  /*!< 32-bit random output word */
+#define RNG_DAT_RNUM_Msk         (0xFFFFFFFFUL << RNG_DAT_RNUM_Pos)
+#define RNG_DAT_RNUM             RNG_DAT_RNUM_Msk
+
+/* Schools of RNG_VLD */
+#define RNG_VLD_RNUM_Pos         (0U)  /*!< Random data valid flag */
+#define RNG_VLD_RNUM_Msk         (0x1UL << RNG_VLD_RNUM_Pos)
+#define RNG_VLD_RNUM             RNG_VLD_RNUM_Msk
+
+/* Schools of RNG_LFSRSTT */
+#define RNG_LFSRSTT_DONE_Pos     (0U)  /*!< LFSR test done */
+#define RNG_LFSRSTT_DONE_Msk     (0x1UL << RNG_LFSRSTT_DONE_Pos)
+#define RNG_LFSRSTT_DONE         RNG_LFSRSTT_DONE_Msk
+#define RNG_LFSRSTT_ERROR_Pos    (1U)  /*!< LFSR test error flags */
+#define RNG_LFSRSTT_ERROR_Msk    (0x1FUL << RNG_LFSRSTT_ERROR_Pos)
+#define RNG_LFSRSTT_ERROR        RNG_LFSRSTT_ERROR_Msk
+
+/* Schools of CRC_VERSION */
+#define CRC_VERSION_MINOR_Pos        (0U)  /*!< Minor revision */
+#define CRC_VERSION_MINOR_Msk        (0xFFFFUL << CRC_VERSION_MINOR_Pos)
+#define CRC_VERSION_MINOR            CRC_VERSION_MINOR_Msk
+#define CRC_VERSION_MAJOR_Pos        (16U)  /*!< Major revision */
+#define CRC_VERSION_MAJOR_Msk        (0xFFFFUL << CRC_VERSION_MAJOR_Pos)
+#define CRC_VERSION_MAJOR            CRC_VERSION_MAJOR_Msk
+
+/* Schools of CRC_CTRL */
+#define CRC_CTRL_EN_Pos              (0U)  /*!< Enable CRC calculation */
+#define CRC_CTRL_EN_Msk              (0x1UL << CRC_CTRL_EN_Pos)
+#define CRC_CTRL_EN                  CRC_CTRL_EN_Msk
+#define CRC_CTRL_DATA_LENGTH_Pos     (8U)  /*!< Number of 32-bit input words */
+#define CRC_CTRL_DATA_LENGTH_Msk     (0xFFUL << CRC_CTRL_DATA_LENGTH_Pos)
+#define CRC_CTRL_DATA_LENGTH         CRC_CTRL_DATA_LENGTH_Msk
+
+/* Schools of CRC_GEN_POLY */
+#define CRC_GEN_POLY_VALUE_Pos       (0U)  /*!< CRC-8 generator polynomial coefficients */
+#define CRC_GEN_POLY_VALUE_Msk       (0xFFUL << CRC_GEN_POLY_VALUE_Pos)
+#define CRC_GEN_POLY_VALUE           CRC_GEN_POLY_VALUE_Msk
+
+/* Schools of CRC_STATUS */
+#define CRC_STATUS_FIFO_FULL_Pos     (0U)  /*!< Input FIFO full */
+#define CRC_STATUS_FIFO_FULL_Msk     (0x1UL << CRC_STATUS_FIFO_FULL_Pos)
+#define CRC_STATUS_FIFO_FULL         CRC_STATUS_FIFO_FULL_Msk
+#define CRC_STATUS_FIFO_EMPTY_Pos    (1U)  /*!< Input FIFO empty */
+#define CRC_STATUS_FIFO_EMPTY_Msk    (0x1UL << CRC_STATUS_FIFO_EMPTY_Pos)
+#define CRC_STATUS_FIFO_EMPTY        CRC_STATUS_FIFO_EMPTY_Msk
+#define CRC_STATUS_CRC_DONE_Pos      (4U)  /*!< CRC calculation complete */
+#define CRC_STATUS_CRC_DONE_Msk      (0x1UL << CRC_STATUS_CRC_DONE_Pos)
+#define CRC_STATUS_CRC_DONE          CRC_STATUS_CRC_DONE_Msk
+
+/* Schools of CRC_RESULT */
+#define CRC_RESULT_VALUE_Pos         (0U)  /*!< Computed 8-bit CRC result */
+#define CRC_RESULT_VALUE_Msk         (0xFFUL << CRC_RESULT_VALUE_Pos)
+#define CRC_RESULT_VALUE             CRC_RESULT_VALUE_Msk
+
+/* Schools of CRC_INT_RAW */
+#define CRC_INT_RAW_CRC_DONE_Pos     (0U)  /*!< CRC done raw interrupt flag (W1C) */
+#define CRC_INT_RAW_CRC_DONE_Msk     (0x1UL << CRC_INT_RAW_CRC_DONE_Pos)
+#define CRC_INT_RAW_CRC_DONE         CRC_INT_RAW_CRC_DONE_Msk
+
+/* Schools of CRC_INT_STA */
+#define CRC_INT_STA_CRC_DONE_Pos     (0U)  /*!< CRC done masked interrupt status */
+#define CRC_INT_STA_CRC_DONE_Msk     (0x1UL << CRC_INT_STA_CRC_DONE_Pos)
+#define CRC_INT_STA_CRC_DONE         CRC_INT_STA_CRC_DONE_Msk
+
+/* Schools of CRC_INT_EN */
+#define CRC_INT_EN_CRC_DONE_Pos      (0U)  /*!< CRC done interrupt enable */
+#define CRC_INT_EN_CRC_DONE_Msk      (0x1UL << CRC_INT_EN_CRC_DONE_Pos)
+#define CRC_INT_EN_CRC_DONE          CRC_INT_EN_CRC_DONE_Msk
+
+/* Schools of CRC_INT_INJ */
+#define CRC_INT_INJ_CRC_DONE_Pos     (0U)  /*!< CRC done interrupt injection */
+#define CRC_INT_INJ_CRC_DONE_Msk     (0x1UL << CRC_INT_INJ_CRC_DONE_Pos)
+#define CRC_INT_INJ_CRC_DONE         CRC_INT_INJ_CRC_DONE_Msk
+
+/* Schools of CRC_DATAIN */
+#define CRC_DATAIN_VALUE_Pos         (0U)  /*!< 32-bit input data word */
+#define CRC_DATAIN_VALUE_Msk         (0xFFFFFFFFUL << CRC_DATAIN_VALUE_Pos)
+#define CRC_DATAIN_VALUE             CRC_DATAIN_VALUE_Msk
+
+/* Schools of WDT_CR */
+#define WDT_CR_EN_Pos                (0U)  /*!< Watchdog enable */
+#define WDT_CR_EN_Msk                (0x1UL << WDT_CR_EN_Pos)
+#define WDT_CR_EN                    WDT_CR_EN_Msk
+#define WDT_CR_RM_Pos                (1U)  /*!< Response mode: 0=reset, 1=interrupt then reset */
+#define WDT_CR_RM_Msk                (0x1UL << WDT_CR_RM_Pos)
+#define WDT_CR_RM                    WDT_CR_RM_Msk
+#define WDT_CR_RPL_Pos               (2U)  /*!< Reset pulse length */
+#define WDT_CR_RPL_Msk               (0xFFUL << WDT_CR_RPL_Pos)
+#define WDT_CR_RPL                   WDT_CR_RPL_Msk
+#define WDT_CR_DEBUG_Pos             (10U)  /*!< Watchdog debug mode */
+#define WDT_CR_DEBUG_Msk             (0x1UL << WDT_CR_DEBUG_Pos)
+#define WDT_CR_DEBUG                 WDT_CR_DEBUG_Msk
+
+/* Schools of WDT_TORR */
+#define WDT_TORR_TOP_Pos             (0U)  /*!< 32-bit timeout preset value */
+#define WDT_TORR_TOP_Msk             (0xFFFFFFFFUL << WDT_TORR_TOP_Pos)
+#define WDT_TORR_TOP                 WDT_TORR_TOP_Msk
+
+/* Schools of WDT_CCVR */
+#define WDT_CCVR_CNT_VAL_Pos         (0U)  /*!< Current down-counter value */
+#define WDT_CCVR_CNT_VAL_Msk         (0xFFFFFFFFUL << WDT_CCVR_CNT_VAL_Pos)
+#define WDT_CCVR_CNT_VAL             WDT_CCVR_CNT_VAL_Msk
+
+/* Schools of WDT_CRR */
+#define WDT_CRR_CNT_RESTART_Pos      (0U)  /*!< Write 0x76 to restart watchdog counter */
+#define WDT_CRR_CNT_RESTART_Msk      (0xFFUL << WDT_CRR_CNT_RESTART_Pos)
+#define WDT_CRR_CNT_RESTART          WDT_CRR_CNT_RESTART_Msk
+
+/* Schools of WDT_STAT */
+#define WDT_STAT_ISR_Pos             (0U)  /*!< Watchdog interrupt status */
+#define WDT_STAT_ISR_Msk             (0x1UL << WDT_STAT_ISR_Pos)
+#define WDT_STAT_ISR                 WDT_STAT_ISR_Msk
+
+/* Schools of WDT_EOI */
+#define WDT_EOI_ICR_Pos              (0U)  /*!< Read clears watchdog interrupt */
+#define WDT_EOI_ICR_Msk              (0x1UL << WDT_EOI_ICR_Pos)
+#define WDT_EOI_ICR                  WDT_EOI_ICR_Msk
+
+/* Schools of WDT_CLKS */
+#define WDT_CLKS_CLK_FAILURE_Pos     (0U)  /*!< Clock failure flag */
+#define WDT_CLKS_CLK_FAILURE_Msk     (0x1UL << WDT_CLKS_CLK_FAILURE_Pos)
+#define WDT_CLKS_CLK_FAILURE         WDT_CLKS_CLK_FAILURE_Msk
+#define WDT_CLKS_ADDR_FAILURE_Pos    (1U)  /*!< Failed access address */
+#define WDT_CLKS_ADDR_FAILURE_Msk    (0xFFUL << WDT_CLKS_ADDR_FAILURE_Pos)
+#define WDT_CLKS_ADDR_FAILURE        WDT_CLKS_ADDR_FAILURE_Msk
+#define WDT_CLKS_CMD_FAILURE_Pos     (9U)  /*!< Failed access direction */
+#define WDT_CLKS_CMD_FAILURE_Msk     (0x1UL << WDT_CLKS_CMD_FAILURE_Pos)
+#define WDT_CLKS_CMD_FAILURE         WDT_CLKS_CMD_FAILURE_Msk
+
 /* Schools of TIM_CNT_CH0 */
 #define TIM_CNT_CH0_CNT_VALUE_Pos            (0U)  /*!< 32-bit counter value for channel 0 */
 #define TIM_CNT_CH0_CNT_VALUE_Msk            (0xFFFFFFFFUL << TIM_CNT_CH0_CNT_VALUE_Pos)
@@ -4098,55 +4266,231 @@ typedef struct {
 #define GPIO_INT_INJ_RESERVED_Msk    (0xFFFFFFUL << GPIO_INT_INJ_RESERVED_Pos)
 #define GPIO_INT_INJ_RESERVED        GPIO_INT_INJ_RESERVED_Msk
 
+/* Schools of GPIO_DATA_ALL */
+#define GPIO_DATA_ALL_DATA_Pos       (0U)  /*!< Pin data for GPIO[7:0] */
+#define GPIO_DATA_ALL_DATA_Msk       (0xFFUL << GPIO_DATA_ALL_DATA_Pos)
+#define GPIO_DATA_ALL_DATA           GPIO_DATA_ALL_DATA_Msk
+
 /* Schools of FLASH_VERSION */
-#define FLASH_VERSION_MINOR_Pos               (0U)  /*!< Minor version */
-#define FLASH_VERSION_MINOR_Msk               (0xFFFFUL << FLASH_VERSION_MINOR_Pos)
-#define FLASH_VERSION_MINOR                   FLASH_VERSION_MINOR_Msk
-#define FLASH_VERSION_MAJOR_Pos               (16U)  /*!< Major version */
-#define FLASH_VERSION_MAJOR_Msk               (0xFFFFUL << FLASH_VERSION_MAJOR_Pos)
-#define FLASH_VERSION_MAJOR                   FLASH_VERSION_MAJOR_Msk
+#define FLASH_VERSION_MINOR_Pos                              (0U)  /*!< Minor version */
+#define FLASH_VERSION_MINOR_Msk                              (0xFFFFUL << FLASH_VERSION_MINOR_Pos)
+#define FLASH_VERSION_MINOR                                  FLASH_VERSION_MINOR_Msk
+#define FLASH_VERSION_MAJOR_Pos                              (16U)  /*!< Major version */
+#define FLASH_VERSION_MAJOR_Msk                              (0xFFFFUL << FLASH_VERSION_MAJOR_Pos)
+#define FLASH_VERSION_MAJOR                                  FLASH_VERSION_MAJOR_Msk
+
+/* Schools of FLASH_SET0_RD_TIMING */
+#define FLASH_SET0_RD_TIMING_T_OE_Pos                        (0U)  /*!< Output enable time */
+#define FLASH_SET0_RD_TIMING_T_OE_Msk                        (0xFUL << FLASH_SET0_RD_TIMING_T_OE_Pos)
+#define FLASH_SET0_RD_TIMING_T_OE                            FLASH_SET0_RD_TIMING_T_OE_Msk
+#define FLASH_SET0_RD_TIMING_T_AA_Pos                        (4U)  /*!< Address access time */
+#define FLASH_SET0_RD_TIMING_T_AA_Msk                        (0xFUL << FLASH_SET0_RD_TIMING_T_AA_Pos)
+#define FLASH_SET0_RD_TIMING_T_AA                            FLASH_SET0_RD_TIMING_T_AA_Msk
+#define FLASH_SET0_RD_TIMING_T_CE_Pos                        (8U)  /*!< Chip enable time */
+#define FLASH_SET0_RD_TIMING_T_CE_Msk                        (0xFUL << FLASH_SET0_RD_TIMING_T_CE_Pos)
+#define FLASH_SET0_RD_TIMING_T_CE                            FLASH_SET0_RD_TIMING_T_CE_Msk
+#define FLASH_SET0_RD_TIMING_T_RC_Pos                        (12U)  /*!< Read cycle time */
+#define FLASH_SET0_RD_TIMING_T_RC_Msk                        (0xFUL << FLASH_SET0_RD_TIMING_T_RC_Pos)
+#define FLASH_SET0_RD_TIMING_T_RC                            FLASH_SET0_RD_TIMING_T_RC_Msk
+
+/* Schools of FLASH_SET0_CFG_TIMING */
+#define FLASH_SET0_CFG_TIMING_T_CFS_Pos                      (0U)  /*!< Configuration setup time */
+#define FLASH_SET0_CFG_TIMING_T_CFS_Msk                      (0xFUL << FLASH_SET0_CFG_TIMING_T_CFS_Pos)
+#define FLASH_SET0_CFG_TIMING_T_CFS                          FLASH_SET0_CFG_TIMING_T_CFS_Msk
+#define FLASH_SET0_CFG_TIMING_T_CONFEN_Pos                   (4U)  /*!< Configuration enable pulse duration */
+#define FLASH_SET0_CFG_TIMING_T_CONFEN_Msk                   (0xFUL << FLASH_SET0_CFG_TIMING_T_CONFEN_Pos)
+#define FLASH_SET0_CFG_TIMING_T_CONFEN                       FLASH_SET0_CFG_TIMING_T_CONFEN_Msk
+#define FLASH_SET0_CFG_TIMING_T_CFH_Pos                      (8U)  /*!< Configuration hold time */
+#define FLASH_SET0_CFG_TIMING_T_CFH_Msk                      (0xFUL << FLASH_SET0_CFG_TIMING_T_CFH_Pos)
+#define FLASH_SET0_CFG_TIMING_T_CFH                          FLASH_SET0_CFG_TIMING_T_CFH_Msk
+
+/* Schools of FLASH_SET0_PROG_TIMING0 */
+#define FLASH_SET0_PROG_TIMING0_T_NVS_Pos                    (0U)  /*!< NVSTR setup time */
+#define FLASH_SET0_PROG_TIMING0_T_NVS_Msk                    (0xFFFFUL << FLASH_SET0_PROG_TIMING0_T_NVS_Pos)
+#define FLASH_SET0_PROG_TIMING0_T_NVS                        FLASH_SET0_PROG_TIMING0_T_NVS_Msk
+#define FLASH_SET0_PROG_TIMING0_T_PGS_Pos                    (16U)  /*!< Program setup time */
+#define FLASH_SET0_PROG_TIMING0_T_PGS_Msk                    (0xFFFFUL << FLASH_SET0_PROG_TIMING0_T_PGS_Pos)
+#define FLASH_SET0_PROG_TIMING0_T_PGS                        FLASH_SET0_PROG_TIMING0_T_PGS_Msk
+
+/* Schools of FLASH_SET0_PROG_TIMING1 */
+#define FLASH_SET0_PROG_TIMING1_T_PROG_Pos                   (0U)  /*!< Program pulse duration */
+#define FLASH_SET0_PROG_TIMING1_T_PROG_Msk                   (0xFFFFUL << FLASH_SET0_PROG_TIMING1_T_PROG_Pos)
+#define FLASH_SET0_PROG_TIMING1_T_PROG                       FLASH_SET0_PROG_TIMING1_T_PROG_Msk
+#define FLASH_SET0_PROG_TIMING1_T_PGH_Pos                    (16U)  /*!< Program hold time */
+#define FLASH_SET0_PROG_TIMING1_T_PGH_Msk                    (0xFUL << FLASH_SET0_PROG_TIMING1_T_PGH_Pos)
+#define FLASH_SET0_PROG_TIMING1_T_PGH                        FLASH_SET0_PROG_TIMING1_T_PGH_Msk
+#define FLASH_SET0_PROG_TIMING1_T_ADH_Pos                    (20U)  /*!< Address hold time */
+#define FLASH_SET0_PROG_TIMING1_T_ADH_Msk                    (0xFUL << FLASH_SET0_PROG_TIMING1_T_ADH_Pos)
+#define FLASH_SET0_PROG_TIMING1_T_ADH                        FLASH_SET0_PROG_TIMING1_T_ADH_Msk
+#define FLASH_SET0_PROG_TIMING1_T_ADS_Pos                    (24U)  /*!< Address setup time */
+#define FLASH_SET0_PROG_TIMING1_T_ADS_Msk                    (0xFUL << FLASH_SET0_PROG_TIMING1_T_ADS_Pos)
+#define FLASH_SET0_PROG_TIMING1_T_ADS                        FLASH_SET0_PROG_TIMING1_T_ADS_Msk
+
+/* Schools of FLASH_SET0_PROG_TIMING2 */
+#define FLASH_SET0_PROG_TIMING2_T_RW_Pos                     (0U)  /*!< Read/write recovery time */
+#define FLASH_SET0_PROG_TIMING2_T_RW_Msk                     (0x1FFUL << FLASH_SET0_PROG_TIMING2_T_RW_Pos)
+#define FLASH_SET0_PROG_TIMING2_T_RW                         FLASH_SET0_PROG_TIMING2_T_RW_Msk
+#define FLASH_SET0_PROG_TIMING2_T_PROG_RCV_Pos               (9U)  /*!< Program recovery time */
+#define FLASH_SET0_PROG_TIMING2_T_PROG_RCV_Msk               (0xFFFFUL << FLASH_SET0_PROG_TIMING2_T_PROG_RCV_Pos)
+#define FLASH_SET0_PROG_TIMING2_T_PROG_RCV                   FLASH_SET0_PROG_TIMING2_T_PROG_RCV_Msk
+
+/* Schools of FLASH_SET0_ERASE_TIMING0 */
+#define FLASH_SET0_ERASE_TIMING0_T_RW_Pos                    (0U)  /*!< Erase read/write recovery time */
+#define FLASH_SET0_ERASE_TIMING0_T_RW_Msk                    (0x1FFUL << FLASH_SET0_ERASE_TIMING0_T_RW_Pos)
+#define FLASH_SET0_ERASE_TIMING0_T_RW                        FLASH_SET0_ERASE_TIMING0_T_RW_Msk
+
+/* Schools of FLASH_SET0_SECTOR_ERASE_TIMING */
+#define FLASH_SET0_SECTOR_ERASE_TIMING_T_SECTOR_ERASE_Pos    (0U)  /*!< Sector erase pulse duration */
+#define FLASH_SET0_SECTOR_ERASE_TIMING_T_SECTOR_ERASE_Msk    (0x7FFFFUL << FLASH_SET0_SECTOR_ERASE_TIMING_T_SECTOR_ERASE_Pos)
+#define FLASH_SET0_SECTOR_ERASE_TIMING_T_SECTOR_ERASE        FLASH_SET0_SECTOR_ERASE_TIMING_T_SECTOR_ERASE_Msk
+#define FLASH_SET0_SECTOR_ERASE_TIMING_T_SECTOR_RCV_Pos      (19U)  /*!< Sector erase recovery time */
+#define FLASH_SET0_SECTOR_ERASE_TIMING_T_SECTOR_RCV_Msk      (0x1FFFUL << FLASH_SET0_SECTOR_ERASE_TIMING_T_SECTOR_RCV_Pos)
+#define FLASH_SET0_SECTOR_ERASE_TIMING_T_SECTOR_RCV          FLASH_SET0_SECTOR_ERASE_TIMING_T_SECTOR_RCV_Msk
+
+/* Schools of FLASH_SET0_CHIP_RCV */
+#define FLASH_SET0_CHIP_RCV_T_CHIP_RCV_Pos                   (0U)  /*!< Chip erase recovery time */
+#define FLASH_SET0_CHIP_RCV_T_CHIP_RCV_Msk                   (0xFFFFUL << FLASH_SET0_CHIP_RCV_T_CHIP_RCV_Pos)
+#define FLASH_SET0_CHIP_RCV_T_CHIP_RCV                       FLASH_SET0_CHIP_RCV_T_CHIP_RCV_Msk
+
+/* Schools of FLASH_SET0_CHIP_ERASE */
+#define FLASH_SET0_CHIP_ERASE_T_CHIP_ERASE_Pos               (0U)  /*!< Chip erase pulse duration */
+#define FLASH_SET0_CHIP_ERASE_T_CHIP_ERASE_Msk               (0xFFFFFFFFUL << FLASH_SET0_CHIP_ERASE_T_CHIP_ERASE_Pos)
+#define FLASH_SET0_CHIP_ERASE_T_CHIP_ERASE                   FLASH_SET0_CHIP_ERASE_T_CHIP_ERASE_Msk
+
+/* Schools of FLASH_SET0_DPSTB_TIMING */
+#define FLASH_SET0_DPSTB_TIMING_T_WUP_Pos                    (0U)  /*!< Deep-power standby wake-up time */
+#define FLASH_SET0_DPSTB_TIMING_T_WUP_Msk                    (0xFFFFUL << FLASH_SET0_DPSTB_TIMING_T_WUP_Pos)
+#define FLASH_SET0_DPSTB_TIMING_T_WUP                        FLASH_SET0_DPSTB_TIMING_T_WUP_Msk
+
+/* Schools of FLASH_SET1_RD_TIMING */
+#define FLASH_SET1_RD_TIMING_T_OE_Pos                        (0U)  /*!< Output enable time */
+#define FLASH_SET1_RD_TIMING_T_OE_Msk                        (0xFUL << FLASH_SET1_RD_TIMING_T_OE_Pos)
+#define FLASH_SET1_RD_TIMING_T_OE                            FLASH_SET1_RD_TIMING_T_OE_Msk
+#define FLASH_SET1_RD_TIMING_T_AA_Pos                        (4U)  /*!< Address access time */
+#define FLASH_SET1_RD_TIMING_T_AA_Msk                        (0xFUL << FLASH_SET1_RD_TIMING_T_AA_Pos)
+#define FLASH_SET1_RD_TIMING_T_AA                            FLASH_SET1_RD_TIMING_T_AA_Msk
+#define FLASH_SET1_RD_TIMING_T_CE_Pos                        (8U)  /*!< Chip enable time */
+#define FLASH_SET1_RD_TIMING_T_CE_Msk                        (0xFUL << FLASH_SET1_RD_TIMING_T_CE_Pos)
+#define FLASH_SET1_RD_TIMING_T_CE                            FLASH_SET1_RD_TIMING_T_CE_Msk
+#define FLASH_SET1_RD_TIMING_T_RC_Pos                        (12U)  /*!< Read cycle time */
+#define FLASH_SET1_RD_TIMING_T_RC_Msk                        (0xFUL << FLASH_SET1_RD_TIMING_T_RC_Pos)
+#define FLASH_SET1_RD_TIMING_T_RC                            FLASH_SET1_RD_TIMING_T_RC_Msk
+
+/* Schools of FLASH_SET1_CFG_TIMING */
+#define FLASH_SET1_CFG_TIMING_T_CFS_Pos                      (0U)  /*!< Configuration setup time */
+#define FLASH_SET1_CFG_TIMING_T_CFS_Msk                      (0xFUL << FLASH_SET1_CFG_TIMING_T_CFS_Pos)
+#define FLASH_SET1_CFG_TIMING_T_CFS                          FLASH_SET1_CFG_TIMING_T_CFS_Msk
+#define FLASH_SET1_CFG_TIMING_T_CONFEN_Pos                   (4U)  /*!< Configuration enable pulse duration */
+#define FLASH_SET1_CFG_TIMING_T_CONFEN_Msk                   (0xFUL << FLASH_SET1_CFG_TIMING_T_CONFEN_Pos)
+#define FLASH_SET1_CFG_TIMING_T_CONFEN                       FLASH_SET1_CFG_TIMING_T_CONFEN_Msk
+#define FLASH_SET1_CFG_TIMING_T_CFH_Pos                      (8U)  /*!< Configuration hold time */
+#define FLASH_SET1_CFG_TIMING_T_CFH_Msk                      (0xFUL << FLASH_SET1_CFG_TIMING_T_CFH_Pos)
+#define FLASH_SET1_CFG_TIMING_T_CFH                          FLASH_SET1_CFG_TIMING_T_CFH_Msk
+
+/* Schools of FLASH_SET1_PROG_TIMING0 */
+#define FLASH_SET1_PROG_TIMING0_T_NVS_Pos                    (0U)  /*!< NVSTR setup time */
+#define FLASH_SET1_PROG_TIMING0_T_NVS_Msk                    (0xFFFFUL << FLASH_SET1_PROG_TIMING0_T_NVS_Pos)
+#define FLASH_SET1_PROG_TIMING0_T_NVS                        FLASH_SET1_PROG_TIMING0_T_NVS_Msk
+#define FLASH_SET1_PROG_TIMING0_T_PGS_Pos                    (16U)  /*!< Program setup time */
+#define FLASH_SET1_PROG_TIMING0_T_PGS_Msk                    (0xFFFFUL << FLASH_SET1_PROG_TIMING0_T_PGS_Pos)
+#define FLASH_SET1_PROG_TIMING0_T_PGS                        FLASH_SET1_PROG_TIMING0_T_PGS_Msk
+
+/* Schools of FLASH_SET1_PROG_TIMING1 */
+#define FLASH_SET1_PROG_TIMING1_T_PROG_Pos                   (0U)  /*!< Program pulse duration */
+#define FLASH_SET1_PROG_TIMING1_T_PROG_Msk                   (0xFFFFUL << FLASH_SET1_PROG_TIMING1_T_PROG_Pos)
+#define FLASH_SET1_PROG_TIMING1_T_PROG                       FLASH_SET1_PROG_TIMING1_T_PROG_Msk
+#define FLASH_SET1_PROG_TIMING1_T_PGH_Pos                    (16U)  /*!< Program hold time */
+#define FLASH_SET1_PROG_TIMING1_T_PGH_Msk                    (0xFUL << FLASH_SET1_PROG_TIMING1_T_PGH_Pos)
+#define FLASH_SET1_PROG_TIMING1_T_PGH                        FLASH_SET1_PROG_TIMING1_T_PGH_Msk
+#define FLASH_SET1_PROG_TIMING1_T_ADH_Pos                    (20U)  /*!< Address hold time */
+#define FLASH_SET1_PROG_TIMING1_T_ADH_Msk                    (0xFUL << FLASH_SET1_PROG_TIMING1_T_ADH_Pos)
+#define FLASH_SET1_PROG_TIMING1_T_ADH                        FLASH_SET1_PROG_TIMING1_T_ADH_Msk
+#define FLASH_SET1_PROG_TIMING1_T_ADS_Pos                    (24U)  /*!< Address setup time */
+#define FLASH_SET1_PROG_TIMING1_T_ADS_Msk                    (0xFUL << FLASH_SET1_PROG_TIMING1_T_ADS_Pos)
+#define FLASH_SET1_PROG_TIMING1_T_ADS                        FLASH_SET1_PROG_TIMING1_T_ADS_Msk
+
+/* Schools of FLASH_SET1_PROG_TIMING2 */
+#define FLASH_SET1_PROG_TIMING2_T_RW_Pos                     (0U)  /*!< Read/write recovery time */
+#define FLASH_SET1_PROG_TIMING2_T_RW_Msk                     (0x1FFUL << FLASH_SET1_PROG_TIMING2_T_RW_Pos)
+#define FLASH_SET1_PROG_TIMING2_T_RW                         FLASH_SET1_PROG_TIMING2_T_RW_Msk
+#define FLASH_SET1_PROG_TIMING2_T_PROG_RCV_Pos               (9U)  /*!< Program recovery time */
+#define FLASH_SET1_PROG_TIMING2_T_PROG_RCV_Msk               (0xFFFFUL << FLASH_SET1_PROG_TIMING2_T_PROG_RCV_Pos)
+#define FLASH_SET1_PROG_TIMING2_T_PROG_RCV                   FLASH_SET1_PROG_TIMING2_T_PROG_RCV_Msk
+
+/* Schools of FLASH_SET1_ERASE_TIMING0 */
+#define FLASH_SET1_ERASE_TIMING0_T_RW_Pos                    (0U)  /*!< Erase read/write recovery time */
+#define FLASH_SET1_ERASE_TIMING0_T_RW_Msk                    (0x1FFUL << FLASH_SET1_ERASE_TIMING0_T_RW_Pos)
+#define FLASH_SET1_ERASE_TIMING0_T_RW                        FLASH_SET1_ERASE_TIMING0_T_RW_Msk
+
+/* Schools of FLASH_SET1_SECTOR_ERASE_TIMING */
+#define FLASH_SET1_SECTOR_ERASE_TIMING_T_SECTOR_ERASE_Pos    (0U)  /*!< Sector erase pulse duration */
+#define FLASH_SET1_SECTOR_ERASE_TIMING_T_SECTOR_ERASE_Msk    (0x7FFFFUL << FLASH_SET1_SECTOR_ERASE_TIMING_T_SECTOR_ERASE_Pos)
+#define FLASH_SET1_SECTOR_ERASE_TIMING_T_SECTOR_ERASE        FLASH_SET1_SECTOR_ERASE_TIMING_T_SECTOR_ERASE_Msk
+#define FLASH_SET1_SECTOR_ERASE_TIMING_T_SECTOR_RCV_Pos      (19U)  /*!< Sector erase recovery time */
+#define FLASH_SET1_SECTOR_ERASE_TIMING_T_SECTOR_RCV_Msk      (0x1FFFUL << FLASH_SET1_SECTOR_ERASE_TIMING_T_SECTOR_RCV_Pos)
+#define FLASH_SET1_SECTOR_ERASE_TIMING_T_SECTOR_RCV          FLASH_SET1_SECTOR_ERASE_TIMING_T_SECTOR_RCV_Msk
+
+/* Schools of FLASH_SET1_CHIP_RCV */
+#define FLASH_SET1_CHIP_RCV_T_CHIP_RCV_Pos                   (0U)  /*!< Chip erase recovery time */
+#define FLASH_SET1_CHIP_RCV_T_CHIP_RCV_Msk                   (0xFFFFUL << FLASH_SET1_CHIP_RCV_T_CHIP_RCV_Pos)
+#define FLASH_SET1_CHIP_RCV_T_CHIP_RCV                       FLASH_SET1_CHIP_RCV_T_CHIP_RCV_Msk
+
+/* Schools of FLASH_SET1_CHIP_ERASE */
+#define FLASH_SET1_CHIP_ERASE_T_CHIP_ERASE_Pos               (0U)  /*!< Chip erase pulse duration */
+#define FLASH_SET1_CHIP_ERASE_T_CHIP_ERASE_Msk               (0xFFFFFFFFUL << FLASH_SET1_CHIP_ERASE_T_CHIP_ERASE_Pos)
+#define FLASH_SET1_CHIP_ERASE_T_CHIP_ERASE                   FLASH_SET1_CHIP_ERASE_T_CHIP_ERASE_Msk
+
+/* Schools of FLASH_SET1_DPSTB_TIMING */
+#define FLASH_SET1_DPSTB_TIMING_T_WUP_Pos                    (0U)  /*!< Deep-power standby wake-up time */
+#define FLASH_SET1_DPSTB_TIMING_T_WUP_Msk                    (0xFFFFUL << FLASH_SET1_DPSTB_TIMING_T_WUP_Pos)
+#define FLASH_SET1_DPSTB_TIMING_T_WUP                        FLASH_SET1_DPSTB_TIMING_T_WUP_Msk
 
 /* Schools of FLASH_COMMAND */
-#define FLASH_COMMAND_START_Pos               (0U)  /*!< Start command; hardware clears it on completion */
-#define FLASH_COMMAND_START_Msk               (0x1UL << FLASH_COMMAND_START_Pos)
-#define FLASH_COMMAND_START                   FLASH_COMMAND_START_Msk
-#define FLASH_COMMAND_CMD_OPCODE_Pos          (1U)  /*!< 1=INIT, 2=SECTOR_ERASE, 3=CHIP_ERASE, 5=DPSTB_ENTRY, 6=DPSTB_EXIT */
-#define FLASH_COMMAND_CMD_OPCODE_Msk          (0x7UL << FLASH_COMMAND_CMD_OPCODE_Pos)
-#define FLASH_COMMAND_CMD_OPCODE              FLASH_COMMAND_CMD_OPCODE_Msk
+#define FLASH_COMMAND_START_Pos                              (0U)  /*!< Start command; hardware clears it on completion */
+#define FLASH_COMMAND_START_Msk                              (0x1UL << FLASH_COMMAND_START_Pos)
+#define FLASH_COMMAND_START                                  FLASH_COMMAND_START_Msk
+#define FLASH_COMMAND_CMD_OPCODE_Pos                         (1U)  /*!< 1=INIT, 2=SECTOR_ERASE, 3=CHIP_ERASE, 5=DPSTB_ENTRY, 6=DPSTB_EXIT */
+#define FLASH_COMMAND_CMD_OPCODE_Msk                         (0x7UL << FLASH_COMMAND_CMD_OPCODE_Pos)
+#define FLASH_COMMAND_CMD_OPCODE                             FLASH_COMMAND_CMD_OPCODE_Msk
+
+/* Schools of FLASH_CMD_ADDR */
+#define FLASH_CMD_ADDR_LOGICAL_ADDR_Pos                      (0U)  /*!< Logical byte address */
+#define FLASH_CMD_ADDR_LOGICAL_ADDR_Msk                      (0xFFFFFFFFUL << FLASH_CMD_ADDR_LOGICAL_ADDR_Pos)
+#define FLASH_CMD_ADDR_LOGICAL_ADDR                          FLASH_CMD_ADDR_LOGICAL_ADDR_Msk
 
 /* Schools of FLASH_SLOT_COMMAND */
-#define FLASH_SLOT_COMMAND_START_Pos          (0U)  /*!< Start slot command */
-#define FLASH_SLOT_COMMAND_START_Msk          (0x1UL << FLASH_SLOT_COMMAND_START_Pos)
-#define FLASH_SLOT_COMMAND_START              FLASH_SLOT_COMMAND_START_Msk
-#define FLASH_SLOT_COMMAND_PROGRAMMED_Pos     (1U)  /*!< Programmed value */
-#define FLASH_SLOT_COMMAND_PROGRAMMED_Msk     (0x1UL << FLASH_SLOT_COMMAND_PROGRAMMED_Pos)
-#define FLASH_SLOT_COMMAND_PROGRAMMED         FLASH_SLOT_COMMAND_PROGRAMMED_Msk
-#define FLASH_SLOT_COMMAND_LOCK_Pos           (2U)  /*!< Lock value */
-#define FLASH_SLOT_COMMAND_LOCK_Msk           (0x1UL << FLASH_SLOT_COMMAND_LOCK_Pos)
-#define FLASH_SLOT_COMMAND_LOCK               FLASH_SLOT_COMMAND_LOCK_Msk
-#define FLASH_SLOT_COMMAND_SLOT_INDEX_Pos     (3U)  /*!< NVR slot index 0 through 13 */
-#define FLASH_SLOT_COMMAND_SLOT_INDEX_Msk     (0xFUL << FLASH_SLOT_COMMAND_SLOT_INDEX_Pos)
-#define FLASH_SLOT_COMMAND_SLOT_INDEX         FLASH_SLOT_COMMAND_SLOT_INDEX_Msk
+#define FLASH_SLOT_COMMAND_START_Pos                         (0U)  /*!< Start slot command */
+#define FLASH_SLOT_COMMAND_START_Msk                         (0x1UL << FLASH_SLOT_COMMAND_START_Pos)
+#define FLASH_SLOT_COMMAND_START                             FLASH_SLOT_COMMAND_START_Msk
+#define FLASH_SLOT_COMMAND_PROGRAMMED_Pos                    (1U)  /*!< Programmed value */
+#define FLASH_SLOT_COMMAND_PROGRAMMED_Msk                    (0x1UL << FLASH_SLOT_COMMAND_PROGRAMMED_Pos)
+#define FLASH_SLOT_COMMAND_PROGRAMMED                        FLASH_SLOT_COMMAND_PROGRAMMED_Msk
+#define FLASH_SLOT_COMMAND_LOCK_Pos                          (2U)  /*!< Lock value */
+#define FLASH_SLOT_COMMAND_LOCK_Msk                          (0x1UL << FLASH_SLOT_COMMAND_LOCK_Pos)
+#define FLASH_SLOT_COMMAND_LOCK                              FLASH_SLOT_COMMAND_LOCK_Msk
+#define FLASH_SLOT_COMMAND_SLOT_INDEX_Pos                    (3U)  /*!< NVR slot index 0 through 13 */
+#define FLASH_SLOT_COMMAND_SLOT_INDEX_Msk                    (0xFUL << FLASH_SLOT_COMMAND_SLOT_INDEX_Pos)
+#define FLASH_SLOT_COMMAND_SLOT_INDEX                        FLASH_SLOT_COMMAND_SLOT_INDEX_Msk
 
 /* Schools of FLASH_STATUS */
-#define FLASH_STATUS_BUSY_Pos                 (0U)  /*!< Command engine busy */
-#define FLASH_STATUS_BUSY_Msk                 (0x1UL << FLASH_STATUS_BUSY_Pos)
-#define FLASH_STATUS_BUSY                     FLASH_STATUS_BUSY_Msk
-#define FLASH_STATUS_SLOT_ISSUE_DONE_Pos      (1U)  /*!< NVR slot command complete */
-#define FLASH_STATUS_SLOT_ISSUE_DONE_Msk      (0x1UL << FLASH_STATUS_SLOT_ISSUE_DONE_Pos)
-#define FLASH_STATUS_SLOT_ISSUE_DONE          FLASH_STATUS_SLOT_ISSUE_DONE_Msk
-#define FLASH_STATUS_INIT_DONE_Pos            (2U)  /*!< Initialization complete */
-#define FLASH_STATUS_INIT_DONE_Msk            (0x1UL << FLASH_STATUS_INIT_DONE_Pos)
-#define FLASH_STATUS_INIT_DONE                FLASH_STATUS_INIT_DONE_Msk
-#define FLASH_STATUS_SECTOR_ERASE_DONE_Pos    (3U)  /*!< Sector erase complete */
-#define FLASH_STATUS_SECTOR_ERASE_DONE_Msk    (0x1UL << FLASH_STATUS_SECTOR_ERASE_DONE_Pos)
-#define FLASH_STATUS_SECTOR_ERASE_DONE        FLASH_STATUS_SECTOR_ERASE_DONE_Msk
-#define FLASH_STATUS_CHIP_ERASE_DONE_Pos      (4U)  /*!< Chip erase complete */
-#define FLASH_STATUS_CHIP_ERASE_DONE_Msk      (0x1UL << FLASH_STATUS_CHIP_ERASE_DONE_Pos)
-#define FLASH_STATUS_CHIP_ERASE_DONE          FLASH_STATUS_CHIP_ERASE_DONE_Msk
-#define FLASH_STATUS_DPSTB_DONE_Pos           (5U)  /*!< Deep-power standby exit complete */
-#define FLASH_STATUS_DPSTB_DONE_Msk           (0x1UL << FLASH_STATUS_DPSTB_DONE_Pos)
-#define FLASH_STATUS_DPSTB_DONE               FLASH_STATUS_DPSTB_DONE_Msk
+#define FLASH_STATUS_BUSY_Pos                                (0U)  /*!< Command engine busy */
+#define FLASH_STATUS_BUSY_Msk                                (0x1UL << FLASH_STATUS_BUSY_Pos)
+#define FLASH_STATUS_BUSY                                    FLASH_STATUS_BUSY_Msk
+#define FLASH_STATUS_SLOT_ISSUE_DONE_Pos                     (1U)  /*!< NVR slot command complete */
+#define FLASH_STATUS_SLOT_ISSUE_DONE_Msk                     (0x1UL << FLASH_STATUS_SLOT_ISSUE_DONE_Pos)
+#define FLASH_STATUS_SLOT_ISSUE_DONE                         FLASH_STATUS_SLOT_ISSUE_DONE_Msk
+#define FLASH_STATUS_INIT_DONE_Pos                           (2U)  /*!< Initialization complete */
+#define FLASH_STATUS_INIT_DONE_Msk                           (0x1UL << FLASH_STATUS_INIT_DONE_Pos)
+#define FLASH_STATUS_INIT_DONE                               FLASH_STATUS_INIT_DONE_Msk
+#define FLASH_STATUS_SECTOR_ERASE_DONE_Pos                   (3U)  /*!< Sector erase complete */
+#define FLASH_STATUS_SECTOR_ERASE_DONE_Msk                   (0x1UL << FLASH_STATUS_SECTOR_ERASE_DONE_Pos)
+#define FLASH_STATUS_SECTOR_ERASE_DONE                       FLASH_STATUS_SECTOR_ERASE_DONE_Msk
+#define FLASH_STATUS_CHIP_ERASE_DONE_Pos                     (4U)  /*!< Chip erase complete */
+#define FLASH_STATUS_CHIP_ERASE_DONE_Msk                     (0x1UL << FLASH_STATUS_CHIP_ERASE_DONE_Pos)
+#define FLASH_STATUS_CHIP_ERASE_DONE                         FLASH_STATUS_CHIP_ERASE_DONE_Msk
+#define FLASH_STATUS_DPSTB_DONE_Pos                          (5U)  /*!< Deep-power standby exit complete */
+#define FLASH_STATUS_DPSTB_DONE_Msk                          (0x1UL << FLASH_STATUS_DPSTB_DONE_Pos)
+#define FLASH_STATUS_DPSTB_DONE                              FLASH_STATUS_DPSTB_DONE_Msk
 
 /* Schools of CRM_VERSION */
 #define CRM_VERSION_MINOR_Pos                     (0U)  /*!< Minor version */
@@ -4948,6 +5292,14 @@ typedef struct {
 #define I2C_IITR_DMA_RX_DONE_Msk             (0x1UL << I2C_IITR_DMA_RX_DONE_Pos)
 #define I2C_IITR_DMA_RX_DONE                 I2C_IITR_DMA_RX_DONE_Msk
 
+/* Schools of ADC_VERSION */
+#define ADC_VERSION_MINOR_Pos              (0U)  /*!< Minor revision */
+#define ADC_VERSION_MINOR_Msk              (0xFFFFUL << ADC_VERSION_MINOR_Pos)
+#define ADC_VERSION_MINOR                  ADC_VERSION_MINOR_Msk
+#define ADC_VERSION_MAJOR_Pos              (16U)  /*!< Major revision */
+#define ADC_VERSION_MAJOR_Msk              (0xFFFFUL << ADC_VERSION_MAJOR_Pos)
+#define ADC_VERSION_MAJOR                  ADC_VERSION_MAJOR_Msk
+
 /* Schools of ADC_CTRL */
 #define ADC_CTRL_ADC_EN_Pos                (0U)  /*!< Enable ADC conversion */
 #define ADC_CTRL_ADC_EN_Msk                (0x1UL << ADC_CTRL_ADC_EN_Pos)
@@ -4972,6 +5324,11 @@ typedef struct {
 #define ADC_STATUS_BUSY_Msk                (0x1UL << ADC_STATUS_BUSY_Pos)
 #define ADC_STATUS_BUSY                    ADC_STATUS_BUSY_Msk
 
+/* Schools of ADC_DATA */
+#define ADC_DATA_VALUE_Pos                 (0U)  /*!< 12-bit conversion result */
+#define ADC_DATA_VALUE_Msk                 (0xFFFUL << ADC_DATA_VALUE_Pos)
+#define ADC_DATA_VALUE                     ADC_DATA_VALUE_Msk
+
 /* Schools of ADC_TIMING */
 #define ADC_TIMING_SAMPCLK_LOW_Pos         (8U)  /*!< Sample clock low time */
 #define ADC_TIMING_SAMPCLK_LOW_Msk         (0xFFUL << ADC_TIMING_SAMPCLK_LOW_Pos)
@@ -4987,6 +5344,268 @@ typedef struct {
 #define ADC_SAMPLE_CFG_SAMPLE_COUNT_Pos    (0U)  /*!< Number of samples */
 #define ADC_SAMPLE_CFG_SAMPLE_COUNT_Msk    (0x1FUL << ADC_SAMPLE_CFG_SAMPLE_COUNT_Pos)
 #define ADC_SAMPLE_CFG_SAMPLE_COUNT        ADC_SAMPLE_CFG_SAMPLE_COUNT_Msk
+
+/* Schools of ADC_SAMPLE0 */
+#define ADC_SAMPLE0_VALUE_Pos              (0U)  /*!< 12-bit sample value */
+#define ADC_SAMPLE0_VALUE_Msk              (0xFFFUL << ADC_SAMPLE0_VALUE_Pos)
+#define ADC_SAMPLE0_VALUE                  ADC_SAMPLE0_VALUE_Msk
+
+/* Schools of ADC_SAMPLE1 */
+#define ADC_SAMPLE1_VALUE_Pos              (0U)  /*!< 12-bit sample value */
+#define ADC_SAMPLE1_VALUE_Msk              (0xFFFUL << ADC_SAMPLE1_VALUE_Pos)
+#define ADC_SAMPLE1_VALUE                  ADC_SAMPLE1_VALUE_Msk
+
+/* Schools of ADC_SAMPLE2 */
+#define ADC_SAMPLE2_VALUE_Pos              (0U)  /*!< 12-bit sample value */
+#define ADC_SAMPLE2_VALUE_Msk              (0xFFFUL << ADC_SAMPLE2_VALUE_Pos)
+#define ADC_SAMPLE2_VALUE                  ADC_SAMPLE2_VALUE_Msk
+
+/* Schools of ADC_SAMPLE3 */
+#define ADC_SAMPLE3_VALUE_Pos              (0U)  /*!< 12-bit sample value */
+#define ADC_SAMPLE3_VALUE_Msk              (0xFFFUL << ADC_SAMPLE3_VALUE_Pos)
+#define ADC_SAMPLE3_VALUE                  ADC_SAMPLE3_VALUE_Msk
+
+/* Schools of ADC_SAMPLE4 */
+#define ADC_SAMPLE4_VALUE_Pos              (0U)  /*!< 12-bit sample value */
+#define ADC_SAMPLE4_VALUE_Msk              (0xFFFUL << ADC_SAMPLE4_VALUE_Pos)
+#define ADC_SAMPLE4_VALUE                  ADC_SAMPLE4_VALUE_Msk
+
+/* Schools of ADC_SAMPLE5 */
+#define ADC_SAMPLE5_VALUE_Pos              (0U)  /*!< 12-bit sample value */
+#define ADC_SAMPLE5_VALUE_Msk              (0xFFFUL << ADC_SAMPLE5_VALUE_Pos)
+#define ADC_SAMPLE5_VALUE                  ADC_SAMPLE5_VALUE_Msk
+
+/* Schools of ADC_SAMPLE6 */
+#define ADC_SAMPLE6_VALUE_Pos              (0U)  /*!< 12-bit sample value */
+#define ADC_SAMPLE6_VALUE_Msk              (0xFFFUL << ADC_SAMPLE6_VALUE_Pos)
+#define ADC_SAMPLE6_VALUE                  ADC_SAMPLE6_VALUE_Msk
+
+/* Schools of ADC_SAMPLE7 */
+#define ADC_SAMPLE7_VALUE_Pos              (0U)  /*!< 12-bit sample value */
+#define ADC_SAMPLE7_VALUE_Msk              (0xFFFUL << ADC_SAMPLE7_VALUE_Pos)
+#define ADC_SAMPLE7_VALUE                  ADC_SAMPLE7_VALUE_Msk
+
+/* Schools of ADC_SAMPLE8 */
+#define ADC_SAMPLE8_VALUE_Pos              (0U)  /*!< 12-bit sample value */
+#define ADC_SAMPLE8_VALUE_Msk              (0xFFFUL << ADC_SAMPLE8_VALUE_Pos)
+#define ADC_SAMPLE8_VALUE                  ADC_SAMPLE8_VALUE_Msk
+
+/* Schools of ADC_SAMPLE9 */
+#define ADC_SAMPLE9_VALUE_Pos              (0U)  /*!< 12-bit sample value */
+#define ADC_SAMPLE9_VALUE_Msk              (0xFFFUL << ADC_SAMPLE9_VALUE_Pos)
+#define ADC_SAMPLE9_VALUE                  ADC_SAMPLE9_VALUE_Msk
+
+/* Schools of ADC_SAMPLE10 */
+#define ADC_SAMPLE10_VALUE_Pos             (0U)  /*!< 12-bit sample value */
+#define ADC_SAMPLE10_VALUE_Msk             (0xFFFUL << ADC_SAMPLE10_VALUE_Pos)
+#define ADC_SAMPLE10_VALUE                 ADC_SAMPLE10_VALUE_Msk
+
+/* Schools of ADC_SAMPLE11 */
+#define ADC_SAMPLE11_VALUE_Pos             (0U)  /*!< 12-bit sample value */
+#define ADC_SAMPLE11_VALUE_Msk             (0xFFFUL << ADC_SAMPLE11_VALUE_Pos)
+#define ADC_SAMPLE11_VALUE                 ADC_SAMPLE11_VALUE_Msk
+
+/* Schools of ADC_SAMPLE12 */
+#define ADC_SAMPLE12_VALUE_Pos             (0U)  /*!< 12-bit sample value */
+#define ADC_SAMPLE12_VALUE_Msk             (0xFFFUL << ADC_SAMPLE12_VALUE_Pos)
+#define ADC_SAMPLE12_VALUE                 ADC_SAMPLE12_VALUE_Msk
+
+/* Schools of ADC_SAMPLE13 */
+#define ADC_SAMPLE13_VALUE_Pos             (0U)  /*!< 12-bit sample value */
+#define ADC_SAMPLE13_VALUE_Msk             (0xFFFUL << ADC_SAMPLE13_VALUE_Pos)
+#define ADC_SAMPLE13_VALUE                 ADC_SAMPLE13_VALUE_Msk
+
+/* Schools of ADC_SAMPLE14 */
+#define ADC_SAMPLE14_VALUE_Pos             (0U)  /*!< 12-bit sample value */
+#define ADC_SAMPLE14_VALUE_Msk             (0xFFFUL << ADC_SAMPLE14_VALUE_Pos)
+#define ADC_SAMPLE14_VALUE                 ADC_SAMPLE14_VALUE_Msk
+
+/* Schools of ADC_SAMPLE15 */
+#define ADC_SAMPLE15_VALUE_Pos             (0U)  /*!< 12-bit sample value */
+#define ADC_SAMPLE15_VALUE_Msk             (0xFFFUL << ADC_SAMPLE15_VALUE_Pos)
+#define ADC_SAMPLE15_VALUE                 ADC_SAMPLE15_VALUE_Msk
+
+/* Schools of RTC_RTIME */
+#define RTC_RTIME_MILLISECOND_Pos          (0U)  /*!< Hundredths of a second (BCD 00-99) */
+#define RTC_RTIME_MILLISECOND_Msk          (0xFFUL << RTC_RTIME_MILLISECOND_Pos)
+#define RTC_RTIME_MILLISECOND              RTC_RTIME_MILLISECOND_Msk
+#define RTC_RTIME_SECOND_Pos               (8U)  /*!< Seconds (BCD 00-59) */
+#define RTC_RTIME_SECOND_Msk               (0x7FUL << RTC_RTIME_SECOND_Pos)
+#define RTC_RTIME_SECOND                   RTC_RTIME_SECOND_Msk
+#define RTC_RTIME_MINUTE_Pos               (15U)  /*!< Minutes (BCD 00-59) */
+#define RTC_RTIME_MINUTE_Msk               (0x7FUL << RTC_RTIME_MINUTE_Pos)
+#define RTC_RTIME_MINUTE                   RTC_RTIME_MINUTE_Msk
+#define RTC_RTIME_HOUR_Pos                 (22U)  /*!< Hours (BCD 00-23) */
+#define RTC_RTIME_HOUR_Msk                 (0x3FUL << RTC_RTIME_HOUR_Pos)
+#define RTC_RTIME_HOUR                     RTC_RTIME_HOUR_Msk
+
+/* Schools of RTC_RDATE */
+#define RTC_RDATE_DATE_Pos                 (0U)  /*!< Day of month (BCD 01-31) */
+#define RTC_RDATE_DATE_Msk                 (0x3FUL << RTC_RDATE_DATE_Pos)
+#define RTC_RDATE_DATE                     RTC_RDATE_DATE_Msk
+#define RTC_RDATE_DAY_Pos                  (6U)  /*!< Day of week */
+#define RTC_RDATE_DAY_Msk                  (0xFUL << RTC_RDATE_DAY_Pos)
+#define RTC_RDATE_DAY                      RTC_RDATE_DAY_Msk
+#define RTC_RDATE_MONTH_Pos                (10U)  /*!< Month (BCD 01-12) */
+#define RTC_RDATE_MONTH_Msk                (0x1FUL << RTC_RDATE_MONTH_Pos)
+#define RTC_RDATE_MONTH                    RTC_RDATE_MONTH_Msk
+#define RTC_RDATE_YEAR_Pos                 (15U)  /*!< Year (BCD 0000-9999) */
+#define RTC_RDATE_YEAR_Msk                 (0xFFFFUL << RTC_RDATE_YEAR_Pos)
+#define RTC_RDATE_YEAR                     RTC_RDATE_YEAR_Msk
+
+/* Schools of RTC_TIMECFG */
+#define RTC_TIMECFG_SECOND_Pos             (0U)  /*!< Configured seconds (BCD 00-59) */
+#define RTC_TIMECFG_SECOND_Msk             (0x7FUL << RTC_TIMECFG_SECOND_Pos)
+#define RTC_TIMECFG_SECOND                 RTC_TIMECFG_SECOND_Msk
+#define RTC_TIMECFG_MINUTE_Pos             (7U)  /*!< Configured minutes (BCD 00-59) */
+#define RTC_TIMECFG_MINUTE_Msk             (0x7FUL << RTC_TIMECFG_MINUTE_Pos)
+#define RTC_TIMECFG_MINUTE                 RTC_TIMECFG_MINUTE_Msk
+#define RTC_TIMECFG_HOUR_Pos               (14U)  /*!< Configured hours (BCD 00-23) */
+#define RTC_TIMECFG_HOUR_Msk               (0x3FUL << RTC_TIMECFG_HOUR_Pos)
+#define RTC_TIMECFG_HOUR                   RTC_TIMECFG_HOUR_Msk
+
+/* Schools of RTC_DATECFG */
+#define RTC_DATECFG_DATE_Pos               (0U)  /*!< Configured day of month (BCD 01-31) */
+#define RTC_DATECFG_DATE_Msk               (0x3FUL << RTC_DATECFG_DATE_Pos)
+#define RTC_DATECFG_DATE                   RTC_DATECFG_DATE_Msk
+#define RTC_DATECFG_MONTH_Pos              (6U)  /*!< Configured month (BCD 01-12) */
+#define RTC_DATECFG_MONTH_Msk              (0x1FUL << RTC_DATECFG_MONTH_Pos)
+#define RTC_DATECFG_MONTH                  RTC_DATECFG_MONTH_Msk
+#define RTC_DATECFG_YEAR_Pos               (11U)  /*!< Configured year (BCD 0000-9999) */
+#define RTC_DATECFG_YEAR_Msk               (0xFFFFUL << RTC_DATECFG_YEAR_Pos)
+#define RTC_DATECFG_YEAR                   RTC_DATECFG_YEAR_Msk
+
+/* Schools of RTC_CPSR */
+#define RTC_CPSR_DIV_Pos                   (0U)  /*!< RTC clock prescaler divisor */
+#define RTC_CPSR_DIV_Msk                   (0x3FFFFFFUL << RTC_CPSR_DIV_Pos)
+#define RTC_CPSR_DIV                       RTC_CPSR_DIV_Msk
+#define RTC_CPSR_DLF_VALUE_Pos             (26U)  /*!< Fractional divisor value */
+#define RTC_CPSR_DLF_VALUE_Msk             (0xFUL << RTC_CPSR_DLF_VALUE_Pos)
+#define RTC_CPSR_DLF_VALUE                 RTC_CPSR_DLF_VALUE_Msk
+#define RTC_CPSR_DLF_EN_Pos                (30U)  /*!< Fractional divisor enable */
+#define RTC_CPSR_DLF_EN_Msk                (0x1UL << RTC_CPSR_DLF_EN_Pos)
+#define RTC_CPSR_DLF_EN                    RTC_CPSR_DLF_EN_Msk
+#define RTC_CPSR_RTC_EN_Pos                (31U)  /*!< RTC counter enable */
+#define RTC_CPSR_RTC_EN_Msk                (0x1UL << RTC_CPSR_RTC_EN_Pos)
+#define RTC_CPSR_RTC_EN                    RTC_CPSR_RTC_EN_Msk
+
+/* Schools of RTC_ALAR0 */
+#define RTC_ALAR0_ALARM_TIME_Pos           (0U)  /*!< Alarm active duration */
+#define RTC_ALAR0_ALARM_TIME_Msk           (0xFFFFUL << RTC_ALAR0_ALARM_TIME_Pos)
+#define RTC_ALAR0_ALARM_TIME               RTC_ALAR0_ALARM_TIME_Msk
+
+/* Schools of RTC_ALAR1_INS0 */
+#define RTC_ALAR1_INS0_ALARM_SECOND_Pos    (0U)  /*!< Alarm seconds (BCD 00-59) */
+#define RTC_ALAR1_INS0_ALARM_SECOND_Msk    (0x7FUL << RTC_ALAR1_INS0_ALARM_SECOND_Pos)
+#define RTC_ALAR1_INS0_ALARM_SECOND        RTC_ALAR1_INS0_ALARM_SECOND_Msk
+#define RTC_ALAR1_INS0_ALARM_MINUTE_Pos    (7U)  /*!< Alarm minutes (BCD 00-59) */
+#define RTC_ALAR1_INS0_ALARM_MINUTE_Msk    (0x7FUL << RTC_ALAR1_INS0_ALARM_MINUTE_Pos)
+#define RTC_ALAR1_INS0_ALARM_MINUTE        RTC_ALAR1_INS0_ALARM_MINUTE_Msk
+#define RTC_ALAR1_INS0_ALARM_HOUR_Pos      (14U)  /*!< Alarm hours (BCD 00-23) */
+#define RTC_ALAR1_INS0_ALARM_HOUR_Msk      (0x3FUL << RTC_ALAR1_INS0_ALARM_HOUR_Pos)
+#define RTC_ALAR1_INS0_ALARM_HOUR          RTC_ALAR1_INS0_ALARM_HOUR_Msk
+#define RTC_ALAR1_INS0_ALARM_EN_Pos        (20U)  /*!< Alarm channel enable */
+#define RTC_ALAR1_INS0_ALARM_EN_Msk        (0x1UL << RTC_ALAR1_INS0_ALARM_EN_Pos)
+#define RTC_ALAR1_INS0_ALARM_EN            RTC_ALAR1_INS0_ALARM_EN_Msk
+#define RTC_ALAR1_INS0_ALARM_ON_Pos        (21U)  /*!< Alarm active status (RO) */
+#define RTC_ALAR1_INS0_ALARM_ON_Msk        (0x1UL << RTC_ALAR1_INS0_ALARM_ON_Pos)
+#define RTC_ALAR1_INS0_ALARM_ON            RTC_ALAR1_INS0_ALARM_ON_Msk
+
+/* Schools of RTC_ALAR1_INS1 */
+#define RTC_ALAR1_INS1_ALARM_SECOND_Pos    (0U)  /*!< Alarm seconds (BCD 00-59) */
+#define RTC_ALAR1_INS1_ALARM_SECOND_Msk    (0x7FUL << RTC_ALAR1_INS1_ALARM_SECOND_Pos)
+#define RTC_ALAR1_INS1_ALARM_SECOND        RTC_ALAR1_INS1_ALARM_SECOND_Msk
+#define RTC_ALAR1_INS1_ALARM_MINUTE_Pos    (7U)  /*!< Alarm minutes (BCD 00-59) */
+#define RTC_ALAR1_INS1_ALARM_MINUTE_Msk    (0x7FUL << RTC_ALAR1_INS1_ALARM_MINUTE_Pos)
+#define RTC_ALAR1_INS1_ALARM_MINUTE        RTC_ALAR1_INS1_ALARM_MINUTE_Msk
+#define RTC_ALAR1_INS1_ALARM_HOUR_Pos      (14U)  /*!< Alarm hours (BCD 00-23) */
+#define RTC_ALAR1_INS1_ALARM_HOUR_Msk      (0x3FUL << RTC_ALAR1_INS1_ALARM_HOUR_Pos)
+#define RTC_ALAR1_INS1_ALARM_HOUR          RTC_ALAR1_INS1_ALARM_HOUR_Msk
+#define RTC_ALAR1_INS1_ALARM_EN_Pos        (20U)  /*!< Alarm channel enable */
+#define RTC_ALAR1_INS1_ALARM_EN_Msk        (0x1UL << RTC_ALAR1_INS1_ALARM_EN_Pos)
+#define RTC_ALAR1_INS1_ALARM_EN            RTC_ALAR1_INS1_ALARM_EN_Msk
+#define RTC_ALAR1_INS1_ALARM_ON_Pos        (21U)  /*!< Alarm active status (RO) */
+#define RTC_ALAR1_INS1_ALARM_ON_Msk        (0x1UL << RTC_ALAR1_INS1_ALARM_ON_Pos)
+#define RTC_ALAR1_INS1_ALARM_ON            RTC_ALAR1_INS1_ALARM_ON_Msk
+
+/* Schools of RTC_INTR_INS0 */
+#define RTC_INTR_INS0_INT_SECOND_Pos       (0U)  /*!< Event interrupt seconds */
+#define RTC_INTR_INS0_INT_SECOND_Msk       (0xFFUL << RTC_INTR_INS0_INT_SECOND_Pos)
+#define RTC_INTR_INS0_INT_SECOND           RTC_INTR_INS0_INT_SECOND_Msk
+#define RTC_INTR_INS0_INT_MINUTE_Pos       (8U)  /*!< Event interrupt minutes */
+#define RTC_INTR_INS0_INT_MINUTE_Msk       (0xFFUL << RTC_INTR_INS0_INT_MINUTE_Pos)
+#define RTC_INTR_INS0_INT_MINUTE           RTC_INTR_INS0_INT_MINUTE_Msk
+#define RTC_INTR_INS0_INT_HOUR_Pos         (16U)  /*!< Event interrupt hours */
+#define RTC_INTR_INS0_INT_HOUR_Msk         (0xFFUL << RTC_INTR_INS0_INT_HOUR_Pos)
+#define RTC_INTR_INS0_INT_HOUR             RTC_INTR_INS0_INT_HOUR_Msk
+#define RTC_INTR_INS0_INTERRUPT_EN_Pos     (24U)  /*!< Event interrupt enable */
+#define RTC_INTR_INS0_INTERRUPT_EN_Msk     (0x1UL << RTC_INTR_INS0_INTERRUPT_EN_Pos)
+#define RTC_INTR_INS0_INTERRUPT_EN         RTC_INTR_INS0_INTERRUPT_EN_Msk
+
+/* Schools of RTC_INTR_INS1 */
+#define RTC_INTR_INS1_INT_SECOND_Pos       (0U)  /*!< Event interrupt seconds */
+#define RTC_INTR_INS1_INT_SECOND_Msk       (0xFFUL << RTC_INTR_INS1_INT_SECOND_Pos)
+#define RTC_INTR_INS1_INT_SECOND           RTC_INTR_INS1_INT_SECOND_Msk
+#define RTC_INTR_INS1_INT_MINUTE_Pos       (8U)  /*!< Event interrupt minutes */
+#define RTC_INTR_INS1_INT_MINUTE_Msk       (0xFFUL << RTC_INTR_INS1_INT_MINUTE_Pos)
+#define RTC_INTR_INS1_INT_MINUTE           RTC_INTR_INS1_INT_MINUTE_Msk
+#define RTC_INTR_INS1_INT_HOUR_Pos         (16U)  /*!< Event interrupt hours */
+#define RTC_INTR_INS1_INT_HOUR_Msk         (0xFFUL << RTC_INTR_INS1_INT_HOUR_Pos)
+#define RTC_INTR_INS1_INT_HOUR             RTC_INTR_INS1_INT_HOUR_Msk
+#define RTC_INTR_INS1_INTERRUPT_EN_Pos     (24U)  /*!< Event interrupt enable */
+#define RTC_INTR_INS1_INTERRUPT_EN_Msk     (0x1UL << RTC_INTR_INS1_INTERRUPT_EN_Pos)
+#define RTC_INTR_INS1_INTERRUPT_EN         RTC_INTR_INS1_INTERRUPT_EN_Msk
+
+/* Schools of RTC_CSTW */
+#define RTC_CSTW_ENABLE_Pos                (0U)  /*!< Stopwatch enable */
+#define RTC_CSTW_ENABLE_Msk                (0x1UL << RTC_CSTW_ENABLE_Pos)
+#define RTC_CSTW_ENABLE                    RTC_CSTW_ENABLE_Msk
+#define RTC_CSTW_AUTO_SAVE_Pos             (1U)  /*!< Stopwatch auto-save */
+#define RTC_CSTW_AUTO_SAVE_Msk             (0x1UL << RTC_CSTW_AUTO_SAVE_Pos)
+#define RTC_CSTW_AUTO_SAVE                 RTC_CSTW_AUTO_SAVE_Msk
+
+/* Schools of RTC_RSTW */
+#define RTC_RSTW_RESET_Pos                 (0U)  /*!< Write 1 to reset stopwatch */
+#define RTC_RSTW_RESET_Msk                 (0x1UL << RTC_RSTW_RESET_Pos)
+#define RTC_RSTW_RESET                     RTC_RSTW_RESET_Msk
+
+/* Schools of RTC_CTSTW */
+#define RTC_CTSTW_CAPTURE_Pos              (0U)  /*!< Write 1 to capture stopwatch */
+#define RTC_CTSTW_CAPTURE_Msk              (0x1UL << RTC_CTSTW_CAPTURE_Pos)
+#define RTC_CTSTW_CAPTURE                  RTC_CTSTW_CAPTURE_Msk
+
+/* Schools of RTC_TSTW */
+#define RTC_TSTW_MILLISECOND_Pos           (0U)  /*!< Stopwatch hundredths (BCD 00-99) */
+#define RTC_TSTW_MILLISECOND_Msk           (0xFFUL << RTC_TSTW_MILLISECOND_Pos)
+#define RTC_TSTW_MILLISECOND               RTC_TSTW_MILLISECOND_Msk
+#define RTC_TSTW_SECOND_Pos                (8U)  /*!< Stopwatch seconds (BCD 00-59) */
+#define RTC_TSTW_SECOND_Msk                (0x7FUL << RTC_TSTW_SECOND_Pos)
+#define RTC_TSTW_SECOND                    RTC_TSTW_SECOND_Msk
+#define RTC_TSTW_MINUTE_Pos                (15U)  /*!< Stopwatch minutes (BCD 00-59) */
+#define RTC_TSTW_MINUTE_Msk                (0x7FUL << RTC_TSTW_MINUTE_Pos)
+#define RTC_TSTW_MINUTE                    RTC_TSTW_MINUTE_Msk
+#define RTC_TSTW_HOUR_Pos                  (22U)  /*!< Stopwatch hours (BCD 00-99) */
+#define RTC_TSTW_HOUR_Msk                  (0xFFUL << RTC_TSTW_HOUR_Pos)
+#define RTC_TSTW_HOUR                      RTC_TSTW_HOUR_Msk
+
+/* Schools of RTC_STT */
+#define RTC_STT_INT_TXFF_FULL_Pos          (0U)  /*!< Interrupt TX FIFO full */
+#define RTC_STT_INT_TXFF_FULL_Msk          (0x1UL << RTC_STT_INT_TXFF_FULL_Pos)
+#define RTC_STT_INT_TXFF_FULL              RTC_STT_INT_TXFF_FULL_Msk
+#define RTC_STT_INT_TXFF_EMPTY_Pos         (1U)  /*!< Interrupt TX FIFO empty */
+#define RTC_STT_INT_TXFF_EMPTY_Msk         (0x1UL << RTC_STT_INT_TXFF_EMPTY_Pos)
+#define RTC_STT_INT_TXFF_EMPTY             RTC_STT_INT_TXFF_EMPTY_Msk
+
+/* Schools of RTC_CLKS */
+#define RTC_CLKS_CLK_FAILURE_Pos           (0U)  /*!< Clock failure flag */
+#define RTC_CLKS_CLK_FAILURE_Msk           (0x1UL << RTC_CLKS_CLK_FAILURE_Pos)
+#define RTC_CLKS_CLK_FAILURE               RTC_CLKS_CLK_FAILURE_Msk
+#define RTC_CLKS_ADDR_FAILURE_Pos          (1U)  /*!< Failed access address */
+#define RTC_CLKS_ADDR_FAILURE_Msk          (0xFFUL << RTC_CLKS_ADDR_FAILURE_Pos)
+#define RTC_CLKS_ADDR_FAILURE              RTC_CLKS_ADDR_FAILURE_Msk
+#define RTC_CLKS_CMD_FAILURE_Pos           (9U)  /*!< Failed access direction */
+#define RTC_CLKS_CMD_FAILURE_Msk           (0x1UL << RTC_CLKS_CMD_FAILURE_Pos)
+#define RTC_CLKS_CMD_FAILURE               RTC_CLKS_CMD_FAILURE_Msk
 
 /* =========================== Peripheral base address / instance ==================== */
 #define AES_BASE        0x40000000UL

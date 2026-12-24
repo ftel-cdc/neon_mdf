@@ -726,7 +726,7 @@ static neon_status_t spi_configure_pins(SPI_TypeDef *instance, neon_spi_mode_t m
     };
     uint32_t index = spi_index(instance);
     uint32_t count = mode == NEON_SPI_MODE_SLAVE || select == NEON_SPI_SLAVE_SELECT_0 ? 4U : 3U;
-    return gt32u2086_syscsr_configure_pins(&spi_pins[index], routes[index], count, 0U);
+    return gt32u2086_syscsr_configure_pins(&spi_pins[index], routes[index], count);
 }
 
 static uint8_t spi_is_valid_instance(const SPI_TypeDef *instance) {

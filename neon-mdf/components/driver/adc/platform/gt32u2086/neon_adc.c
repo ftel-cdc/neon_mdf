@@ -15,7 +15,7 @@
 ==================================================================================================*/
 #define ADC_CHANNEL_MAX 15U
 #define ADC_SAMPLE_SLOTS_MAX 16U
-#define ADC_SAMPLE_VALUE_MASK 0xFFFU
+#define ADC_SAMPLE_VALUE_MASK ADC_SAMPLE0_VALUE_Msk
 #define ADC_DEFAULT_SAMPCLK_LOW 12U
 #define ADC_DEFAULT_SAMPCLK_HIGH 4U
 #define ADC_DEFAULT_SETUP_WAIT 32U

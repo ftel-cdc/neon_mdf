@@ -23,8 +23,6 @@
 *                                        DEFINES AND MACROS
 ==================================================================================================*/
 #define GPIO_PIN_MASK GPIO_OE_EN_Msk
-#define GPIO_GPIOA_JTAG_PIN_MASK                                                                                       \
-    (NEON_GPIO_PIN_0 | NEON_GPIO_PIN_1 | NEON_GPIO_PIN_2 | NEON_GPIO_PIN_3 | NEON_GPIO_PIN_4)
 
 /*==================================================================================================
 *                                   PRIVATE FUNCTION PROTOTYPES
@@ -33,7 +31,6 @@
 static uint8_t gpio_is_valid_instance(GPIO_TypeDef const *instance);
 static uint8_t gpio_is_valid_pin_mask(uint32_t pin_mask);
 static uint8_t gpio_is_valid_config(const neon_gpio_config_t *config);
-static neon_status_t gpio_claim_jtag_pins(GPIO_TypeDef const *instance, uint32_t pin_mask);
 static neon_status_t gpio_get_crm_peripheral(GPIO_TypeDef const *instance, neon_crm_peripheral_t *peripheral);
 static void gpio_make_pad_config(const neon_gpio_config_t *init, gt32u2086_syscsr_pad_config_t *pad_config);
 
@@ -99,11 +96,6 @@ neon_status_t neon_gpio_init(GPIO_TypeDef *instance, const neon_gpio_config_t *i
     }
 
     status = neon_gpio_clock_enable(instance);
-    if (status != NEON_OK) {
-        return status;
-    }
-
-    status = gpio_claim_jtag_pins(instance, pin_mask);
     if (status != NEON_OK) {
         return status;
     }
@@ -340,17 +332,6 @@ static uint8_t gpio_is_valid_config(const neon_gpio_config_t *config) {
             (config->initial_state <= NEON_GPIO_PIN_SET))
                ? 1U
                : 0U;
-}
-
-static neon_status_t gpio_claim_jtag_pins(GPIO_TypeDef const *instance, uint32_t pin_mask) {
-    if ((instance != GPIOA) || ((pin_mask & GPIO_GPIOA_JTAG_PIN_MASK) == 0UL)) {
-        return NEON_OK;
-    }
-
-    /* PA0..PA4 share physical pins with JTAG. Requesting them to do GPIO means releasing the JTAG route.
-   * If the route is locked while on, SYSCSR returns NEON_LOCKED and config stops before seeing
-   * GPIO/PAD. change */
-    return neon_syscsr_set_jtag_mux(0U);
 }
 
 static neon_status_t gpio_get_crm_peripheral(GPIO_TypeDef const *instance, neon_crm_peripheral_t *peripheral) {

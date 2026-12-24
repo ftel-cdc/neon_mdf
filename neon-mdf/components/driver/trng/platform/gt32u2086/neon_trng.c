@@ -13,14 +13,6 @@
 /*==================================================================================================
 *                                        DEFINES AND MACROS
 ==================================================================================================*/
-#define RNG_REC_EN_Msk (1UL << 0)
-#define RNG_REC_MODE_Msk (1UL << 1)
-#define RNG_TREG_TWARM_Pos 0U
-#define RNG_TREG_TWARM_Msk (0x3FFUL << RNG_TREG_TWARM_Pos)
-#define RNG_VLD_RNUM_Msk (1UL << 0)
-#define RNG_LFSRSTT_DONE_Msk (1UL << 0)
-#define RNG_LFSRSTT_ERROR_Pos 1U
-#define RNG_LFSRSTT_ERROR_Msk (0x1FUL << RNG_LFSRSTT_ERROR_Pos)
 #define TRNG_BIST_LFSR0_LEN 0x3FU
 #define TRNG_BIST_LFSR1_LEN 0x7FU
 #define TRNG_BIST_LFSR2_LEN 0x1FFU

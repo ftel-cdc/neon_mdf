@@ -2599,16 +2599,88 @@ peripherals:
       RNG : 0x44030000 - 0x4403FFFF (64 KB)
       Reference: dti_trng_ug_rev1p0.pdf
     registers:
-      - {name: REC,               offset: 0x000, size: 32, access: rw, reset: 0x00000000, description: "Random Engine Control Register bit[0] EN | bit[1] MODE"}
-      - {name: TREG,              offset: 0x004, size: 32, access: rw, reset: 0x0000000A, description: "Timing Register bit[9:0] TWARM"}
-      - {name: LFSR0,             offset: 0x008, size: 32, access: rw, reset: 0x0000003F, description: "LFSR Test Register 0 (6-bit) bit[5:0] LEN"}
-      - {name: LFSR1,             offset: 0x00C, size: 32, access: rw, reset: 0x0000007F, description: "LFSR Test Register 1 (7-bit) bit[6:0] LEN"}
-      - {name: LFSR2,             offset: 0x010, size: 32, access: rw, reset: 0x000001FF, description: "LFSR Test Register 2 (9-bit) bit[8:0] LEN"}
-      - {name: LFSR3,             offset: 0x014, size: 32, access: rw, reset: 0x000003FF, description: "LFSR Test Register 3 (10-bit) bit[9:0] LEN"}
-      - {name: LFSR4,             offset: 0x018, size: 32, access: rw, reset: 0xFFFFFFFF, description: "LFSR Test Register 4 (32-bit) bit[31:0] LEN"}
-      - {name: DAT,               offset: 0x01C, size: 32, access: ro, reset: 0x00000000, description: "Random Data Register bit[31:0] RNUM"}
-      - {name: VLD,               offset: 0x020, size: 32, access: ro, reset: 0x00000000, description: "Random Data Valid Register bit[0] RNUM"}
-      - {name: LFSRSTT,           offset: 0x024, size: 32, access: ro, reset: 0x0000003E, description: "LFSR Test Status Register bit[0] DONE | bit[5:1] ERROR"}
+      - name: REC
+        offset: 0x000
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "Random Engine Control Register bit[0] EN | bit[1] MODE"
+        fields:
+          - {name: EN,   bit_offset: 0, bit_width: 1, description: "Enable random engine"}
+          - {name: MODE, bit_offset: 1, bit_width: 1, description: "0=normal TRNG mode, 1=LFSR test mode"}
+      - name: TREG
+        offset: 0x004
+        size: 32
+        access: rw
+        reset: 0x0000000A
+        description: "Timing Register bit[9:0] TWARM"
+        fields:
+          - {name: TWARM, bit_offset: 0, bit_width: 10, description: "Warm-up time count"}
+      - name: LFSR0
+        offset: 0x008
+        size: 32
+        access: rw
+        reset: 0x0000003F
+        description: "LFSR Test Register 0 (6-bit) bit[5:0] LEN"
+        fields:
+          - {name: LEN, bit_offset: 0, bit_width: 6, description: "LFSR test 0 length"}
+      - name: LFSR1
+        offset: 0x00C
+        size: 32
+        access: rw
+        reset: 0x0000007F
+        description: "LFSR Test Register 1 (7-bit) bit[6:0] LEN"
+        fields:
+          - {name: LEN, bit_offset: 0, bit_width: 7, description: "LFSR test 1 length"}
+      - name: LFSR2
+        offset: 0x010
+        size: 32
+        access: rw
+        reset: 0x000001FF
+        description: "LFSR Test Register 2 (9-bit) bit[8:0] LEN"
+        fields:
+          - {name: LEN, bit_offset: 0, bit_width: 9, description: "LFSR test 2 length"}
+      - name: LFSR3
+        offset: 0x014
+        size: 32
+        access: rw
+        reset: 0x000003FF
+        description: "LFSR Test Register 3 (10-bit) bit[9:0] LEN"
+        fields:
+          - {name: LEN, bit_offset: 0, bit_width: 10, description: "LFSR test 3 length"}
+      - name: LFSR4
+        offset: 0x018
+        size: 32
+        access: rw
+        reset: 0xFFFFFFFF
+        description: "LFSR Test Register 4 (32-bit) bit[31:0] LEN"
+        fields:
+          - {name: LEN, bit_offset: 0, bit_width: 32, description: "LFSR test 4 length"}
+      - name: DAT
+        offset: 0x01C
+        size: 32
+        access: ro
+        reset: 0x00000000
+        description: "Random Data Register bit[31:0] RNUM"
+        fields:
+          - {name: RNUM, bit_offset: 0, bit_width: 32, description: "32-bit random output word"}
+      - name: VLD
+        offset: 0x020
+        size: 32
+        access: ro
+        reset: 0x00000000
+        description: "Random Data Valid Register bit[0] RNUM"
+        fields:
+          - {name: RNUM, bit_offset: 0, bit_width: 1, description: "Random data valid flag"}
+      - name: LFSRSTT
+        offset: 0x024
+        size: 32
+        access: ro
+        reset: 0x0000003E
+        description: "LFSR Test Status Register bit[0] DONE | bit[5:1] ERROR"
+        fields:
+          - {name: DONE,  bit_offset: 0, bit_width: 1, description: "LFSR test done"}
+          - {name: ERROR, bit_offset: 1, bit_width: 5, description: "LFSR test error flags"}
 
   - name: CRC
     base: 0x44040000
@@ -2617,16 +2689,90 @@ peripherals:
       CRC : 0x44040000 - 0x4404FFFF (64 KB)
       Reference: GT32U2086_CRC_Hardware_Specification_v2.0.docx.md
     registers:
-      - {name: VERSION,           offset: 0x000, size: 32, access: ro, reset: 0x00010000, description: "Version register bit[15:0] MINOR | bit[31:16] MAJOR"}
-      - {name: CTRL,              offset: 0x010, size: 32, access: rw, reset: 0x00000000, description: "Control register bit[0] EN | bit[15:8] DATA_LENGTH"}
-      - {name: GEN_POLY,          offset: 0x014, size: 32, access: rw, reset: 0x00000000, description: "Generator Polynomial register bit[7:0] VALUE"}
-      - {name: STATUS,            offset: 0x018, size: 32, access: ro, reset: 0x00000000, description: "Status register bit[0] FIFO_FULL | bit[1] FIFO_EMPTY | bit[4] CRC_DONE"}
-      - {name: RESULT,            offset: 0x01C, size: 32, access: ro, reset: 0x00000000, description: "CRC output value (8-bit) bit[7:0] VALUE"}
-      - {name: INT_RAW,           offset: 0x020, size: 32, access: rw, reset: 0x00000000, description: "Raw interrupt status bit[0] CRC_DONE; W1C"}
-      - {name: INT_STA,           offset: 0x024, size: 32, access: ro, reset: 0x00000000, description: "Masked interrupt status bit[0] CRC_DONE"}
-      - {name: INT_EN,            offset: 0x028, size: 32, access: rw, reset: 0x00000000, description: "Interrupt enable bit[0] CRC_DONE"}
-      - {name: INT_INJ,           offset: 0x02C, size: 32, access: rw, reset: 0x00000000, description: "Interrupt injection bit[0] CRC_DONE"}
-      - {name: DATAIN,            offset: 0x030, size: 32, access: rw, reset: 0x00000000, description: "Data input FIFO"}
+      - name: VERSION
+        offset: 0x000
+        size: 32
+        access: ro
+        reset: 0x00010000
+        description: "Version register bit[15:0] MINOR | bit[31:16] MAJOR"
+        fields:
+          - {name: MINOR, bit_offset: 0,  bit_width: 16, description: "Minor revision"}
+          - {name: MAJOR, bit_offset: 16, bit_width: 16, description: "Major revision"}
+      - name: CTRL
+        offset: 0x010
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "Control register bit[0] EN | bit[15:8] DATA_LENGTH"
+        fields:
+          - {name: EN,          bit_offset: 0, bit_width: 1, description: "Enable CRC calculation"}
+          - {name: DATA_LENGTH, bit_offset: 8, bit_width: 8, description: "Number of 32-bit input words"}
+      - name: GEN_POLY
+        offset: 0x014
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "Generator Polynomial register bit[7:0] VALUE"
+        fields:
+          - {name: VALUE, bit_offset: 0, bit_width: 8, description: "CRC-8 generator polynomial coefficients"}
+      - name: STATUS
+        offset: 0x018
+        size: 32
+        access: ro
+        reset: 0x00000000
+        description: "Status register bit[0] FIFO_FULL | bit[1] FIFO_EMPTY | bit[4] CRC_DONE"
+        fields:
+          - {name: FIFO_FULL,  bit_offset: 0, bit_width: 1, description: "Input FIFO full"}
+          - {name: FIFO_EMPTY, bit_offset: 1, bit_width: 1, description: "Input FIFO empty"}
+          - {name: CRC_DONE,   bit_offset: 4, bit_width: 1, description: "CRC calculation complete"}
+      - name: RESULT
+        offset: 0x01C
+        size: 32
+        access: ro
+        reset: 0x00000000
+        description: "CRC output value (8-bit) bit[7:0] VALUE"
+        fields:
+          - {name: VALUE, bit_offset: 0, bit_width: 8, description: "Computed 8-bit CRC result"}
+      - name: INT_RAW
+        offset: 0x020
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "Raw interrupt status bit[0] CRC_DONE; W1C"
+        fields:
+          - {name: CRC_DONE, bit_offset: 0, bit_width: 1, description: "CRC done raw interrupt flag (W1C)"}
+      - name: INT_STA
+        offset: 0x024
+        size: 32
+        access: ro
+        reset: 0x00000000
+        description: "Masked interrupt status bit[0] CRC_DONE"
+        fields:
+          - {name: CRC_DONE, bit_offset: 0, bit_width: 1, description: "CRC done masked interrupt status"}
+      - name: INT_EN
+        offset: 0x028
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "Interrupt enable bit[0] CRC_DONE"
+        fields:
+          - {name: CRC_DONE, bit_offset: 0, bit_width: 1, description: "CRC done interrupt enable"}
+      - name: INT_INJ
+        offset: 0x02C
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "Interrupt injection bit[0] CRC_DONE"
+        fields:
+          - {name: CRC_DONE, bit_offset: 0, bit_width: 1, description: "CRC done interrupt injection"}
+      - name: DATAIN
+        offset: 0x030
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "Data input FIFO"
+        fields:
+          - {name: VALUE, bit_offset: 0, bit_width: 32, description: "32-bit input data word"}
 
   - name: WDT
     base: 0x44050000
@@ -2635,13 +2781,67 @@ peripherals:
       WDT : 0x44050000 - 0x4405FFFF (64 KB)
       Reference: dti_wdt_ug_rev1p0 (1).pdf
     registers:
-      - {name: CR,                offset: 0x000, size: 32, access: rw, reset: 0x00000000, description: "Control Register bit[0] EN | bit[1] RM | bit[9:2] RPL | bit[10] DEBUG"}
-      - {name: TORR,              offset: 0x004, size: 32, access: rw, reset: 0x00000000, description: "Timeout Range Register bit[31:0] TOP"}
-      - {name: CCVR,              offset: 0x008, size: 32, access: ro, reset: 0x00000000, description: "Current Counter Value Register bit[31:0] CNT_VAL"}
-      - {name: CRR,               offset: 0x00C, size: 32, access: wo, reset: 0x00000000, description: "Counter Restart Register bit[7:0] CNT_RESTART; write 0x76 to restart; PDF labels W1C, header declares WO"}
-      - {name: STAT,              offset: 0x010, size: 32, access: ro, reset: 0x00000000, description: "Interrupt Status Register bit[0] ISR"}
-      - {name: EOI,               offset: 0x014, size: 32, access: ro, reset: 0x00000000, description: "Interrupt Clear Register bit[0] ICR; read clears interrupt"}
-      - {name: CLKS,              offset: 0x018, size: 32, access: ro, reset: 0x00000000, description: "Clock Status Register bit[0] CLK_FAILURE | bit[8:1] ADDR_FAILURE | bit[9] CMD_FAILURE"}
+      - name: CR
+        offset: 0x000
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "Control Register bit[0] EN | bit[1] RM | bit[9:2] RPL | bit[10] DEBUG"
+        fields:
+          - {name: EN,    bit_offset: 0,  bit_width: 1, description: "Watchdog enable"}
+          - {name: RM,    bit_offset: 1,  bit_width: 1, description: "Response mode: 0=reset, 1=interrupt then reset"}
+          - {name: RPL,   bit_offset: 2,  bit_width: 8, description: "Reset pulse length"}
+          - {name: DEBUG, bit_offset: 10, bit_width: 1, description: "Watchdog debug mode"}
+      - name: TORR
+        offset: 0x004
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "Timeout Range Register bit[31:0] TOP"
+        fields:
+          - {name: TOP, bit_offset: 0, bit_width: 32, description: "32-bit timeout preset value"}
+      - name: CCVR
+        offset: 0x008
+        size: 32
+        access: ro
+        reset: 0x00000000
+        description: "Current Counter Value Register bit[31:0] CNT_VAL"
+        fields:
+          - {name: CNT_VAL, bit_offset: 0, bit_width: 32, description: "Current down-counter value"}
+      - name: CRR
+        offset: 0x00C
+        size: 32
+        access: wo
+        reset: 0x00000000
+        description: "Counter Restart Register bit[7:0] CNT_RESTART; write 0x76 to restart"
+        fields:
+          - {name: CNT_RESTART, bit_offset: 0, bit_width: 8, description: "Write 0x76 to restart watchdog counter"}
+      - name: STAT
+        offset: 0x010
+        size: 32
+        access: ro
+        reset: 0x00000000
+        description: "Interrupt Status Register bit[0] ISR"
+        fields:
+          - {name: ISR, bit_offset: 0, bit_width: 1, description: "Watchdog interrupt status"}
+      - name: EOI
+        offset: 0x014
+        size: 32
+        access: ro
+        reset: 0x00000000
+        description: "Interrupt Clear Register bit[0] ICR; read clears interrupt"
+        fields:
+          - {name: ICR, bit_offset: 0, bit_width: 1, description: "Read clears watchdog interrupt"}
+      - name: CLKS
+        offset: 0x018
+        size: 32
+        access: ro
+        reset: 0x00000000
+        description: "Clock Status Register bit[0] CLK_FAILURE | bit[8:1] ADDR_FAILURE | bit[9] CMD_FAILURE"
+        fields:
+          - {name: CLK_FAILURE,  bit_offset: 0, bit_width: 1, description: "Clock failure flag"}
+          - {name: ADDR_FAILURE, bit_offset: 1, bit_width: 8, description: "Failed access address"}
+          - {name: CMD_FAILURE,  bit_offset: 9, bit_width: 1, description: "Failed access direction"}
 
   - name: TIM0
     base: 0x44060000
@@ -3451,7 +3651,14 @@ peripherals:
         fields:
           - {name: INTR_A, bit_offset: 0, bit_width: 8, description: "Inject interrupts for GPIO[7:0]"}
           - {name: RESERVED, bit_offset: 8, bit_width: 24, description: "Reserved in bits [31:8]"}
-      - {name: DATA_ALL, offset: 0x3FC, size: 32, access: rw, reset: 0x00000000, description: "PL061-compatible all-pin data alias bit[7:0] DATA"}
+      - name: DATA_ALL
+        offset: 0x3FC
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "PL061-compatible all-pin data alias bit[7:0] DATA"
+        fields:
+          - {name: DATA, bit_offset: 0, bit_width: 8, description: "Pin data for GPIO[7:0]"}
 
   - name: GPIOD
     base: 0x44100000
@@ -3494,28 +3701,188 @@ peripherals:
           - {name: MAJOR, bit_offset: 16, bit_width: 16, description: "Major version"}
       # Timing register names, offsets and reset values are taken from the v8
       # VP-generated flashc_regs.inc. Firmware normally leaves them at reset.
-      - {name: SET0_RD_TIMING,           offset: 0x010, size: 32, access: rw, reset: 0x00002224, description: "Set-0 read timing"}
-      - {name: SET0_CFG_TIMING,          offset: 0x014, size: 32, access: rw, reset: 0x00000222, description: "Set-0 configuration timing"}
-      - {name: SET0_PROG_TIMING0,        offset: 0x018, size: 32, access: rw, reset: 0x0078008A, description: "Set-0 program timing 0"}
-      - {name: SET0_PROG_TIMING1,        offset: 0x01C, size: 32, access: rw, reset: 0x0222008F, description: "Set-0 program timing 1"}
-      - {name: SET0_PROG_TIMING2,        offset: 0x020, size: 32, access: rw, reset: 0x0000F803, description: "Set-0 program timing 2"}
-      - {name: SET0_ERASE_TIMING0,       offset: 0x024, size: 32, access: rw, reset: 0x00000003, description: "Set-0 erase timing 0"}
-      - {name: SET0_SECTOR_ERASE_TIMING, offset: 0x028, size: 32, access: rw, reset: 0x26B182B8, description: "Set-0 sector erase timing"}
-      - {name: SET0_CHIP_RCV,            offset: 0x02C, size: 32, access: rw, reset: 0x00001356, description: "Set-0 chip erase recovery"}
-      - {name: SET0_CHIP_ERASE,          offset: 0x030, size: 32, access: rw, reset: 0x000BBFD0, description: "Set-0 chip erase timing"}
-      # Offsets 0x34..0x5C are the remaining set-0/set-1 timing registers.
-      # Keep their hardware names so generated headers match the v8 VP CSR.
-      - {name: SET0_DPSTB_TIMING,       offset: 0x034, size: 32, access: rw, reset: 0x00000050, description: "Set-0 deep-power standby timing"}
-      - {name: SET1_RD_TIMING,          offset: 0x038, size: 32, access: rw, reset: 0x00003334, description: "Set-1 read timing"}
-      - {name: SET1_CFG_TIMING,         offset: 0x03C, size: 32, access: rw, reset: 0x00000444, description: "Set-1 configuration timing"}
-      - {name: SET1_PROG_TIMING0,       offset: 0x040, size: 32, access: rw, reset: 0x01E001F4, description: "Set-1 program timing 0"}
-      - {name: SET1_PROG_TIMING1,       offset: 0x044, size: 32, access: rw, reset: 0x02220208, description: "Set-1 program timing 1"}
-      - {name: SET1_PROG_TIMING2,       offset: 0x048, size: 32, access: rw, reset: 0x00038409, description: "Set-1 program timing 2"}
-      - {name: SET1_ERASE_TIMING0,      offset: 0x04C, size: 32, access: rw, reset: 0x00000009, description: "Set-1 erase timing 0"}
-      - {name: SET1_SECTOR_ERASE_TIMING, offset: 0x050, size: 32, access: rw, reset: 0x8CA57E40, description: "Set-1 sector erase timing"}
-      - {name: SET1_CHIP_RCV,           offset: 0x054, size: 32, access: rw, reset: 0x00004650, description: "Set-1 chip erase recovery"}
-      - {name: SET1_CHIP_ERASE,         offset: 0x058, size: 32, access: rw, reset: 0x002AB980, description: "Set-1 chip erase timing"}
-      - {name: SET1_DPSTB_TIMING,       offset: 0x05C, size: 32, access: rw, reset: 0x00000122, description: "Set-1 deep-power standby timing"}
+      - name: SET0_RD_TIMING
+        offset: 0x010
+        size: 32
+        access: rw
+        reset: 0x00002224
+        description: "Set-0 read timing"
+        fields:
+          - {name: T_OE, bit_offset: 0,  bit_width: 4, description: "Output enable time"}
+          - {name: T_AA, bit_offset: 4,  bit_width: 4, description: "Address access time"}
+          - {name: T_CE, bit_offset: 8,  bit_width: 4, description: "Chip enable time"}
+          - {name: T_RC, bit_offset: 12, bit_width: 4, description: "Read cycle time"}
+      - name: SET0_CFG_TIMING
+        offset: 0x014
+        size: 32
+        access: rw
+        reset: 0x00000222
+        description: "Set-0 configuration timing"
+        fields:
+          - {name: T_CFS,    bit_offset: 0, bit_width: 4, description: "Configuration setup time"}
+          - {name: T_CONFEN, bit_offset: 4, bit_width: 4, description: "Configuration enable pulse duration"}
+          - {name: T_CFH,    bit_offset: 8, bit_width: 4, description: "Configuration hold time"}
+      - name: SET0_PROG_TIMING0
+        offset: 0x018
+        size: 32
+        access: rw
+        reset: 0x0078008A
+        description: "Set-0 program timing 0"
+        fields:
+          - {name: T_NVS, bit_offset: 0,  bit_width: 16, description: "NVSTR setup time"}
+          - {name: T_PGS, bit_offset: 16, bit_width: 16, description: "Program setup time"}
+      - name: SET0_PROG_TIMING1
+        offset: 0x01C
+        size: 32
+        access: rw
+        reset: 0x0222008F
+        description: "Set-0 program timing 1"
+        fields:
+          - {name: T_PROG, bit_offset: 0,  bit_width: 16, description: "Program pulse duration"}
+          - {name: T_PGH,  bit_offset: 16, bit_width: 4,  description: "Program hold time"}
+          - {name: T_ADH,  bit_offset: 20, bit_width: 4,  description: "Address hold time"}
+          - {name: T_ADS,  bit_offset: 24, bit_width: 4,  description: "Address setup time"}
+      - name: SET0_PROG_TIMING2
+        offset: 0x020
+        size: 32
+        access: rw
+        reset: 0x0000F803
+        description: "Set-0 program timing 2"
+        fields:
+          - {name: T_RW,       bit_offset: 0, bit_width: 9,  description: "Read/write recovery time"}
+          - {name: T_PROG_RCV, bit_offset: 9, bit_width: 16, description: "Program recovery time"}
+      - name: SET0_ERASE_TIMING0
+        offset: 0x024
+        size: 32
+        access: rw
+        reset: 0x00000003
+        description: "Set-0 erase timing 0"
+        fields:
+          - {name: T_RW, bit_offset: 0, bit_width: 9, description: "Erase read/write recovery time"}
+      - name: SET0_SECTOR_ERASE_TIMING
+        offset: 0x028
+        size: 32
+        access: rw
+        reset: 0x26B182B8
+        description: "Set-0 sector erase timing"
+        fields:
+          - {name: T_SECTOR_ERASE, bit_offset: 0,  bit_width: 19, description: "Sector erase pulse duration"}
+          - {name: T_SECTOR_RCV,   bit_offset: 19, bit_width: 13, description: "Sector erase recovery time"}
+      - name: SET0_CHIP_RCV
+        offset: 0x02C
+        size: 32
+        access: rw
+        reset: 0x00001356
+        description: "Set-0 chip erase recovery"
+        fields:
+          - {name: T_CHIP_RCV, bit_offset: 0, bit_width: 16, description: "Chip erase recovery time"}
+      - name: SET0_CHIP_ERASE
+        offset: 0x030
+        size: 32
+        access: rw
+        reset: 0x000BBFD0
+        description: "Set-0 chip erase timing"
+        fields:
+          - {name: T_CHIP_ERASE, bit_offset: 0, bit_width: 32, description: "Chip erase pulse duration"}
+      - name: SET0_DPSTB_TIMING
+        offset: 0x034
+        size: 32
+        access: rw
+        reset: 0x00000050
+        description: "Set-0 deep-power standby timing"
+        fields:
+          - {name: T_WUP, bit_offset: 0, bit_width: 16, description: "Deep-power standby wake-up time"}
+      - name: SET1_RD_TIMING
+        offset: 0x038
+        size: 32
+        access: rw
+        reset: 0x00003334
+        description: "Set-1 read timing"
+        fields:
+          - {name: T_OE, bit_offset: 0,  bit_width: 4, description: "Output enable time"}
+          - {name: T_AA, bit_offset: 4,  bit_width: 4, description: "Address access time"}
+          - {name: T_CE, bit_offset: 8,  bit_width: 4, description: "Chip enable time"}
+          - {name: T_RC, bit_offset: 12, bit_width: 4, description: "Read cycle time"}
+      - name: SET1_CFG_TIMING
+        offset: 0x03C
+        size: 32
+        access: rw
+        reset: 0x00000444
+        description: "Set-1 configuration timing"
+        fields:
+          - {name: T_CFS,    bit_offset: 0, bit_width: 4, description: "Configuration setup time"}
+          - {name: T_CONFEN, bit_offset: 4, bit_width: 4, description: "Configuration enable pulse duration"}
+          - {name: T_CFH,    bit_offset: 8, bit_width: 4, description: "Configuration hold time"}
+      - name: SET1_PROG_TIMING0
+        offset: 0x040
+        size: 32
+        access: rw
+        reset: 0x01E001F4
+        description: "Set-1 program timing 0"
+        fields:
+          - {name: T_NVS, bit_offset: 0,  bit_width: 16, description: "NVSTR setup time"}
+          - {name: T_PGS, bit_offset: 16, bit_width: 16, description: "Program setup time"}
+      - name: SET1_PROG_TIMING1
+        offset: 0x044
+        size: 32
+        access: rw
+        reset: 0x02220208
+        description: "Set-1 program timing 1"
+        fields:
+          - {name: T_PROG, bit_offset: 0,  bit_width: 16, description: "Program pulse duration"}
+          - {name: T_PGH,  bit_offset: 16, bit_width: 4,  description: "Program hold time"}
+          - {name: T_ADH,  bit_offset: 20, bit_width: 4,  description: "Address hold time"}
+          - {name: T_ADS,  bit_offset: 24, bit_width: 4,  description: "Address setup time"}
+      - name: SET1_PROG_TIMING2
+        offset: 0x048
+        size: 32
+        access: rw
+        reset: 0x00038409
+        description: "Set-1 program timing 2"
+        fields:
+          - {name: T_RW,       bit_offset: 0, bit_width: 9,  description: "Read/write recovery time"}
+          - {name: T_PROG_RCV, bit_offset: 9, bit_width: 16, description: "Program recovery time"}
+      - name: SET1_ERASE_TIMING0
+        offset: 0x04C
+        size: 32
+        access: rw
+        reset: 0x00000009
+        description: "Set-1 erase timing 0"
+        fields:
+          - {name: T_RW, bit_offset: 0, bit_width: 9, description: "Erase read/write recovery time"}
+      - name: SET1_SECTOR_ERASE_TIMING
+        offset: 0x050
+        size: 32
+        access: rw
+        reset: 0x8CA57E40
+        description: "Set-1 sector erase timing"
+        fields:
+          - {name: T_SECTOR_ERASE, bit_offset: 0,  bit_width: 19, description: "Sector erase pulse duration"}
+          - {name: T_SECTOR_RCV,   bit_offset: 19, bit_width: 13, description: "Sector erase recovery time"}
+      - name: SET1_CHIP_RCV
+        offset: 0x054
+        size: 32
+        access: rw
+        reset: 0x00004650
+        description: "Set-1 chip erase recovery"
+        fields:
+          - {name: T_CHIP_RCV, bit_offset: 0, bit_width: 16, description: "Chip erase recovery time"}
+      - name: SET1_CHIP_ERASE
+        offset: 0x058
+        size: 32
+        access: rw
+        reset: 0x002AB980
+        description: "Set-1 chip erase timing"
+        fields:
+          - {name: T_CHIP_ERASE, bit_offset: 0, bit_width: 32, description: "Chip erase pulse duration"}
+      - name: SET1_DPSTB_TIMING
+        offset: 0x05C
+        size: 32
+        access: rw
+        reset: 0x00000122
+        description: "Set-1 deep-power standby timing"
+        fields:
+          - {name: T_WUP, bit_offset: 0, bit_width: 16, description: "Deep-power standby wake-up time"}
       - name: COMMAND
         offset: 0x060
         size: 32
@@ -3525,7 +3892,14 @@ peripherals:
         fields:
           - {name: START,      bit_offset: 0, bit_width: 1, description: "Start command; hardware clears it on completion"}
           - {name: CMD_OPCODE, bit_offset: 1, bit_width: 3, description: "1=INIT, 2=SECTOR_ERASE, 3=CHIP_ERASE, 5=DPSTB_ENTRY, 6=DPSTB_EXIT"}
-      - {name: CMD_ADDR, offset: 0x064, size: 32, access: rw, reset: 0x00000000, description: "Logical SoC address used by erase commands"}
+      - name: CMD_ADDR
+        offset: 0x064
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "Logical SoC address used by erase commands"
+        fields:
+          - {name: LOGICAL_ADDR, bit_offset: 0, bit_width: 32, description: "Logical byte address"}
       - name: SLOT_COMMAND
         offset: 0x068
         size: 32
@@ -4216,7 +4590,15 @@ peripherals:
     description: |
       ADC - GT32U2086 v8 23-register ADC controller.
     registers:
-      - {name: VERSION,     offset: 0x000, size: 32, access: ro, reset: 0x00010000, description: "Version: minor[15:0], major[31:16]"}
+      - name: VERSION
+        offset: 0x000
+        size: 32
+        access: ro
+        reset: 0x00010000
+        description: "Version: minor[15:0], major[31:16]"
+        fields:
+          - {name: MINOR, bit_offset: 0,  bit_width: 16, description: "Minor revision"}
+          - {name: MAJOR, bit_offset: 16, bit_width: 16, description: "Major revision"}
       - name: CTRL
         offset: 0x004
         size: 32
@@ -4244,7 +4626,14 @@ peripherals:
           - {name: DONE, bit_offset: 0, bit_width: 1, description: "Conversion complete"}
           - {name: READY, bit_offset: 1, bit_width: 1, description: "Result ready"}
           - {name: BUSY, bit_offset: 2, bit_width: 1, description: "Conversion busy"}
-      - {name: DATA,       offset: 0x010, size: 32, access: ro, reset: 0x00000000, description: "12-bit averaged conversion data"}
+      - name: DATA
+        offset: 0x010
+        size: 32
+        access: ro
+        reset: 0x00000000
+        description: "12-bit averaged conversion data"
+        fields:
+          - {name: VALUE, bit_offset: 0, bit_width: 12, description: "12-bit conversion result"}
       - name: TIMING
         offset: 0x014
         size: 32
@@ -4263,22 +4652,22 @@ peripherals:
         description: "Sample averaging count"
         fields:
           - {name: SAMPLE_COUNT, bit_offset: 0, bit_width: 5, description: "Number of samples"}
-      - {name: SAMPLE0, offset: 0x01C, size: 32, access: ro, reset: 0x00000000, description: "12-bit sample slot 0"}
-      - {name: SAMPLE1, offset: 0x020, size: 32, access: ro, reset: 0x00000000, description: "12-bit sample slot 1"}
-      - {name: SAMPLE2, offset: 0x024, size: 32, access: ro, reset: 0x00000000, description: "12-bit sample slot 2"}
-      - {name: SAMPLE3, offset: 0x028, size: 32, access: ro, reset: 0x00000000, description: "12-bit sample slot 3"}
-      - {name: SAMPLE4, offset: 0x02C, size: 32, access: ro, reset: 0x00000000, description: "12-bit sample slot 4"}
-      - {name: SAMPLE5, offset: 0x030, size: 32, access: ro, reset: 0x00000000, description: "12-bit sample slot 5"}
-      - {name: SAMPLE6, offset: 0x034, size: 32, access: ro, reset: 0x00000000, description: "12-bit sample slot 6"}
-      - {name: SAMPLE7, offset: 0x038, size: 32, access: ro, reset: 0x00000000, description: "12-bit sample slot 7"}
-      - {name: SAMPLE8, offset: 0x03C, size: 32, access: ro, reset: 0x00000000, description: "12-bit sample slot 8"}
-      - {name: SAMPLE9, offset: 0x040, size: 32, access: ro, reset: 0x00000000, description: "12-bit sample slot 9"}
-      - {name: SAMPLE10, offset: 0x044, size: 32, access: ro, reset: 0x00000000, description: "12-bit sample slot 10"}
-      - {name: SAMPLE11, offset: 0x048, size: 32, access: ro, reset: 0x00000000, description: "12-bit sample slot 11"}
-      - {name: SAMPLE12, offset: 0x04C, size: 32, access: ro, reset: 0x00000000, description: "12-bit sample slot 12"}
-      - {name: SAMPLE13, offset: 0x050, size: 32, access: ro, reset: 0x00000000, description: "12-bit sample slot 13"}
-      - {name: SAMPLE14, offset: 0x054, size: 32, access: ro, reset: 0x00000000, description: "12-bit sample slot 14"}
-      - {name: SAMPLE15, offset: 0x058, size: 32, access: ro, reset: 0x00000000, description: "12-bit sample slot 15"}
+      - {name: SAMPLE0,  offset: 0x01C, size: 32, access: ro, reset: 0x00000000, description: "12-bit sample slot 0",  fields: [{name: VALUE, bit_offset: 0, bit_width: 12, description: "12-bit sample value"}]}
+      - {name: SAMPLE1,  offset: 0x020, size: 32, access: ro, reset: 0x00000000, description: "12-bit sample slot 1",  fields: [{name: VALUE, bit_offset: 0, bit_width: 12, description: "12-bit sample value"}]}
+      - {name: SAMPLE2,  offset: 0x024, size: 32, access: ro, reset: 0x00000000, description: "12-bit sample slot 2",  fields: [{name: VALUE, bit_offset: 0, bit_width: 12, description: "12-bit sample value"}]}
+      - {name: SAMPLE3,  offset: 0x028, size: 32, access: ro, reset: 0x00000000, description: "12-bit sample slot 3",  fields: [{name: VALUE, bit_offset: 0, bit_width: 12, description: "12-bit sample value"}]}
+      - {name: SAMPLE4,  offset: 0x02C, size: 32, access: ro, reset: 0x00000000, description: "12-bit sample slot 4",  fields: [{name: VALUE, bit_offset: 0, bit_width: 12, description: "12-bit sample value"}]}
+      - {name: SAMPLE5,  offset: 0x030, size: 32, access: ro, reset: 0x00000000, description: "12-bit sample slot 5",  fields: [{name: VALUE, bit_offset: 0, bit_width: 12, description: "12-bit sample value"}]}
+      - {name: SAMPLE6,  offset: 0x034, size: 32, access: ro, reset: 0x00000000, description: "12-bit sample slot 6",  fields: [{name: VALUE, bit_offset: 0, bit_width: 12, description: "12-bit sample value"}]}
+      - {name: SAMPLE7,  offset: 0x038, size: 32, access: ro, reset: 0x00000000, description: "12-bit sample slot 7",  fields: [{name: VALUE, bit_offset: 0, bit_width: 12, description: "12-bit sample value"}]}
+      - {name: SAMPLE8,  offset: 0x03C, size: 32, access: ro, reset: 0x00000000, description: "12-bit sample slot 8",  fields: [{name: VALUE, bit_offset: 0, bit_width: 12, description: "12-bit sample value"}]}
+      - {name: SAMPLE9,  offset: 0x040, size: 32, access: ro, reset: 0x00000000, description: "12-bit sample slot 9",  fields: [{name: VALUE, bit_offset: 0, bit_width: 12, description: "12-bit sample value"}]}
+      - {name: SAMPLE10, offset: 0x044, size: 32, access: ro, reset: 0x00000000, description: "12-bit sample slot 10", fields: [{name: VALUE, bit_offset: 0, bit_width: 12, description: "12-bit sample value"}]}
+      - {name: SAMPLE11, offset: 0x048, size: 32, access: ro, reset: 0x00000000, description: "12-bit sample slot 11", fields: [{name: VALUE, bit_offset: 0, bit_width: 12, description: "12-bit sample value"}]}
+      - {name: SAMPLE12, offset: 0x04C, size: 32, access: ro, reset: 0x00000000, description: "12-bit sample slot 12", fields: [{name: VALUE, bit_offset: 0, bit_width: 12, description: "12-bit sample value"}]}
+      - {name: SAMPLE13, offset: 0x050, size: 32, access: ro, reset: 0x00000000, description: "12-bit sample slot 13", fields: [{name: VALUE, bit_offset: 0, bit_width: 12, description: "12-bit sample value"}]}
+      - {name: SAMPLE14, offset: 0x054, size: 32, access: ro, reset: 0x00000000, description: "12-bit sample slot 14", fields: [{name: VALUE, bit_offset: 0, bit_width: 12, description: "12-bit sample value"}]}
+      - {name: SAMPLE15, offset: 0x058, size: 32, access: ro, reset: 0x00000000, description: "12-bit sample slot 15", fields: [{name: VALUE, bit_offset: 0, bit_width: 12, description: "12-bit sample value"}]}
 
   - name: TIM4
     base: 0x500B0000
@@ -4323,22 +4712,168 @@ peripherals:
       RTC : 0x500F0000 - 0x500FFFFF (64 KB)
       Reference: dti_rtc_ug_rev1p0.pdf
     registers:
-      - {name: RTIME,             offset: 0x000, size: 32, access: ro, reset: 0x00000000, description: "Current time register (BCD) bit[7:0] MILLISECOND | bit[14:8] SECOND | bit[21:15] MINUTE | bit[27:22] HOUR"}
-      - {name: RDATE,             offset: 0x004, size: 32, access: ro, reset: 0x00000000, description: "Current date register (BCD) bit[5:0] DATE | bit[9:6] DAY | bit[14:10] MONTH | bit[30:15] YEAR"}
-      - {name: TIMECFG,           offset: 0x008, size: 32, access: rw, reset: 0x00000000, description: "Time configuration register bit[6:0] SECOND | bit[13:7] MINUTE | bit[19:14] HOUR"}
-      - {name: DATECFG,           offset: 0x00C, size: 32, access: rw, reset: 0x00000000, description: "Date configuration register bit[5:0] DATE | bit[10:6] MONTH | bit[26:11] YEAR"}
-      - {name: CPSR,              offset: 0x010, size: 32, access: rw, reset: 0x00002710, description: "Counter prescaler register bit[25:0] DIV | bit[29:26] DLF_VALUE | bit[30] DLF_EN | bit[31] RTC_EN"}
-      - {name: ALAR0,             offset: 0x014, size: 32, access: rw, reset: 0x00000000, description: "Alarm 0 duration register bit[15:0] ALARM_TIME"}
-      - {name: ALAR1_INS0,        offset: 0x018, size: 32, access: rw, reset: 0x00000000, description: "Alarm 1 channel 0 register bit[6:0] ALARM_SECOND | bit[13:7] ALARM_MINUTE | bit[19:14] ALARM_HOUR | bit[20] ALARM_EN | bit[21] ALARM_ON; ALARM_ON bit[21] is RO"}
-      - {name: ALAR1_INS1,        offset: 0x01C, size: 32, access: rw, reset: 0x00000000, description: "Alarm 1 channel 1 register bit[6:0] ALARM_SECOND | bit[13:7] ALARM_MINUTE | bit[19:14] ALARM_HOUR | bit[20] ALARM_EN | bit[21] ALARM_ON; ALARM_ON bit[21] is RO"}
-      - {name: INTR_INS0,         offset: 0x020, size: 32, access: rw, reset: 0x00000000, description: "Event interrupt channel 0 register bit[7:0] INT_SECOND | bit[15:8] INT_MINUTE | bit[23:16] INT_HOUR | bit[24] INT_EN"}
-      - {name: INTR_INS1,         offset: 0x024, size: 32, access: rw, reset: 0x00000000, description: "Event interrupt channel 1 register bit[7:0] INT_SECOND | bit[15:8] INT_MINUTE | bit[23:16] INT_HOUR | bit[24] INT_EN"}
-      - {name: CSTW,              offset: 0x028, size: 32, access: rw, reset: 0x00000002, description: "Control stopwatch register bit[0] ENABLE | bit[1] AUTO_SAVE"}
-      - {name: RSTW,              offset: 0x02C, size: 32, access: rw, reset: 0x00000000, description: "Reset stopwatch register bit[0] RESET"}
-      - {name: CTSTW,             offset: 0x030, size: 32, access: rw, reset: 0x00000000, description: "Capture stopwatch register bit[0] CAPTURE"}
-      - {name: TSTW,              offset: 0x034, size: 32, access: ro, reset: 0x00000000, description: "Captured stopwatch time register (BCD) bit[7:0] MILLISECOND | bit[14:8] SECOND | bit[21:15] MINUTE | bit[29:22] HOUR"}
-      - {name: STT,               offset: 0x038, size: 32, access: ro, reset: 0x00000000, description: "Status register bit[0] INT_TXFF_FULL | bit[1] INT_TXFF_EMPTY"}
-      - {name: CLKS,              offset: 0x03C, size: 32, access: ro, reset: 0x00000000, description: "Clock status register (Read-to-Clear) bit[0] CLK_FAILURE | bit[8:1] ADDR_FAILURE | bit[9] CMD_FAILURE; read-to-clear"}
+      - name: RTIME
+        offset: 0x000
+        size: 32
+        access: ro
+        reset: 0x00000000
+        description: "Current time register (BCD) bit[7:0] MILLISECOND | bit[14:8] SECOND | bit[21:15] MINUTE | bit[27:22] HOUR"
+        fields:
+          - {name: MILLISECOND, bit_offset: 0,  bit_width: 8, description: "Hundredths of a second (BCD 00-99)"}
+          - {name: SECOND,      bit_offset: 8,  bit_width: 7, description: "Seconds (BCD 00-59)"}
+          - {name: MINUTE,      bit_offset: 15, bit_width: 7, description: "Minutes (BCD 00-59)"}
+          - {name: HOUR,        bit_offset: 22, bit_width: 6, description: "Hours (BCD 00-23)"}
+      - name: RDATE
+        offset: 0x004
+        size: 32
+        access: ro
+        reset: 0x00000000
+        description: "Current date register (BCD) bit[5:0] DATE | bit[9:6] DAY | bit[14:10] MONTH | bit[30:15] YEAR"
+        fields:
+          - {name: DATE,  bit_offset: 0,  bit_width: 6,  description: "Day of month (BCD 01-31)"}
+          - {name: DAY,   bit_offset: 6,  bit_width: 4,  description: "Day of week"}
+          - {name: MONTH, bit_offset: 10, bit_width: 5,  description: "Month (BCD 01-12)"}
+          - {name: YEAR,  bit_offset: 15, bit_width: 16, description: "Year (BCD 0000-9999)"}
+      - name: TIMECFG
+        offset: 0x008
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "Time configuration register bit[6:0] SECOND | bit[13:7] MINUTE | bit[19:14] HOUR"
+        fields:
+          - {name: SECOND, bit_offset: 0,  bit_width: 7, description: "Configured seconds (BCD 00-59)"}
+          - {name: MINUTE, bit_offset: 7,  bit_width: 7, description: "Configured minutes (BCD 00-59)"}
+          - {name: HOUR,   bit_offset: 14, bit_width: 6, description: "Configured hours (BCD 00-23)"}
+      - name: DATECFG
+        offset: 0x00C
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "Date configuration register bit[5:0] DATE | bit[10:6] MONTH | bit[26:11] YEAR"
+        fields:
+          - {name: DATE,  bit_offset: 0,  bit_width: 6,  description: "Configured day of month (BCD 01-31)"}
+          - {name: MONTH, bit_offset: 6,  bit_width: 5,  description: "Configured month (BCD 01-12)"}
+          - {name: YEAR,  bit_offset: 11, bit_width: 16, description: "Configured year (BCD 0000-9999)"}
+      - name: CPSR
+        offset: 0x010
+        size: 32
+        access: rw
+        reset: 0x00002710
+        description: "Counter prescaler register bit[25:0] DIV | bit[29:26] DLF_VALUE | bit[30] DLF_EN | bit[31] RTC_EN"
+        fields:
+          - {name: DIV,       bit_offset: 0,  bit_width: 26, description: "RTC clock prescaler divisor"}
+          - {name: DLF_VALUE, bit_offset: 26, bit_width: 4,  description: "Fractional divisor value"}
+          - {name: DLF_EN,    bit_offset: 30, bit_width: 1,  description: "Fractional divisor enable"}
+          - {name: RTC_EN,    bit_offset: 31, bit_width: 1,  description: "RTC counter enable"}
+      - name: ALAR0
+        offset: 0x014
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "Alarm 0 duration register bit[15:0] ALARM_TIME"
+        fields:
+          - {name: ALARM_TIME, bit_offset: 0, bit_width: 16, description: "Alarm active duration"}
+      - name: ALAR1_INS0
+        offset: 0x018
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "Alarm 1 channel 0 register bit[6:0] ALARM_SECOND | bit[13:7] ALARM_MINUTE | bit[19:14] ALARM_HOUR | bit[20] ALARM_EN | bit[21] ALARM_ON"
+        fields:
+          - {name: ALARM_SECOND, bit_offset: 0,  bit_width: 7, description: "Alarm seconds (BCD 00-59)"}
+          - {name: ALARM_MINUTE, bit_offset: 7,  bit_width: 7, description: "Alarm minutes (BCD 00-59)"}
+          - {name: ALARM_HOUR,   bit_offset: 14, bit_width: 6, description: "Alarm hours (BCD 00-23)"}
+          - {name: ALARM_EN,     bit_offset: 20, bit_width: 1, description: "Alarm channel enable"}
+          - {name: ALARM_ON,     bit_offset: 21, bit_width: 1, description: "Alarm active status (RO)"}
+      - name: ALAR1_INS1
+        offset: 0x01C
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "Alarm 1 channel 1 register bit[6:0] ALARM_SECOND | bit[13:7] ALARM_MINUTE | bit[19:14] ALARM_HOUR | bit[20] ALARM_EN | bit[21] ALARM_ON"
+        fields:
+          - {name: ALARM_SECOND, bit_offset: 0,  bit_width: 7, description: "Alarm seconds (BCD 00-59)"}
+          - {name: ALARM_MINUTE, bit_offset: 7,  bit_width: 7, description: "Alarm minutes (BCD 00-59)"}
+          - {name: ALARM_HOUR,   bit_offset: 14, bit_width: 6, description: "Alarm hours (BCD 00-23)"}
+          - {name: ALARM_EN,     bit_offset: 20, bit_width: 1, description: "Alarm channel enable"}
+          - {name: ALARM_ON,     bit_offset: 21, bit_width: 1, description: "Alarm active status (RO)"}
+      - name: INTR_INS0
+        offset: 0x020
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "Event interrupt channel 0 register bit[7:0] INT_SECOND | bit[15:8] INT_MINUTE | bit[23:16] INT_HOUR | bit[24] INTERRUPT_EN"
+        fields:
+          - {name: INT_SECOND,   bit_offset: 0,  bit_width: 8, description: "Event interrupt seconds"}
+          - {name: INT_MINUTE,   bit_offset: 8,  bit_width: 8, description: "Event interrupt minutes"}
+          - {name: INT_HOUR,     bit_offset: 16, bit_width: 8, description: "Event interrupt hours"}
+          - {name: INTERRUPT_EN, bit_offset: 24, bit_width: 1, description: "Event interrupt enable"}
+      - name: INTR_INS1
+        offset: 0x024
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "Event interrupt channel 1 register bit[7:0] INT_SECOND | bit[15:8] INT_MINUTE | bit[23:16] INT_HOUR | bit[24] INTERRUPT_EN"
+        fields:
+          - {name: INT_SECOND,   bit_offset: 0,  bit_width: 8, description: "Event interrupt seconds"}
+          - {name: INT_MINUTE,   bit_offset: 8,  bit_width: 8, description: "Event interrupt minutes"}
+          - {name: INT_HOUR,     bit_offset: 16, bit_width: 8, description: "Event interrupt hours"}
+          - {name: INTERRUPT_EN, bit_offset: 24, bit_width: 1, description: "Event interrupt enable"}
+      - name: CSTW
+        offset: 0x028
+        size: 32
+        access: rw
+        reset: 0x00000002
+        description: "Control stopwatch register bit[0] ENABLE | bit[1] AUTO_SAVE"
+        fields:
+          - {name: ENABLE,    bit_offset: 0, bit_width: 1, description: "Stopwatch enable"}
+          - {name: AUTO_SAVE, bit_offset: 1, bit_width: 1, description: "Stopwatch auto-save"}
+      - name: RSTW
+        offset: 0x02C
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "Reset stopwatch register bit[0] RESET"
+        fields:
+          - {name: RESET, bit_offset: 0, bit_width: 1, description: "Write 1 to reset stopwatch"}
+      - name: CTSTW
+        offset: 0x030
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "Capture stopwatch register bit[0] CAPTURE"
+        fields:
+          - {name: CAPTURE, bit_offset: 0, bit_width: 1, description: "Write 1 to capture stopwatch"}
+      - name: TSTW
+        offset: 0x034
+        size: 32
+        access: ro
+        reset: 0x00000000
+        description: "Captured stopwatch time register (BCD) bit[7:0] MILLISECOND | bit[14:8] SECOND | bit[21:15] MINUTE | bit[29:22] HOUR"
+        fields:
+          - {name: MILLISECOND, bit_offset: 0,  bit_width: 8, description: "Stopwatch hundredths (BCD 00-99)"}
+          - {name: SECOND,      bit_offset: 8,  bit_width: 7, description: "Stopwatch seconds (BCD 00-59)"}
+          - {name: MINUTE,      bit_offset: 15, bit_width: 7, description: "Stopwatch minutes (BCD 00-59)"}
+          - {name: HOUR,        bit_offset: 22, bit_width: 8, description: "Stopwatch hours (BCD 00-99)"}
+      - name: STT
+        offset: 0x038
+        size: 32
+        access: ro
+        reset: 0x00000000
+        description: "Status register bit[0] INT_TXFF_FULL | bit[1] INT_TXFF_EMPTY"
+        fields:
+          - {name: INT_TXFF_FULL,  bit_offset: 0, bit_width: 1, description: "Interrupt TX FIFO full"}
+          - {name: INT_TXFF_EMPTY, bit_offset: 1, bit_width: 1, description: "Interrupt TX FIFO empty"}
+      - name: CLKS
+        offset: 0x03C
+        size: 32
+        access: ro
+        reset: 0x00000000
+        description: "Clock status register (Read-to-Clear) bit[0] CLK_FAILURE | bit[8:1] ADDR_FAILURE | bit[9] CMD_FAILURE"
+        fields:
+          - {name: CLK_FAILURE,  bit_offset: 0, bit_width: 1, description: "Clock failure flag"}
+          - {name: ADDR_FAILURE, bit_offset: 1, bit_width: 8, description: "Failed access address"}
+          - {name: CMD_FAILURE,  bit_offset: 9, bit_width: 1, description: "Failed access direction"}
 
 # ----------------------------------------------------------------------------
 # Specific Interrupts

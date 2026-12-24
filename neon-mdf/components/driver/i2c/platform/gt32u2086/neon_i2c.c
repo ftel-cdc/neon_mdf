@@ -1134,8 +1134,8 @@ static neon_status_t i2c_configure_pin_route(void) {
         {SYSCSR_PIN_14, SYSCSR_PIN_FUNCTION_I2C0_SDA},
         {SYSCSR_PIN_15, SYSCSR_PIN_FUNCTION_I2C0_SCL},
     };
-    /* SDA/SCL need input feedback and open-drain; use external bus pull-ups. */
-    return gt32u2086_syscsr_configure_pins(&i2c_pins, routes, 2U, 1U);
+    /* Select SDA_0/SCL_0 per TRM Table 17-7; external bus pull-ups are required. */
+    return gt32u2086_syscsr_configure_pins(&i2c_pins, routes, 2U);
 }
 
 static neon_status_t i2c_reset_pin_route(void) {

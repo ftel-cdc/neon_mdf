@@ -25,10 +25,9 @@
 #define SYSCSR_GPIO_PIN_MASK 0xFFUL
 /* Sentinel pad_index for fixed-GPIO pins (GPIOF_0..GPIOF_6) that have no IO_CFG mux field. */
 #define SYSCSR_PAD_INDEX_FIXED 0xFFU
-/* TODO(GT32U2086 TRM): syscsr_write_pad() still follows the legacy 12-bit PAD_CTRL0..4 layout
- * from GT32U2086_SYSCSR_v4.xlsx, whereas gt32u2086_syscsr_configure_pins() uses 24-bit
- * PAD_CTRL0/5/6/7. Reconcile both paths once the silicon SYSCSR v8+ register spec is available. */
-#define SYSCSR_PAD_LEGACY_COUNT 12UL
+/* Per TRM Section 3.4.6, PAD_CTRL0..4 provide pad controls only for selectors 0..11 on each side;
+ * selectors 12..23 and fixed-GPIO GPIOF pins keep their reset pad settings, and PAD_CTRL5..7 are preserved. */
+#define SYSCSR_PAD_CTRL_COUNT 12UL
 #define SYSCSR_EXT_PAD_MASK 0x00FFFFFFUL
 #define SYSCSR_EXT_IO_MASK 0x0000FFFFUL
 #define SYSCSR_RESET_ATTEMPTS 64UL
@@ -239,24 +238,22 @@ void gt32u2086_syscsr_release_pins(gt32u2086_syscsr_pin_group_t *group) {
         if ((syscsr_resolve_pad(saved->pin, &pad, &regs) != NEON_OK) || (pad->pad_index == SYSCSR_PAD_INDEX_FIXED)) {
             continue;
         }
-        uint32_t bit = 1UL << pad->pad_index;
         syscsr_write_mux(pad, &regs, saved->mux);
-        *regs.pad_control0 = (*regs.pad_control0 & ~bit) | saved->input_enable;
-        *regs.pad_control5 = (*regs.pad_control5 & ~bit) | saved->drive;
-        *regs.pad_control6 = (*regs.pad_control6 & ~bit) | saved->open_source;
-        *regs.pad_control7 = (*regs.pad_control7 & ~bit) | saved->open_drain;
+        if ((uint32_t)pad->pad_index < SYSCSR_PAD_CTRL_COUNT) {
+            uint32_t bit = 1UL << pad->pad_index;
+            *regs.pad_control0 = (*regs.pad_control0 & ~bit) | saved->input_enable;
+        }
     }
     group->count = 0U;
     neon_irq_restore(primask);
 }
 
 neon_status_t gt32u2086_syscsr_configure_pins(gt32u2086_syscsr_pin_group_t *group,
-                                              const gt32u2086_syscsr_pin_route_t *routes, uint32_t count,
-                                              uint32_t open_drain) {
+                                              const gt32u2086_syscsr_pin_route_t *routes, uint32_t count) {
     const gt32u2086_syscsr_physical_pad_map_t *pads[GT32U2086_SYSCSR_MAX_ROUTE_PINS];
     gt32u2086_syscsr_register_set_t regs[GT32U2086_SYSCSR_MAX_ROUTE_PINS];
     uint32_t mux[GT32U2086_SYSCSR_MAX_ROUTE_PINS];
-    if (group == NULL || routes == NULL || count == 0U || count > GT32U2086_SYSCSR_MAX_ROUTE_PINS || open_drain > 1U) {
+    if (group == NULL || routes == NULL || count == 0U || count > GT32U2086_SYSCSR_MAX_ROUTE_PINS) {
         return NEON_INVALID_PARAM;
     }
     for (uint32_t i = 0U; i < count; ++i) {
@@ -285,22 +282,21 @@ neon_status_t gt32u2086_syscsr_configure_pins(gt32u2086_syscsr_pin_group_t *grou
         gt32u2086_syscsr_release_pins(group);
     }
     for (uint32_t i = 0U; i < count; ++i) {
-        uint32_t bit = 1UL << pads[i]->pad_index;
+        uint32_t index = (uint32_t)pads[i]->pad_index;
+        uint32_t has_pad_ctrl = (index < SYSCSR_PAD_CTRL_COUNT) ? 1U : 0U;
+        uint32_t bit = (has_pad_ctrl != 0U) ? (1UL << index) : 0UL;
         if (same == 0U) {
             gt32u2086_syscsr_saved_pin_t *saved = &group->pins[i];
             saved->pin = routes[i].pin;
-            saved->input_enable = *regs[i].pad_control0 & bit;
-            saved->drive = *regs[i].pad_control5 & bit;
-            saved->open_source = *regs[i].pad_control6 & bit;
-            saved->open_drain = *regs[i].pad_control7 & bit;
-            uint32_t index = pads[i]->pad_index;
+            saved->input_enable = (has_pad_ctrl != 0U) ? (*regs[i].pad_control0 & bit) : 0UL;
             saved->mux = index < 16U ? (*regs[i].io_config >> (index * 2U)) & 3U
                                      : (*regs[i].io_config_extended >> ((index - 16U) * 2U)) & 3U;
         }
-        *regs[i].pad_control0 |= bit;
-        *regs[i].pad_control5 &= ~bit;
-        *regs[i].pad_control6 &= ~bit;
-        *regs[i].pad_control7 = (*regs[i].pad_control7 & ~bit) | (open_drain != 0U ? bit : 0U);
+        /* Per TRM Section 3.4.6-3.4.7: only selectors 0..11 have IE in PAD_CTRL0[11:0];
+         * selectors 12..23 keep reset pad settings and PAD_CTRL5..7 are preserved. */
+        if (has_pad_ctrl != 0U) {
+            *regs[i].pad_control0 |= bit;
+        }
         syscsr_write_mux(pads[i], &regs[i], mux[i]);
     }
     group->count = count;
@@ -399,7 +395,7 @@ neon_status_t gt32u2086_syscsr_configure_gpio_pads(GPIO_TypeDef *gpio, uint32_t 
 
     primask = neon_irq_save();
     for (bit = 0UL; bit < 8UL; ++bit) {
-        if (((pin_mask & (1UL << bit)) != 0UL) && ((uint32_t)pads[bit]->pad_index < SYSCSR_PAD_LEGACY_COUNT)) {
+        if (((pin_mask & (1UL << bit)) != 0UL) && ((uint32_t)pads[bit]->pad_index < SYSCSR_PAD_CTRL_COUNT)) {
             syscsr_write_pad(pads[bit], &registers[bit], config);
         }
     }
@@ -758,7 +754,7 @@ static neon_status_t syscsr_reset_pin(gt32u2086_syscsr_physical_pin_t physical_p
     if (status != NEON_OK) {
         return status;
     }
-    if ((uint32_t)pad->pad_index >= SYSCSR_PAD_LEGACY_COUNT) {
+    if ((uint32_t)pad->pad_index >= SYSCSR_PAD_CTRL_COUNT) {
         uint32_t primask = neon_irq_save();
         syscsr_write_mux(pad, &registers, 0UL);
         neon_irq_restore(primask);

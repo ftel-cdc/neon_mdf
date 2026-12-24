@@ -12820,6 +12820,20 @@ Reference: dti_trng_ug_rev1p0.pdf
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>EN</name>
+              <description>Enable random engine</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+            <field>
+              <name>MODE</name>
+              <description>0=normal TRNG mode, 1=LFSR test mode</description>
+              <bitOffset>1</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>TREG</name>
@@ -12828,6 +12842,14 @@ Reference: dti_trng_ug_rev1p0.pdf
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x0000000A</resetValue>
+          <fields>
+            <field>
+              <name>TWARM</name>
+              <description>Warm-up time count</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>10</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>LFSR0</name>
@@ -12836,6 +12858,14 @@ Reference: dti_trng_ug_rev1p0.pdf
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x0000003F</resetValue>
+          <fields>
+            <field>
+              <name>LEN</name>
+              <description>LFSR test 0 length</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>6</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>LFSR1</name>
@@ -12844,6 +12874,14 @@ Reference: dti_trng_ug_rev1p0.pdf
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x0000007F</resetValue>
+          <fields>
+            <field>
+              <name>LEN</name>
+              <description>LFSR test 1 length</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>7</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>LFSR2</name>
@@ -12852,6 +12890,14 @@ Reference: dti_trng_ug_rev1p0.pdf
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x000001FF</resetValue>
+          <fields>
+            <field>
+              <name>LEN</name>
+              <description>LFSR test 2 length</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>9</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>LFSR3</name>
@@ -12860,6 +12906,14 @@ Reference: dti_trng_ug_rev1p0.pdf
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x000003FF</resetValue>
+          <fields>
+            <field>
+              <name>LEN</name>
+              <description>LFSR test 3 length</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>10</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>LFSR4</name>
@@ -12868,6 +12922,14 @@ Reference: dti_trng_ug_rev1p0.pdf
           <size>32</size>
           <access>read-write</access>
           <resetValue>0xFFFFFFFF</resetValue>
+          <fields>
+            <field>
+              <name>LEN</name>
+              <description>LFSR test 4 length</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>32</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>DAT</name>
@@ -12876,6 +12938,14 @@ Reference: dti_trng_ug_rev1p0.pdf
           <size>32</size>
           <access>read-only</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>RNUM</name>
+              <description>32-bit random output word</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>32</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>VLD</name>
@@ -12884,6 +12954,14 @@ Reference: dti_trng_ug_rev1p0.pdf
           <size>32</size>
           <access>read-only</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>RNUM</name>
+              <description>Random data valid flag</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>LFSRSTT</name>
@@ -12892,6 +12970,20 @@ Reference: dti_trng_ug_rev1p0.pdf
           <size>32</size>
           <access>read-only</access>
           <resetValue>0x0000003E</resetValue>
+          <fields>
+            <field>
+              <name>DONE</name>
+              <description>LFSR test done</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+            <field>
+              <name>ERROR</name>
+              <description>LFSR test error flags</description>
+              <bitOffset>1</bitOffset>
+              <bitWidth>5</bitWidth>
+            </field>
+          </fields>
         </register>
       </registers>
     </peripheral>
@@ -12915,6 +13007,20 @@ Reference: GT32U2086_CRC_Hardware_Specification_v2.0.docx.md
           <size>32</size>
           <access>read-only</access>
           <resetValue>0x00010000</resetValue>
+          <fields>
+            <field>
+              <name>MINOR</name>
+              <description>Minor revision</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>16</bitWidth>
+            </field>
+            <field>
+              <name>MAJOR</name>
+              <description>Major revision</description>
+              <bitOffset>16</bitOffset>
+              <bitWidth>16</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>CTRL</name>
@@ -12923,6 +13029,20 @@ Reference: GT32U2086_CRC_Hardware_Specification_v2.0.docx.md
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>EN</name>
+              <description>Enable CRC calculation</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+            <field>
+              <name>DATA_LENGTH</name>
+              <description>Number of 32-bit input words</description>
+              <bitOffset>8</bitOffset>
+              <bitWidth>8</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>GEN_POLY</name>
@@ -12931,6 +13051,14 @@ Reference: GT32U2086_CRC_Hardware_Specification_v2.0.docx.md
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>VALUE</name>
+              <description>CRC-8 generator polynomial coefficients</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>8</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>STATUS</name>
@@ -12939,6 +13067,26 @@ Reference: GT32U2086_CRC_Hardware_Specification_v2.0.docx.md
           <size>32</size>
           <access>read-only</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>FIFO_FULL</name>
+              <description>Input FIFO full</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+            <field>
+              <name>FIFO_EMPTY</name>
+              <description>Input FIFO empty</description>
+              <bitOffset>1</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+            <field>
+              <name>CRC_DONE</name>
+              <description>CRC calculation complete</description>
+              <bitOffset>4</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>RESULT</name>
@@ -12947,6 +13095,14 @@ Reference: GT32U2086_CRC_Hardware_Specification_v2.0.docx.md
           <size>32</size>
           <access>read-only</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>VALUE</name>
+              <description>Computed 8-bit CRC result</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>8</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>INT_RAW</name>
@@ -12955,6 +13111,14 @@ Reference: GT32U2086_CRC_Hardware_Specification_v2.0.docx.md
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>CRC_DONE</name>
+              <description>CRC done raw interrupt flag (W1C)</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>INT_STA</name>
@@ -12963,6 +13127,14 @@ Reference: GT32U2086_CRC_Hardware_Specification_v2.0.docx.md
           <size>32</size>
           <access>read-only</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>CRC_DONE</name>
+              <description>CRC done masked interrupt status</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>INT_EN</name>
@@ -12971,6 +13143,14 @@ Reference: GT32U2086_CRC_Hardware_Specification_v2.0.docx.md
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>CRC_DONE</name>
+              <description>CRC done interrupt enable</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>INT_INJ</name>
@@ -12979,6 +13159,14 @@ Reference: GT32U2086_CRC_Hardware_Specification_v2.0.docx.md
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>CRC_DONE</name>
+              <description>CRC done interrupt injection</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>DATAIN</name>
@@ -12987,6 +13175,14 @@ Reference: GT32U2086_CRC_Hardware_Specification_v2.0.docx.md
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>VALUE</name>
+              <description>32-bit input data word</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>32</bitWidth>
+            </field>
+          </fields>
         </register>
       </registers>
     </peripheral>
@@ -13010,6 +13206,32 @@ Reference: dti_wdt_ug_rev1p0 (1).pdf
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>EN</name>
+              <description>Watchdog enable</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+            <field>
+              <name>RM</name>
+              <description>Response mode: 0=reset, 1=interrupt then reset</description>
+              <bitOffset>1</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+            <field>
+              <name>RPL</name>
+              <description>Reset pulse length</description>
+              <bitOffset>2</bitOffset>
+              <bitWidth>8</bitWidth>
+            </field>
+            <field>
+              <name>DEBUG</name>
+              <description>Watchdog debug mode</description>
+              <bitOffset>10</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>TORR</name>
@@ -13018,6 +13240,14 @@ Reference: dti_wdt_ug_rev1p0 (1).pdf
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>TOP</name>
+              <description>32-bit timeout preset value</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>32</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>CCVR</name>
@@ -13026,14 +13256,30 @@ Reference: dti_wdt_ug_rev1p0 (1).pdf
           <size>32</size>
           <access>read-only</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>CNT_VAL</name>
+              <description>Current down-counter value</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>32</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>CRR</name>
-          <description>Counter Restart Register bit[7:0] CNT_RESTART; write 0x76 to restart; PDF labels W1C, header declares WO</description>
+          <description>Counter Restart Register bit[7:0] CNT_RESTART; write 0x76 to restart</description>
           <addressOffset>0xC</addressOffset>
           <size>32</size>
           <access>write-only</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>CNT_RESTART</name>
+              <description>Write 0x76 to restart watchdog counter</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>8</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>STAT</name>
@@ -13042,6 +13288,14 @@ Reference: dti_wdt_ug_rev1p0 (1).pdf
           <size>32</size>
           <access>read-only</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>ISR</name>
+              <description>Watchdog interrupt status</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>EOI</name>
@@ -13050,6 +13304,14 @@ Reference: dti_wdt_ug_rev1p0 (1).pdf
           <size>32</size>
           <access>read-only</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>ICR</name>
+              <description>Read clears watchdog interrupt</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>CLKS</name>
@@ -13058,6 +13320,26 @@ Reference: dti_wdt_ug_rev1p0 (1).pdf
           <size>32</size>
           <access>read-only</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>CLK_FAILURE</name>
+              <description>Clock failure flag</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+            <field>
+              <name>ADDR_FAILURE</name>
+              <description>Failed access address</description>
+              <bitOffset>1</bitOffset>
+              <bitWidth>8</bitWidth>
+            </field>
+            <field>
+              <name>CMD_FAILURE</name>
+              <description>Failed access direction</description>
+              <bitOffset>9</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+          </fields>
         </register>
       </registers>
     </peripheral>
@@ -18848,6 +19130,14 @@ GPIOC : 0x440F0000 - 0x440FFFFF (64 KB)
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>DATA</name>
+              <description>Pin data for GPIO[7:0]</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>8</bitWidth>
+            </field>
+          </fields>
         </register>
       </registers>
     </peripheral>
@@ -19068,6 +19358,14 @@ GPIOD : 0x44100000 - 0x4410FFFF (64 KB)
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>DATA</name>
+              <description>Pin data for GPIO[7:0]</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>8</bitWidth>
+            </field>
+          </fields>
         </register>
       </registers>
     </peripheral>
@@ -19287,6 +19585,14 @@ GPIOD : 0x44100000 - 0x4410FFFF (64 KB)
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>DATA</name>
+              <description>Pin data for GPIO[7:0]</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>8</bitWidth>
+            </field>
+          </fields>
         </register>
       </registers>
     </peripheral>
@@ -19506,6 +19812,14 @@ GPIOD : 0x44100000 - 0x4410FFFF (64 KB)
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>DATA</name>
+              <description>Pin data for GPIO[7:0]</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>8</bitWidth>
+            </field>
+          </fields>
         </register>
       </registers>
     </peripheral>
@@ -19551,6 +19865,32 @@ Reference: GT32U2086 Common Specification v8 / FLASH controller v1.4
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x00002224</resetValue>
+          <fields>
+            <field>
+              <name>T_OE</name>
+              <description>Output enable time</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>4</bitWidth>
+            </field>
+            <field>
+              <name>T_AA</name>
+              <description>Address access time</description>
+              <bitOffset>4</bitOffset>
+              <bitWidth>4</bitWidth>
+            </field>
+            <field>
+              <name>T_CE</name>
+              <description>Chip enable time</description>
+              <bitOffset>8</bitOffset>
+              <bitWidth>4</bitWidth>
+            </field>
+            <field>
+              <name>T_RC</name>
+              <description>Read cycle time</description>
+              <bitOffset>12</bitOffset>
+              <bitWidth>4</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>SET0_CFG_TIMING</name>
@@ -19559,6 +19899,26 @@ Reference: GT32U2086 Common Specification v8 / FLASH controller v1.4
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x00000222</resetValue>
+          <fields>
+            <field>
+              <name>T_CFS</name>
+              <description>Configuration setup time</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>4</bitWidth>
+            </field>
+            <field>
+              <name>T_CONFEN</name>
+              <description>Configuration enable pulse duration</description>
+              <bitOffset>4</bitOffset>
+              <bitWidth>4</bitWidth>
+            </field>
+            <field>
+              <name>T_CFH</name>
+              <description>Configuration hold time</description>
+              <bitOffset>8</bitOffset>
+              <bitWidth>4</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>SET0_PROG_TIMING0</name>
@@ -19567,6 +19927,20 @@ Reference: GT32U2086 Common Specification v8 / FLASH controller v1.4
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x0078008A</resetValue>
+          <fields>
+            <field>
+              <name>T_NVS</name>
+              <description>NVSTR setup time</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>16</bitWidth>
+            </field>
+            <field>
+              <name>T_PGS</name>
+              <description>Program setup time</description>
+              <bitOffset>16</bitOffset>
+              <bitWidth>16</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>SET0_PROG_TIMING1</name>
@@ -19575,6 +19949,32 @@ Reference: GT32U2086 Common Specification v8 / FLASH controller v1.4
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x0222008F</resetValue>
+          <fields>
+            <field>
+              <name>T_PROG</name>
+              <description>Program pulse duration</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>16</bitWidth>
+            </field>
+            <field>
+              <name>T_PGH</name>
+              <description>Program hold time</description>
+              <bitOffset>16</bitOffset>
+              <bitWidth>4</bitWidth>
+            </field>
+            <field>
+              <name>T_ADH</name>
+              <description>Address hold time</description>
+              <bitOffset>20</bitOffset>
+              <bitWidth>4</bitWidth>
+            </field>
+            <field>
+              <name>T_ADS</name>
+              <description>Address setup time</description>
+              <bitOffset>24</bitOffset>
+              <bitWidth>4</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>SET0_PROG_TIMING2</name>
@@ -19583,6 +19983,20 @@ Reference: GT32U2086 Common Specification v8 / FLASH controller v1.4
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x0000F803</resetValue>
+          <fields>
+            <field>
+              <name>T_RW</name>
+              <description>Read/write recovery time</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>9</bitWidth>
+            </field>
+            <field>
+              <name>T_PROG_RCV</name>
+              <description>Program recovery time</description>
+              <bitOffset>9</bitOffset>
+              <bitWidth>16</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>SET0_ERASE_TIMING0</name>
@@ -19591,6 +20005,14 @@ Reference: GT32U2086 Common Specification v8 / FLASH controller v1.4
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x00000003</resetValue>
+          <fields>
+            <field>
+              <name>T_RW</name>
+              <description>Erase read/write recovery time</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>9</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>SET0_SECTOR_ERASE_TIMING</name>
@@ -19599,6 +20021,20 @@ Reference: GT32U2086 Common Specification v8 / FLASH controller v1.4
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x26B182B8</resetValue>
+          <fields>
+            <field>
+              <name>T_SECTOR_ERASE</name>
+              <description>Sector erase pulse duration</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>19</bitWidth>
+            </field>
+            <field>
+              <name>T_SECTOR_RCV</name>
+              <description>Sector erase recovery time</description>
+              <bitOffset>19</bitOffset>
+              <bitWidth>13</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>SET0_CHIP_RCV</name>
@@ -19607,6 +20043,14 @@ Reference: GT32U2086 Common Specification v8 / FLASH controller v1.4
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x00001356</resetValue>
+          <fields>
+            <field>
+              <name>T_CHIP_RCV</name>
+              <description>Chip erase recovery time</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>16</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>SET0_CHIP_ERASE</name>
@@ -19615,6 +20059,14 @@ Reference: GT32U2086 Common Specification v8 / FLASH controller v1.4
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x000BBFD0</resetValue>
+          <fields>
+            <field>
+              <name>T_CHIP_ERASE</name>
+              <description>Chip erase pulse duration</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>32</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>SET0_DPSTB_TIMING</name>
@@ -19623,6 +20075,14 @@ Reference: GT32U2086 Common Specification v8 / FLASH controller v1.4
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x00000050</resetValue>
+          <fields>
+            <field>
+              <name>T_WUP</name>
+              <description>Deep-power standby wake-up time</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>16</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>SET1_RD_TIMING</name>
@@ -19631,6 +20091,32 @@ Reference: GT32U2086 Common Specification v8 / FLASH controller v1.4
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x00003334</resetValue>
+          <fields>
+            <field>
+              <name>T_OE</name>
+              <description>Output enable time</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>4</bitWidth>
+            </field>
+            <field>
+              <name>T_AA</name>
+              <description>Address access time</description>
+              <bitOffset>4</bitOffset>
+              <bitWidth>4</bitWidth>
+            </field>
+            <field>
+              <name>T_CE</name>
+              <description>Chip enable time</description>
+              <bitOffset>8</bitOffset>
+              <bitWidth>4</bitWidth>
+            </field>
+            <field>
+              <name>T_RC</name>
+              <description>Read cycle time</description>
+              <bitOffset>12</bitOffset>
+              <bitWidth>4</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>SET1_CFG_TIMING</name>
@@ -19639,6 +20125,26 @@ Reference: GT32U2086 Common Specification v8 / FLASH controller v1.4
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x00000444</resetValue>
+          <fields>
+            <field>
+              <name>T_CFS</name>
+              <description>Configuration setup time</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>4</bitWidth>
+            </field>
+            <field>
+              <name>T_CONFEN</name>
+              <description>Configuration enable pulse duration</description>
+              <bitOffset>4</bitOffset>
+              <bitWidth>4</bitWidth>
+            </field>
+            <field>
+              <name>T_CFH</name>
+              <description>Configuration hold time</description>
+              <bitOffset>8</bitOffset>
+              <bitWidth>4</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>SET1_PROG_TIMING0</name>
@@ -19647,6 +20153,20 @@ Reference: GT32U2086 Common Specification v8 / FLASH controller v1.4
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x01E001F4</resetValue>
+          <fields>
+            <field>
+              <name>T_NVS</name>
+              <description>NVSTR setup time</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>16</bitWidth>
+            </field>
+            <field>
+              <name>T_PGS</name>
+              <description>Program setup time</description>
+              <bitOffset>16</bitOffset>
+              <bitWidth>16</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>SET1_PROG_TIMING1</name>
@@ -19655,6 +20175,32 @@ Reference: GT32U2086 Common Specification v8 / FLASH controller v1.4
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x02220208</resetValue>
+          <fields>
+            <field>
+              <name>T_PROG</name>
+              <description>Program pulse duration</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>16</bitWidth>
+            </field>
+            <field>
+              <name>T_PGH</name>
+              <description>Program hold time</description>
+              <bitOffset>16</bitOffset>
+              <bitWidth>4</bitWidth>
+            </field>
+            <field>
+              <name>T_ADH</name>
+              <description>Address hold time</description>
+              <bitOffset>20</bitOffset>
+              <bitWidth>4</bitWidth>
+            </field>
+            <field>
+              <name>T_ADS</name>
+              <description>Address setup time</description>
+              <bitOffset>24</bitOffset>
+              <bitWidth>4</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>SET1_PROG_TIMING2</name>
@@ -19663,6 +20209,20 @@ Reference: GT32U2086 Common Specification v8 / FLASH controller v1.4
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x00038409</resetValue>
+          <fields>
+            <field>
+              <name>T_RW</name>
+              <description>Read/write recovery time</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>9</bitWidth>
+            </field>
+            <field>
+              <name>T_PROG_RCV</name>
+              <description>Program recovery time</description>
+              <bitOffset>9</bitOffset>
+              <bitWidth>16</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>SET1_ERASE_TIMING0</name>
@@ -19671,6 +20231,14 @@ Reference: GT32U2086 Common Specification v8 / FLASH controller v1.4
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x00000009</resetValue>
+          <fields>
+            <field>
+              <name>T_RW</name>
+              <description>Erase read/write recovery time</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>9</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>SET1_SECTOR_ERASE_TIMING</name>
@@ -19679,6 +20247,20 @@ Reference: GT32U2086 Common Specification v8 / FLASH controller v1.4
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x8CA57E40</resetValue>
+          <fields>
+            <field>
+              <name>T_SECTOR_ERASE</name>
+              <description>Sector erase pulse duration</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>19</bitWidth>
+            </field>
+            <field>
+              <name>T_SECTOR_RCV</name>
+              <description>Sector erase recovery time</description>
+              <bitOffset>19</bitOffset>
+              <bitWidth>13</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>SET1_CHIP_RCV</name>
@@ -19687,6 +20269,14 @@ Reference: GT32U2086 Common Specification v8 / FLASH controller v1.4
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x00004650</resetValue>
+          <fields>
+            <field>
+              <name>T_CHIP_RCV</name>
+              <description>Chip erase recovery time</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>16</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>SET1_CHIP_ERASE</name>
@@ -19695,6 +20285,14 @@ Reference: GT32U2086 Common Specification v8 / FLASH controller v1.4
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x002AB980</resetValue>
+          <fields>
+            <field>
+              <name>T_CHIP_ERASE</name>
+              <description>Chip erase pulse duration</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>32</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>SET1_DPSTB_TIMING</name>
@@ -19703,6 +20301,14 @@ Reference: GT32U2086 Common Specification v8 / FLASH controller v1.4
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x00000122</resetValue>
+          <fields>
+            <field>
+              <name>T_WUP</name>
+              <description>Deep-power standby wake-up time</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>16</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>COMMAND</name>
@@ -19733,6 +20339,14 @@ Reference: GT32U2086 Common Specification v8 / FLASH controller v1.4
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>LOGICAL_ADDR</name>
+              <description>Logical byte address</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>32</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>SLOT_COMMAND</name>
@@ -20813,6 +21427,14 @@ GPIOA : 0x50030000 - 0x5003FFFF (64 KB)
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>DATA</name>
+              <description>Pin data for GPIO[7:0]</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>8</bitWidth>
+            </field>
+          </fields>
         </register>
       </registers>
     </peripheral>
@@ -21033,6 +21655,14 @@ GPIOB : 0x50040000 - 0x5004FFFF (64 KB)
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>DATA</name>
+              <description>Pin data for GPIO[7:0]</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>8</bitWidth>
+            </field>
+          </fields>
         </register>
       </registers>
     </peripheral>
@@ -24968,6 +25598,20 @@ SPI1 : 0x50090000 - 0x5009FFFF (64 KB)
           <size>32</size>
           <access>read-only</access>
           <resetValue>0x00010000</resetValue>
+          <fields>
+            <field>
+              <name>MINOR</name>
+              <description>Minor revision</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>16</bitWidth>
+            </field>
+            <field>
+              <name>MAJOR</name>
+              <description>Major revision</description>
+              <bitOffset>16</bitOffset>
+              <bitWidth>16</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>CTRL</name>
@@ -25042,6 +25686,14 @@ SPI1 : 0x50090000 - 0x5009FFFF (64 KB)
           <size>32</size>
           <access>read-only</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>VALUE</name>
+              <description>12-bit conversion result</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>12</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>TIMING</name>
@@ -25094,6 +25746,14 @@ SPI1 : 0x50090000 - 0x5009FFFF (64 KB)
           <size>32</size>
           <access>read-only</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>VALUE</name>
+              <description>12-bit sample value</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>12</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>SAMPLE1</name>
@@ -25102,6 +25762,14 @@ SPI1 : 0x50090000 - 0x5009FFFF (64 KB)
           <size>32</size>
           <access>read-only</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>VALUE</name>
+              <description>12-bit sample value</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>12</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>SAMPLE2</name>
@@ -25110,6 +25778,14 @@ SPI1 : 0x50090000 - 0x5009FFFF (64 KB)
           <size>32</size>
           <access>read-only</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>VALUE</name>
+              <description>12-bit sample value</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>12</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>SAMPLE3</name>
@@ -25118,6 +25794,14 @@ SPI1 : 0x50090000 - 0x5009FFFF (64 KB)
           <size>32</size>
           <access>read-only</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>VALUE</name>
+              <description>12-bit sample value</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>12</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>SAMPLE4</name>
@@ -25126,6 +25810,14 @@ SPI1 : 0x50090000 - 0x5009FFFF (64 KB)
           <size>32</size>
           <access>read-only</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>VALUE</name>
+              <description>12-bit sample value</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>12</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>SAMPLE5</name>
@@ -25134,6 +25826,14 @@ SPI1 : 0x50090000 - 0x5009FFFF (64 KB)
           <size>32</size>
           <access>read-only</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>VALUE</name>
+              <description>12-bit sample value</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>12</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>SAMPLE6</name>
@@ -25142,6 +25842,14 @@ SPI1 : 0x50090000 - 0x5009FFFF (64 KB)
           <size>32</size>
           <access>read-only</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>VALUE</name>
+              <description>12-bit sample value</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>12</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>SAMPLE7</name>
@@ -25150,6 +25858,14 @@ SPI1 : 0x50090000 - 0x5009FFFF (64 KB)
           <size>32</size>
           <access>read-only</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>VALUE</name>
+              <description>12-bit sample value</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>12</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>SAMPLE8</name>
@@ -25158,6 +25874,14 @@ SPI1 : 0x50090000 - 0x5009FFFF (64 KB)
           <size>32</size>
           <access>read-only</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>VALUE</name>
+              <description>12-bit sample value</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>12</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>SAMPLE9</name>
@@ -25166,6 +25890,14 @@ SPI1 : 0x50090000 - 0x5009FFFF (64 KB)
           <size>32</size>
           <access>read-only</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>VALUE</name>
+              <description>12-bit sample value</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>12</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>SAMPLE10</name>
@@ -25174,6 +25906,14 @@ SPI1 : 0x50090000 - 0x5009FFFF (64 KB)
           <size>32</size>
           <access>read-only</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>VALUE</name>
+              <description>12-bit sample value</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>12</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>SAMPLE11</name>
@@ -25182,6 +25922,14 @@ SPI1 : 0x50090000 - 0x5009FFFF (64 KB)
           <size>32</size>
           <access>read-only</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>VALUE</name>
+              <description>12-bit sample value</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>12</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>SAMPLE12</name>
@@ -25190,6 +25938,14 @@ SPI1 : 0x50090000 - 0x5009FFFF (64 KB)
           <size>32</size>
           <access>read-only</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>VALUE</name>
+              <description>12-bit sample value</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>12</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>SAMPLE13</name>
@@ -25198,6 +25954,14 @@ SPI1 : 0x50090000 - 0x5009FFFF (64 KB)
           <size>32</size>
           <access>read-only</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>VALUE</name>
+              <description>12-bit sample value</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>12</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>SAMPLE14</name>
@@ -25206,6 +25970,14 @@ SPI1 : 0x50090000 - 0x5009FFFF (64 KB)
           <size>32</size>
           <access>read-only</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>VALUE</name>
+              <description>12-bit sample value</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>12</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>SAMPLE15</name>
@@ -25214,6 +25986,14 @@ SPI1 : 0x50090000 - 0x5009FFFF (64 KB)
           <size>32</size>
           <access>read-only</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>VALUE</name>
+              <description>12-bit sample value</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>12</bitWidth>
+            </field>
+          </fields>
         </register>
       </registers>
     </peripheral>
@@ -27601,6 +28381,32 @@ Reference: dti_rtc_ug_rev1p0.pdf
           <size>32</size>
           <access>read-only</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>MILLISECOND</name>
+              <description>Hundredths of a second (BCD 00-99)</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>8</bitWidth>
+            </field>
+            <field>
+              <name>SECOND</name>
+              <description>Seconds (BCD 00-59)</description>
+              <bitOffset>8</bitOffset>
+              <bitWidth>7</bitWidth>
+            </field>
+            <field>
+              <name>MINUTE</name>
+              <description>Minutes (BCD 00-59)</description>
+              <bitOffset>15</bitOffset>
+              <bitWidth>7</bitWidth>
+            </field>
+            <field>
+              <name>HOUR</name>
+              <description>Hours (BCD 00-23)</description>
+              <bitOffset>22</bitOffset>
+              <bitWidth>6</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>RDATE</name>
@@ -27609,6 +28415,32 @@ Reference: dti_rtc_ug_rev1p0.pdf
           <size>32</size>
           <access>read-only</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>DATE</name>
+              <description>Day of month (BCD 01-31)</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>6</bitWidth>
+            </field>
+            <field>
+              <name>DAY</name>
+              <description>Day of week</description>
+              <bitOffset>6</bitOffset>
+              <bitWidth>4</bitWidth>
+            </field>
+            <field>
+              <name>MONTH</name>
+              <description>Month (BCD 01-12)</description>
+              <bitOffset>10</bitOffset>
+              <bitWidth>5</bitWidth>
+            </field>
+            <field>
+              <name>YEAR</name>
+              <description>Year (BCD 0000-9999)</description>
+              <bitOffset>15</bitOffset>
+              <bitWidth>16</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>TIMECFG</name>
@@ -27617,6 +28449,26 @@ Reference: dti_rtc_ug_rev1p0.pdf
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>SECOND</name>
+              <description>Configured seconds (BCD 00-59)</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>7</bitWidth>
+            </field>
+            <field>
+              <name>MINUTE</name>
+              <description>Configured minutes (BCD 00-59)</description>
+              <bitOffset>7</bitOffset>
+              <bitWidth>7</bitWidth>
+            </field>
+            <field>
+              <name>HOUR</name>
+              <description>Configured hours (BCD 00-23)</description>
+              <bitOffset>14</bitOffset>
+              <bitWidth>6</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>DATECFG</name>
@@ -27625,6 +28477,26 @@ Reference: dti_rtc_ug_rev1p0.pdf
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>DATE</name>
+              <description>Configured day of month (BCD 01-31)</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>6</bitWidth>
+            </field>
+            <field>
+              <name>MONTH</name>
+              <description>Configured month (BCD 01-12)</description>
+              <bitOffset>6</bitOffset>
+              <bitWidth>5</bitWidth>
+            </field>
+            <field>
+              <name>YEAR</name>
+              <description>Configured year (BCD 0000-9999)</description>
+              <bitOffset>11</bitOffset>
+              <bitWidth>16</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>CPSR</name>
@@ -27633,6 +28505,32 @@ Reference: dti_rtc_ug_rev1p0.pdf
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x00002710</resetValue>
+          <fields>
+            <field>
+              <name>DIV</name>
+              <description>RTC clock prescaler divisor</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>26</bitWidth>
+            </field>
+            <field>
+              <name>DLF_VALUE</name>
+              <description>Fractional divisor value</description>
+              <bitOffset>26</bitOffset>
+              <bitWidth>4</bitWidth>
+            </field>
+            <field>
+              <name>DLF_EN</name>
+              <description>Fractional divisor enable</description>
+              <bitOffset>30</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+            <field>
+              <name>RTC_EN</name>
+              <description>RTC counter enable</description>
+              <bitOffset>31</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>ALAR0</name>
@@ -27641,38 +28539,162 @@ Reference: dti_rtc_ug_rev1p0.pdf
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>ALARM_TIME</name>
+              <description>Alarm active duration</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>16</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>ALAR1_INS0</name>
-          <description>Alarm 1 channel 0 register bit[6:0] ALARM_SECOND | bit[13:7] ALARM_MINUTE | bit[19:14] ALARM_HOUR | bit[20] ALARM_EN | bit[21] ALARM_ON; ALARM_ON bit[21] is RO</description>
+          <description>Alarm 1 channel 0 register bit[6:0] ALARM_SECOND | bit[13:7] ALARM_MINUTE | bit[19:14] ALARM_HOUR | bit[20] ALARM_EN | bit[21] ALARM_ON</description>
           <addressOffset>0x18</addressOffset>
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>ALARM_SECOND</name>
+              <description>Alarm seconds (BCD 00-59)</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>7</bitWidth>
+            </field>
+            <field>
+              <name>ALARM_MINUTE</name>
+              <description>Alarm minutes (BCD 00-59)</description>
+              <bitOffset>7</bitOffset>
+              <bitWidth>7</bitWidth>
+            </field>
+            <field>
+              <name>ALARM_HOUR</name>
+              <description>Alarm hours (BCD 00-23)</description>
+              <bitOffset>14</bitOffset>
+              <bitWidth>6</bitWidth>
+            </field>
+            <field>
+              <name>ALARM_EN</name>
+              <description>Alarm channel enable</description>
+              <bitOffset>20</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+            <field>
+              <name>ALARM_ON</name>
+              <description>Alarm active status (RO)</description>
+              <bitOffset>21</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>ALAR1_INS1</name>
-          <description>Alarm 1 channel 1 register bit[6:0] ALARM_SECOND | bit[13:7] ALARM_MINUTE | bit[19:14] ALARM_HOUR | bit[20] ALARM_EN | bit[21] ALARM_ON; ALARM_ON bit[21] is RO</description>
+          <description>Alarm 1 channel 1 register bit[6:0] ALARM_SECOND | bit[13:7] ALARM_MINUTE | bit[19:14] ALARM_HOUR | bit[20] ALARM_EN | bit[21] ALARM_ON</description>
           <addressOffset>0x1C</addressOffset>
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>ALARM_SECOND</name>
+              <description>Alarm seconds (BCD 00-59)</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>7</bitWidth>
+            </field>
+            <field>
+              <name>ALARM_MINUTE</name>
+              <description>Alarm minutes (BCD 00-59)</description>
+              <bitOffset>7</bitOffset>
+              <bitWidth>7</bitWidth>
+            </field>
+            <field>
+              <name>ALARM_HOUR</name>
+              <description>Alarm hours (BCD 00-23)</description>
+              <bitOffset>14</bitOffset>
+              <bitWidth>6</bitWidth>
+            </field>
+            <field>
+              <name>ALARM_EN</name>
+              <description>Alarm channel enable</description>
+              <bitOffset>20</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+            <field>
+              <name>ALARM_ON</name>
+              <description>Alarm active status (RO)</description>
+              <bitOffset>21</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>INTR_INS0</name>
-          <description>Event interrupt channel 0 register bit[7:0] INT_SECOND | bit[15:8] INT_MINUTE | bit[23:16] INT_HOUR | bit[24] INT_EN</description>
+          <description>Event interrupt channel 0 register bit[7:0] INT_SECOND | bit[15:8] INT_MINUTE | bit[23:16] INT_HOUR | bit[24] INTERRUPT_EN</description>
           <addressOffset>0x20</addressOffset>
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>INT_SECOND</name>
+              <description>Event interrupt seconds</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>8</bitWidth>
+            </field>
+            <field>
+              <name>INT_MINUTE</name>
+              <description>Event interrupt minutes</description>
+              <bitOffset>8</bitOffset>
+              <bitWidth>8</bitWidth>
+            </field>
+            <field>
+              <name>INT_HOUR</name>
+              <description>Event interrupt hours</description>
+              <bitOffset>16</bitOffset>
+              <bitWidth>8</bitWidth>
+            </field>
+            <field>
+              <name>INTERRUPT_EN</name>
+              <description>Event interrupt enable</description>
+              <bitOffset>24</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>INTR_INS1</name>
-          <description>Event interrupt channel 1 register bit[7:0] INT_SECOND | bit[15:8] INT_MINUTE | bit[23:16] INT_HOUR | bit[24] INT_EN</description>
+          <description>Event interrupt channel 1 register bit[7:0] INT_SECOND | bit[15:8] INT_MINUTE | bit[23:16] INT_HOUR | bit[24] INTERRUPT_EN</description>
           <addressOffset>0x24</addressOffset>
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>INT_SECOND</name>
+              <description>Event interrupt seconds</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>8</bitWidth>
+            </field>
+            <field>
+              <name>INT_MINUTE</name>
+              <description>Event interrupt minutes</description>
+              <bitOffset>8</bitOffset>
+              <bitWidth>8</bitWidth>
+            </field>
+            <field>
+              <name>INT_HOUR</name>
+              <description>Event interrupt hours</description>
+              <bitOffset>16</bitOffset>
+              <bitWidth>8</bitWidth>
+            </field>
+            <field>
+              <name>INTERRUPT_EN</name>
+              <description>Event interrupt enable</description>
+              <bitOffset>24</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>CSTW</name>
@@ -27681,6 +28703,20 @@ Reference: dti_rtc_ug_rev1p0.pdf
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x00000002</resetValue>
+          <fields>
+            <field>
+              <name>ENABLE</name>
+              <description>Stopwatch enable</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+            <field>
+              <name>AUTO_SAVE</name>
+              <description>Stopwatch auto-save</description>
+              <bitOffset>1</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>RSTW</name>
@@ -27689,6 +28725,14 @@ Reference: dti_rtc_ug_rev1p0.pdf
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>RESET</name>
+              <description>Write 1 to reset stopwatch</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>CTSTW</name>
@@ -27697,6 +28741,14 @@ Reference: dti_rtc_ug_rev1p0.pdf
           <size>32</size>
           <access>read-write</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>CAPTURE</name>
+              <description>Write 1 to capture stopwatch</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>TSTW</name>
@@ -27705,6 +28757,32 @@ Reference: dti_rtc_ug_rev1p0.pdf
           <size>32</size>
           <access>read-only</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>MILLISECOND</name>
+              <description>Stopwatch hundredths (BCD 00-99)</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>8</bitWidth>
+            </field>
+            <field>
+              <name>SECOND</name>
+              <description>Stopwatch seconds (BCD 00-59)</description>
+              <bitOffset>8</bitOffset>
+              <bitWidth>7</bitWidth>
+            </field>
+            <field>
+              <name>MINUTE</name>
+              <description>Stopwatch minutes (BCD 00-59)</description>
+              <bitOffset>15</bitOffset>
+              <bitWidth>7</bitWidth>
+            </field>
+            <field>
+              <name>HOUR</name>
+              <description>Stopwatch hours (BCD 00-99)</description>
+              <bitOffset>22</bitOffset>
+              <bitWidth>8</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>STT</name>
@@ -27713,14 +28791,48 @@ Reference: dti_rtc_ug_rev1p0.pdf
           <size>32</size>
           <access>read-only</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>INT_TXFF_FULL</name>
+              <description>Interrupt TX FIFO full</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+            <field>
+              <name>INT_TXFF_EMPTY</name>
+              <description>Interrupt TX FIFO empty</description>
+              <bitOffset>1</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+          </fields>
         </register>
         <register>
           <name>CLKS</name>
-          <description>Clock status register (Read-to-Clear) bit[0] CLK_FAILURE | bit[8:1] ADDR_FAILURE | bit[9] CMD_FAILURE; read-to-clear</description>
+          <description>Clock status register (Read-to-Clear) bit[0] CLK_FAILURE | bit[8:1] ADDR_FAILURE | bit[9] CMD_FAILURE</description>
           <addressOffset>0x3C</addressOffset>
           <size>32</size>
           <access>read-only</access>
           <resetValue>0x00000000</resetValue>
+          <fields>
+            <field>
+              <name>CLK_FAILURE</name>
+              <description>Clock failure flag</description>
+              <bitOffset>0</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+            <field>
+              <name>ADDR_FAILURE</name>
+              <description>Failed access address</description>
+              <bitOffset>1</bitOffset>
+              <bitWidth>8</bitWidth>
+            </field>
+            <field>
+              <name>CMD_FAILURE</name>
+              <description>Failed access direction</description>
+              <bitOffset>9</bitOffset>
+              <bitWidth>1</bitWidth>
+            </field>
+          </fields>
         </register>
       </registers>
     </peripheral>

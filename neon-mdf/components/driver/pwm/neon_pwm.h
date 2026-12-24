@@ -89,8 +89,8 @@ void neon_pwm_get_default_config(neon_pwm_config_t *config);
  * @details
  * PWM0/PWM1 and TIM0/TIM1/TIM4..TIM7 are supported TIM_TypeDef instances on GT32U2086.
  * Shared timer instances (TIM0/TIM1/TIM4..TIM7) arbitrate channel ownership with
- * neon_tim; stop/deinitialize before switching APIs. TIM4/TIM5 share PA0/PA1 with JTAG
- * and release JTAGMUX_SEL while AUTO routing is active.
+ * neon_tim; stop/deinitialize before switching APIs. Selecting AUTO on TIM4/TIM5
+ * muxes PA0/PA1 away from JTAG (disconnects debugger) while preserving SYS_CTRL.JTAGMUX_SEL.
  * The FPGA output channel/duty mapping must be confirmed by measurement.
  * config enables the CRM clock, releases reset, configures the AUTO pad/mux
  * route and leaves the selected channel stopped. KEEP leaves board routing

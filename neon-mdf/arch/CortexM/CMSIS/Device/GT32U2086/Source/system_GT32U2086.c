@@ -6,8 +6,8 @@
  *
  * The internal oscillator is 20 MHz. CLK_0 selects oscillator/PLL, CLK_1
  * selects oscillator/CLK_0, and CLK.DIV applies the final divider: zero is
- * bypass and a non-zero value n divides by 2*n. The v8 PLL output is
- * Fin*M/N/(OD+1), or Fin/N when bypassed.
+ * bypass and a non-zero value n divides by 2*n. The PLL output is
+ * Fin*M/N/(2^OD), or Fin/N when bypassed (TRM Section 2.4.2, Table 2-4).
  */
 
 /*==================================================================================================
@@ -63,7 +63,7 @@ void SystemCoreClockUpdate(void) {
             if ((CRM->PLL_CTRL & CRM_PLL_CTRL_BYPASS_Msk) != 0U) {
                 pll_clock /= n_div;
             } else {
-                pll_clock = (pll_clock * m_div) / ((uint64_t)n_div * (od + 1U));
+                pll_clock = (pll_clock * m_div) / ((uint64_t)n_div * (1ULL << od));
             }
             clock = (pll_clock > UINT32_MAX) ? UINT32_MAX : (uint32_t)pll_clock;
         }

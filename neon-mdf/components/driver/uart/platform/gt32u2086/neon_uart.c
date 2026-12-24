@@ -23,7 +23,6 @@
 *                                        DEFINES AND MACROS
 ==================================================================================================*/
 #define UART_CONTEXT_PIN_AUTO (1U << 0)
-#define UART_CONTEXT_JTAG_WAS_ENABLED (1U << 1)
 
 /*==================================================================================================
 *                                         LOCAL VARIABLES
@@ -706,12 +705,10 @@ static neon_status_t uart_configure_two_pins(neon_uart_handle_t *huart, gt32u208
                                              gt32u2086_syscsr_pin_function_t tx_function, gt32u2086_syscsr_physical_pin_t rx_pin,
                                              gt32u2086_syscsr_pin_function_t rx_function) {
     const gt32u2086_syscsr_pin_route_t routes[] = {{tx_pin, tx_function}, {rx_pin, rx_function}};
-    return gt32u2086_syscsr_configure_pins(&uart_pins[uart_get_index(huart->instance)], routes, 2U, 0U);
+    return gt32u2086_syscsr_configure_pins(&uart_pins[uart_get_index(huart->instance)], routes, 2U);
 }
 
 static neon_status_t uart_configure_pin_route(neon_uart_handle_t *huart) {
-    neon_status_t status;
-
     if ((*uart_config(huart)).pin_config == NEON_UART_PIN_CONFIG_KEEP) {
         return NEON_OK;
     }
@@ -726,13 +723,7 @@ static neon_status_t uart_configure_pin_route(neon_uart_handle_t *huart) {
                                        SYSCSR_PIN_FUNCTION_UART1_RX);
     }
     if (huart->instance == UART2) {
-        if (neon_syscsr_is_jtag_mux_enabled() != 0U) {
-            huart->private_context |= UART_CONTEXT_JTAG_WAS_ENABLED;
-        }
-        status = neon_syscsr_set_jtag_mux(0U);
-        if (status != NEON_OK) {
-            return status;
-        }
+        /* Per TRM Section 3.4.8, selecting AF2 on PA2/PA3 switches them from JTAG; preserve SYS_CTRL.JTAGMUX_SEL. */
         return uart_configure_two_pins(huart, SYSCSR_PIN_11, SYSCSR_PIN_FUNCTION_UART2_TX, SYSCSR_PIN_12,
                                        SYSCSR_PIN_FUNCTION_UART2_RX);
     }
@@ -753,9 +744,6 @@ static neon_status_t uart_configure_pin_route(neon_uart_handle_t *huart) {
 static neon_status_t uart_reset_pin_route(neon_uart_handle_t *huart) {
     if ((huart->private_context & UART_CONTEXT_PIN_AUTO) != 0U) {
         gt32u2086_syscsr_release_pins(&uart_pins[uart_get_index(huart->instance)]);
-        if ((huart->private_context & UART_CONTEXT_JTAG_WAS_ENABLED) != 0U) {
-            return neon_syscsr_set_jtag_mux(1U);
-        }
     }
     return NEON_OK;
 }

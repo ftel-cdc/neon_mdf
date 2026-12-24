@@ -11,18 +11,6 @@
 #include <stddef.h>
 
 /*==================================================================================================
-*                                        DEFINES AND MACROS
-==================================================================================================*/
-#define CRC_CTRL_EN_Msk (1UL << 0)
-#define CRC_CTRL_DATA_LENGTH_Pos 8U
-#define CRC_CTRL_DATA_LENGTH_Msk (0xFFUL << CRC_CTRL_DATA_LENGTH_Pos)
-#define CRC_GEN_POLY_VALUE_Msk 0xFFUL
-#define CRC_STATUS_FIFO_FULL_Msk (1UL << 0)
-#define CRC_STATUS_CRC_DONE_Msk (1UL << 4)
-#define CRC_INT_RAW_CRC_DONE_Msk (1UL << 0)
-#define CRC_RESULT_VALUE_Msk 0xFFUL
-
-/*==================================================================================================
 *                                         GLOBAL FUNCTIONS
 ==================================================================================================*/
 

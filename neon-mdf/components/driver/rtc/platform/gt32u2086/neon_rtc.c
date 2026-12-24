@@ -13,34 +13,6 @@
 /*==================================================================================================
 *                                        DEFINES AND MACROS
 ==================================================================================================*/
-#define RTC_CPSR_DIV_Msk 0x03FFFFFFUL
-#define RTC_CPSR_RTC_EN_Msk (1UL << 31)
-#define RTC_TIMECFG_SECOND_Pos 0U
-#define RTC_TIMECFG_SECOND_Msk (0x7FUL << RTC_TIMECFG_SECOND_Pos)
-#define RTC_TIMECFG_MINUTE_Pos 7U
-#define RTC_TIMECFG_MINUTE_Msk (0x7FUL << RTC_TIMECFG_MINUTE_Pos)
-#define RTC_TIMECFG_HOUR_Pos 14U
-#define RTC_TIMECFG_HOUR_Msk (0x3FUL << RTC_TIMECFG_HOUR_Pos)
-#define RTC_RTIME_SECOND_Pos 8U
-#define RTC_RTIME_SECOND_Msk (0x7FUL << RTC_RTIME_SECOND_Pos)
-#define RTC_RTIME_MINUTE_Pos 15U
-#define RTC_RTIME_MINUTE_Msk (0x7FUL << RTC_RTIME_MINUTE_Pos)
-#define RTC_RTIME_HOUR_Pos 22U
-#define RTC_RTIME_HOUR_Msk (0x3FUL << RTC_RTIME_HOUR_Pos)
-#define RTC_DATECFG_DATE_Pos 0U
-#define RTC_DATECFG_DATE_Msk (0x3FUL << RTC_DATECFG_DATE_Pos)
-#define RTC_DATECFG_MONTH_Pos 6U
-#define RTC_DATECFG_MONTH_Msk (0x1FUL << RTC_DATECFG_MONTH_Pos)
-#define RTC_DATECFG_YEAR_Pos 11U
-#define RTC_DATECFG_YEAR_Msk (0xFFFFUL << RTC_DATECFG_YEAR_Pos)
-#define RTC_RDATE_DATE_Pos 0U
-#define RTC_RDATE_DATE_Msk (0x3FUL << RTC_RDATE_DATE_Pos)
-#define RTC_RDATE_DAY_Pos 6U
-#define RTC_RDATE_DAY_Msk (0xFUL << RTC_RDATE_DAY_Pos)
-#define RTC_RDATE_MONTH_Pos 10U
-#define RTC_RDATE_MONTH_Msk (0x1FUL << RTC_RDATE_MONTH_Pos)
-#define RTC_RDATE_YEAR_Pos 15U
-#define RTC_RDATE_YEAR_Msk (0xFFFFUL << RTC_RDATE_YEAR_Pos)
 #define RTC_SNAPSHOT_RETRIES 4U
 
 /*==================================================================================================
