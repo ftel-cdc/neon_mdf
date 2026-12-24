@@ -20,8 +20,8 @@ The vendored `neon-mdf/rtos/FreeRTOS-Kernel/` subset carries GT32U2086 word-only
 ## 2. Clock, Heap, and Stack
 
 - `configCPU_CLOCK_HZ` reads `SystemCoreClock`. For a fixed-clock FPGA bitstream (such as 10 MHz):
-  - FPGA peripheral examples set `CONFIG_GT32U2086_EXAMPLE_FIXED_CLOCK_HZ=10000000` in `menuconfig`/`sdkconfig`.
-  - New templates from `templates_freertos/` accept `-DNEON_APP_FIXED_CLOCK_HZ=10000000` (default `0` uses CRM clock detection).
+  - Interactive peripheral examples default to `CONFIG_GT32U2086_EXAMPLE_FIXED_CLOCK_HZ=0` (real-chip CRM clock detection; set non-zero Hz only for a fixed-clock FPGA bitstream).
+  - New templates from `templates_freertos/` accept `-DNEON_APP_FIXED_CLOCK_HZ=<Hz>` (default `0` uses CRM clock detection).
   - See [GT32U2086 Overview](targets/gt32u2086/Overview.md#3-board-clock-configuration).
 - `configMINIMAL_STACK_SIZE` and task stack sizes passed to `xTaskCreate()` are measured in **32-bit words**, whereas `configTOTAL_HEAP_SIZE` is measured in **bytes**. Inspect `<app>.map` and runtime stack watermarks before increasing task or queue sizes.
 

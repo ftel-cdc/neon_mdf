@@ -43,9 +43,9 @@ GT32U2086 silicon supports up to 60 MHz, while FPGA bitstreams commonly supply a
 
 | Application Type | Clock Setting | Default | Notes |
 |---|---|---|---|
-| Interactive FPGA peripheral examples | `CONFIG_GT32U2086_EXAMPLE_FIXED_CLOCK_HZ` (`menuconfig`/`sdkconfig`) | `10000000` (10 MHz) | Passed as `GT32U2086_FPGA_FIXED_CLOCK_HZ` |
-| `Printf_Log` | CMake `-DNEON_PRINTF_FIXED_CLOCK_HZ=<Hz>` | `10000000` (10 MHz) | Set `0` to use normal `SystemInit` / CRM clock detection |
-| Project templates (`templates/`, `templates_freertos/`) | CMake `-DNEON_APP_FIXED_CLOCK_HZ=<Hz>` | `0` (CRM auto) | Pass `-DNEON_APP_FIXED_CLOCK_HZ=10000000` for a 10 MHz FPGA |
+| Interactive peripheral examples | `CONFIG_GT32U2086_EXAMPLE_FIXED_CLOCK_HZ` (`menuconfig`/`sdkconfig`) | `0` (CRM auto) | Set non-zero Hz (e.g. `10000000`) only for a fixed-clock FPGA bitstream |
+| `Printf_Log` | CMake `-DNEON_PRINTF_FIXED_CLOCK_HZ=<Hz>` | `0` (CRM auto) | Set non-zero Hz only for a fixed-clock FPGA bitstream |
+| Project templates (`templates/`, `templates_freertos/`) | CMake `-DNEON_APP_FIXED_CLOCK_HZ=<Hz>` | `0` (CRM auto) | Pass `-DNEON_APP_FIXED_CLOCK_HZ=10000000` only for a 10 MHz FPGA |
 | `Blinky`, `FreeRTOS_Blinky`, custom apps | Normal CRM clock detection | CRM auto | Define `GT32U2086_FPGA_FIXED_CLOCK_HZ=<Hz>UL` on `${NEON_MDF_DEVICE_TARGET}` for a fixed FPGA clock |
 
 Example for a template project on a 10 MHz FPGA:

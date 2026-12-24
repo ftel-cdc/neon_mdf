@@ -10,8 +10,8 @@ if(NOT NEON_MDF_PATH)
 endif()
 include(${NEON_MDF_PATH}/tools/cmake/project.cmake)
 
-# Default to a 10 MHz external FPGA clock. Set 0 to use normal SDK SystemInit clock policy.
-set(NEON_PRINTF_FIXED_CLOCK_HZ "10000000" CACHE STRING "Fixed FPGA clock Hz; 0 for normal clock setup")
+# Default to 0 (real-chip CRM clock detection). Set a non-zero Hz value for a fixed-clock FPGA bitstream.
+set(NEON_PRINTF_FIXED_CLOCK_HZ "0" CACHE STRING "Fixed FPGA clock Hz; 0 uses CRM clock detection")
 if(NOT NEON_PRINTF_FIXED_CLOCK_HZ STREQUAL "0")
   target_compile_definitions(${NEON_MDF_DEVICE_TARGET} PUBLIC
     GT32U2086_FPGA_FIXED_CLOCK_HZ=${NEON_PRINTF_FIXED_CLOCK_HZ}UL)

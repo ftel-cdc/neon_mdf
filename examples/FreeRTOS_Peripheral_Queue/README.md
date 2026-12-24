@@ -138,7 +138,7 @@ Configure with `cmake --build --preset GT32U2086 --target menuconfig`, then buil
 
 | Setting | Default | Purpose |
 | --- | --- | --- |
-| `CONFIG_GT32U2086_EXAMPLE_FIXED_CLOCK_HZ` | `10000000` | Must match the actual FPGA clock for UART and RTOS timing. |
+| `CONFIG_GT32U2086_EXAMPLE_FIXED_CLOCK_HZ` | `0` | `0` uses real-chip CRM clock detection; set a non-zero Hz value only for a fixed-clock FPGA bitstream. |
 | `CONFIG_FREERTOS_PERIPHERAL_QUEUE_LENGTH` | `16` | Queue capacity, from 1 to 128 events. |
 | `CONFIG_FREERTOS_PERIPHERAL_QUEUE_PERIOD_MS` | `1000` | Periodic interval, from 100 to 60000 ms. |
 

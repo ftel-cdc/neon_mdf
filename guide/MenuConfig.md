@@ -24,7 +24,7 @@ Core/platform drivers (`crm`, `syscsr`, `gpio`) are compiled automatically when 
 
 Disabling a driver excludes its `.c` backend from `neon_mdf_driver` and omits its `#include` from `neon.h`. Calling a disabled driver produces a clear linker error rather than silent runtime failure.
 
-Interactive FPGA peripheral examples also expose `CONFIG_GT32U2086_EXAMPLE_FIXED_CLOCK_HZ` (default `10000000`) through their `<app>/Kconfig`.
+Interactive peripheral examples also expose `CONFIG_GT32U2086_EXAMPLE_FIXED_CLOCK_HZ` (default `0` for real-chip CRM clock detection) through their `<app>/Kconfig`.
 
 ## 3. Declaring Application Options in Kconfig
 

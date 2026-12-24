@@ -53,7 +53,7 @@ cmake --build --preset GT32U2086
 
 This generates `build/GT32U2086/<target>` (ELF), `<target>.bin` (raw payload), and `<target>_image.bin` (128-byte BootROM header + payload).
 
-To change drivers, options, or the FPGA fixed clock (`CONFIG_GT32U2086_EXAMPLE_FIXED_CLOCK_HZ`, defaulting to `10000000` for 10 MHz FPGA examples):
+To change drivers, options, or override the board clock (`CONFIG_GT32U2086_EXAMPLE_FIXED_CLOCK_HZ`, defaulting to `0` for real-chip CRM clock detection):
 
 ```sh
 cmake --build --preset GT32U2086 --target menuconfig

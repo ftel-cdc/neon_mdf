@@ -64,7 +64,7 @@ cmake --preset GT32U2086
 cmake --build --preset GT32U2086
 ```
 
-- `CONFIG_GT32U2086_EXAMPLE_FIXED_CLOCK_HZ`: actual FPGA clock, default 10 MHz, maximum 60 MHz.
+- `CONFIG_GT32U2086_EXAMPLE_FIXED_CLOCK_HZ`: default `0` (real-chip CRM clock detection); set a non-zero Hz value (max 60 MHz) only for a fixed-clock FPGA bitstream.
   Setting this value does not change the physical clock.
 - `CONFIG_QSPI_FLASH_READ_WRITE_TEST_OFFSET`: reserved NOR sector, default `0x3C000`.
 - `CONFIG_QSPI_FLASH_READ_WRITE_DIVIDER`: encoding 0..7 for `/2,/4,...,/256`, default 4 (`/32`).
