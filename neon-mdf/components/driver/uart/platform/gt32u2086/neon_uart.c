@@ -718,11 +718,11 @@ static neon_status_t uart_configure_pin_route(neon_uart_handle_t *huart) {
 
     huart->private_context |= UART_CONTEXT_PIN_AUTO;
     if (huart->instance == UART0) {
-        return uart_configure_two_pins(huart, SYSCSR_PIN_50, SYSCSR_PIN_FUNCTION_UART0_TX, SYSCSR_PIN_51,
+        return uart_configure_two_pins(huart, SYSCSR_PIN_49, SYSCSR_PIN_FUNCTION_UART0_TX, SYSCSR_PIN_50,
                                        SYSCSR_PIN_FUNCTION_UART0_RX);
     }
     if (huart->instance == UART1) {
-        return uart_configure_two_pins(huart, SYSCSR_PIN_58, SYSCSR_PIN_FUNCTION_UART1_TX, SYSCSR_PIN_59,
+        return uart_configure_two_pins(huart, SYSCSR_PIN_56, SYSCSR_PIN_FUNCTION_UART1_TX, SYSCSR_PIN_57,
                                        SYSCSR_PIN_FUNCTION_UART1_RX);
     }
     if (huart->instance == UART2) {
@@ -733,7 +733,7 @@ static neon_status_t uart_configure_pin_route(neon_uart_handle_t *huart) {
         if (status != NEON_OK) {
             return status;
         }
-        return uart_configure_two_pins(huart, SYSCSR_PIN_12, SYSCSR_PIN_FUNCTION_UART2_TX, SYSCSR_PIN_13,
+        return uart_configure_two_pins(huart, SYSCSR_PIN_11, SYSCSR_PIN_FUNCTION_UART2_TX, SYSCSR_PIN_12,
                                        SYSCSR_PIN_FUNCTION_UART2_RX);
     }
 
@@ -743,7 +743,7 @@ static neon_status_t uart_configure_pin_route(neon_uart_handle_t *huart) {
     }
 
     if (huart->instance == UART4) {
-        return uart_configure_two_pins(huart, SYSCSR_PIN_26, SYSCSR_PIN_FUNCTION_UART4_TX, SYSCSR_PIN_48,
+        return uart_configure_two_pins(huart, SYSCSR_PIN_26, SYSCSR_PIN_FUNCTION_UART4_TX, SYSCSR_PIN_47,
                                        SYSCSR_PIN_FUNCTION_UART4_RX);
     }
 

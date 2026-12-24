@@ -23,6 +23,11 @@
 #define SYSCSR_MUX_VALUE_MASK 0x3UL
 #define SYSCSR_PDRV_VALUE_MASK 0x3UL
 #define SYSCSR_GPIO_PIN_MASK 0xFFUL
+/* Sentinel pad_index for fixed-GPIO pins (GPIOF_0..GPIOF_6) that have no IO_CFG mux field. */
+#define SYSCSR_PAD_INDEX_FIXED 0xFFU
+/* TODO(GT32U2086 TRM): syscsr_write_pad() still follows the legacy 12-bit PAD_CTRL0..4 layout
+ * from GT32U2086_SYSCSR_v4.xlsx, whereas gt32u2086_syscsr_configure_pins() uses 24-bit
+ * PAD_CTRL0/5/6/7. Reconcile both paths once the silicon SYSCSR v8+ register spec is available. */
 #define SYSCSR_PAD_LEGACY_COUNT 12UL
 #define SYSCSR_EXT_PAD_MASK 0x00FFFFFFUL
 #define SYSCSR_EXT_IO_MASK 0x0000FFFFUL
@@ -68,26 +73,57 @@ static const gt32u2086_syscsr_pad_reset_t gt32u2086_syscsr_pad_reset[] = {
 
 #define SYSCSR_PAD_MAP(pin, group, index) {SYSCSR_PIN_##pin, SYSCSR_REGISTER_GROUP_##group, index}
 
-/* Package pin → side/index of DIE pin. Each side has 24 selector; this table copied from iopad_map.h
- * of VP, not deduced from the package pin number. */
+/* Product Package1 pin (FU2 Spec v8.1 Table 14-1) -> die edge and 0..23 IO_CFG index.
+ * Fixed-GPIO pins (GPIOF_0..GPIOF_6) have no IO_CFG mux field and use SYSCSR_PAD_INDEX_FIXED. */
 static const gt32u2086_syscsr_physical_pad_map_t gt32u2086_syscsr_physical_pad_map[] = {
-    SYSCSR_PAD_MAP(6, LEFT, 5),    SYSCSR_PAD_MAP(11, LEFT, 11),  SYSCSR_PAD_MAP(12, LEFT, 12),
-    SYSCSR_PAD_MAP(13, LEFT, 13),  SYSCSR_PAD_MAP(14, LEFT, 14),  SYSCSR_PAD_MAP(18, LEFT, 19),
-    SYSCSR_PAD_MAP(19, LEFT, 20),  SYSCSR_PAD_MAP(20, LEFT, 21),  SYSCSR_PAD_MAP(21, BOTTOM, 0),
-    SYSCSR_PAD_MAP(22, BOTTOM, 1), SYSCSR_PAD_MAP(23, BOTTOM, 2), SYSCSR_PAD_MAP(24, BOTTOM, 3),
-    SYSCSR_PAD_MAP(25, BOTTOM, 4), SYSCSR_PAD_MAP(26, BOTTOM, 5), SYSCSR_PAD_MAP(27, BOTTOM, 6),
-    SYSCSR_PAD_MAP(48, RIGHT, 7),  SYSCSR_PAD_MAP(49, RIGHT, 8),  SYSCSR_PAD_MAP(50, RIGHT, 9),
-    SYSCSR_PAD_MAP(51, RIGHT, 10), SYSCSR_PAD_MAP(58, RIGHT, 19), SYSCSR_PAD_MAP(59, RIGHT, 20),
-    SYSCSR_PAD_MAP(60, RIGHT, 21), SYSCSR_PAD_MAP(61, TOP, 0),    SYSCSR_PAD_MAP(62, TOP, 1),
-    SYSCSR_PAD_MAP(63, TOP, 2),    SYSCSR_PAD_MAP(64, TOP, 3),    SYSCSR_PAD_MAP(68, TOP, 8),
-    SYSCSR_PAD_MAP(69, TOP, 9),    SYSCSR_PAD_MAP(70, TOP, 10),   SYSCSR_PAD_MAP(71, TOP, 11),
-    SYSCSR_PAD_MAP(72, TOP, 12),   SYSCSR_PAD_MAP(73, TOP, 13),   SYSCSR_PAD_MAP(74, TOP, 14),
-    SYSCSR_PAD_MAP(75, TOP, 15),   SYSCSR_PAD_MAP(76, TOP, 16),   SYSCSR_PAD_MAP(80, TOP, 21),
+    SYSCSR_PAD_MAP(6, LEFT, 5),
+    SYSCSR_PAD_MAP(10, LEFT, 11),
+    SYSCSR_PAD_MAP(11, LEFT, 12),
+    SYSCSR_PAD_MAP(12, LEFT, 13),
+    SYSCSR_PAD_MAP(13, LEFT, 14),
+    SYSCSR_PAD_MAP(14, LEFT, 19),
+    SYSCSR_PAD_MAP(15, LEFT, 20),
+    SYSCSR_PAD_MAP(16, LEFT, 21),
+    SYSCSR_PAD_MAP(17, LEFT, SYSCSR_PAD_INDEX_FIXED),
+    SYSCSR_PAD_MAP(18, LEFT, SYSCSR_PAD_INDEX_FIXED),
+    SYSCSR_PAD_MAP(21, BOTTOM, 0),
+    SYSCSR_PAD_MAP(22, BOTTOM, 1),
+    SYSCSR_PAD_MAP(23, BOTTOM, 2),
+    SYSCSR_PAD_MAP(24, BOTTOM, 3),
+    SYSCSR_PAD_MAP(25, BOTTOM, 4),
+    SYSCSR_PAD_MAP(26, BOTTOM, 5),
+    SYSCSR_PAD_MAP(27, BOTTOM, 6),
+    SYSCSR_PAD_MAP(28, BOTTOM, SYSCSR_PAD_INDEX_FIXED),
+    SYSCSR_PAD_MAP(29, BOTTOM, SYSCSR_PAD_INDEX_FIXED),
+    SYSCSR_PAD_MAP(47, RIGHT, 7),
+    SYSCSR_PAD_MAP(48, RIGHT, 8),
+    SYSCSR_PAD_MAP(49, RIGHT, 9),
+    SYSCSR_PAD_MAP(50, RIGHT, 10),
+    SYSCSR_PAD_MAP(56, RIGHT, 19),
+    SYSCSR_PAD_MAP(57, RIGHT, 20),
+    SYSCSR_PAD_MAP(58, RIGHT, 21),
+    SYSCSR_PAD_MAP(59, RIGHT, SYSCSR_PAD_INDEX_FIXED),
+    SYSCSR_PAD_MAP(61, TOP, 0),
+    SYSCSR_PAD_MAP(62, TOP, 1),
+    SYSCSR_PAD_MAP(63, TOP, 2),
+    SYSCSR_PAD_MAP(66, TOP, 3),
+    SYSCSR_PAD_MAP(67, TOP, 8),
+    SYSCSR_PAD_MAP(68, TOP, 9),
+    SYSCSR_PAD_MAP(69, TOP, 10),
+    SYSCSR_PAD_MAP(70, TOP, 11),
+    SYSCSR_PAD_MAP(71, TOP, 12),
+    SYSCSR_PAD_MAP(72, TOP, 13),
+    SYSCSR_PAD_MAP(73, TOP, 14),
+    SYSCSR_PAD_MAP(74, TOP, 15),
+    SYSCSR_PAD_MAP(75, TOP, 16),
+    SYSCSR_PAD_MAP(78, TOP, 21),
+    SYSCSR_PAD_MAP(79, TOP, SYSCSR_PAD_INDEX_FIXED),
+    SYSCSR_PAD_MAP(80, TOP, SYSCSR_PAD_INDEX_FIXED),
 };
 
 #undef SYSCSR_PAD_MAP
 
-/* mux table by kGT32U2086PadMap[] in new VP. */
+/* Alternate-function mux table (FU2 Spec v8.1 Table 14-1, Product Package1 pin numbering). */
 #define SYSCSR_MUX_MAP(pin, mux0, mux1, mux2, mux3)                                                                    \
     {                                                                                                                  \
         SYSCSR_PIN_##pin, {                                                                                            \
@@ -98,13 +134,15 @@ static const gt32u2086_syscsr_physical_pad_map_t gt32u2086_syscsr_physical_pad_m
 
 static const gt32u2086_syscsr_pin_function_map_t gt32u2086_syscsr_function_map[] = {
     SYSCSR_MUX_MAP(6, JTAG_TDI, GPIO, PWM_T4, NONE),
-    SYSCSR_MUX_MAP(11, JTAG_TSM, GPIO, PWM_T5, NONE),
-    SYSCSR_MUX_MAP(12, JTAG_TDO, GPIO, UART2_TX, NONE),
-    SYSCSR_MUX_MAP(13, JTAG_TRSTN, GPIO, UART2_RX, NONE),
-    SYSCSR_MUX_MAP(14, JTAG_TCLK, GPIO, NONE, NONE),
-    SYSCSR_MUX_MAP(18, GPIO, I2C0_SDA, PWM_T6, NONE),
-    SYSCSR_MUX_MAP(19, GPIO, I2C0_SCL, PWM_T7, NONE),
-    SYSCSR_MUX_MAP(20, GPIO, SPI1_SCK, NONE, NONE),
+    SYSCSR_MUX_MAP(10, JTAG_TSM, GPIO, PWM_T5, NONE),
+    SYSCSR_MUX_MAP(11, JTAG_TDO, GPIO, UART2_TX, NONE),
+    SYSCSR_MUX_MAP(12, JTAG_TRSTN, GPIO, UART2_RX, NONE),
+    SYSCSR_MUX_MAP(13, JTAG_TCLK, GPIO, NONE, NONE),
+    SYSCSR_MUX_MAP(14, GPIO, I2C0_SDA, PWM_T6, NONE),
+    SYSCSR_MUX_MAP(15, GPIO, I2C0_SCL, PWM_T7, NONE),
+    SYSCSR_MUX_MAP(16, GPIO, SPI1_SCK, NONE, NONE),
+    SYSCSR_MUX_MAP(17, GPIO, NONE, NONE, NONE),
+    SYSCSR_MUX_MAP(18, GPIO, NONE, NONE, NONE),
     SYSCSR_MUX_MAP(21, GPIO, SPI1_MISO, NONE, NONE),
     SYSCSR_MUX_MAP(22, GPIO, SPI1_MOSI, NONE, NONE),
     SYSCSR_MUX_MAP(23, GPIO, SPI1_SSN, NONE, NONE),
@@ -112,26 +150,31 @@ static const gt32u2086_syscsr_pin_function_map_t gt32u2086_syscsr_function_map[]
     SYSCSR_MUX_MAP(25, GPIO, UART3_RX, NONE, NONE),
     SYSCSR_MUX_MAP(26, GPIO, UART4_TX, NONE, NONE),
     SYSCSR_MUX_MAP(27, GPIO, NONE, NONE, NONE),
-    SYSCSR_MUX_MAP(48, GPIO, UART4_RX, PWM_T0, NONE),
-    SYSCSR_MUX_MAP(49, GPIO, PWM_T1, NONE, NONE),
-    SYSCSR_MUX_MAP(50, UART0_TX, GPIO, NONE, NONE),
-    SYSCSR_MUX_MAP(51, UART0_RX, GPIO, NONE, NONE),
-    SYSCSR_MUX_MAP(58, GPIO, UART1_TX, NONE, NONE),
-    SYSCSR_MUX_MAP(59, GPIO, UART1_RX, NONE, NONE),
-    SYSCSR_MUX_MAP(60, GPIO, SPI0_SCK, NONE, NONE),
+    SYSCSR_MUX_MAP(28, GPIO, NONE, NONE, NONE),
+    SYSCSR_MUX_MAP(29, GPIO, NONE, NONE, NONE),
+    SYSCSR_MUX_MAP(47, GPIO, UART4_RX, PWM_T0, NONE),
+    SYSCSR_MUX_MAP(48, GPIO, PWM_T1, NONE, NONE),
+    SYSCSR_MUX_MAP(49, UART0_TX, GPIO, NONE, NONE),
+    SYSCSR_MUX_MAP(50, UART0_RX, GPIO, NONE, NONE),
+    SYSCSR_MUX_MAP(56, GPIO, UART1_TX, NONE, NONE),
+    SYSCSR_MUX_MAP(57, GPIO, UART1_RX, NONE, NONE),
+    SYSCSR_MUX_MAP(58, GPIO, SPI0_SCK, NONE, NONE),
+    SYSCSR_MUX_MAP(59, GPIO, NONE, NONE, NONE),
     SYSCSR_MUX_MAP(61, GPIO, SPI0_MISO, NONE, NONE),
     SYSCSR_MUX_MAP(62, GPIO, SPI0_MOSI, NONE, NONE),
     SYSCSR_MUX_MAP(63, GPIO, SPI0_SSN, NONE, NONE),
-    SYSCSR_MUX_MAP(64, QSPI_D3, GPIO, NONE, NONE),
-    SYSCSR_MUX_MAP(68, QSPI_SCK, GPIO, NONE, NONE),
-    SYSCSR_MUX_MAP(69, QSPI_D2, GPIO, NONE, NONE),
-    SYSCSR_MUX_MAP(70, QSPI_D1, GPIO, NONE, NONE),
-    SYSCSR_MUX_MAP(71, QSPI_D0, GPIO, NONE, NONE),
-    SYSCSR_MUX_MAP(72, QSPI_SSN, GPIO, NONE, NONE),
-    SYSCSR_MUX_MAP(73, GPIO, PWM0, NONE, NONE),
-    SYSCSR_MUX_MAP(74, GPIO, PWM1, NONE, NONE),
-    SYSCSR_MUX_MAP(75, PLL_CLOCK_OUT, GPIO, NONE, NONE),
-    SYSCSR_MUX_MAP(76, GPIO, OSC32_CLOCK_FAULT, NONE, NONE),
+    SYSCSR_MUX_MAP(66, QSPI_D3, GPIO, NONE, NONE),
+    SYSCSR_MUX_MAP(67, QSPI_SCK, GPIO, NONE, NONE),
+    SYSCSR_MUX_MAP(68, QSPI_D2, GPIO, NONE, NONE),
+    SYSCSR_MUX_MAP(69, QSPI_D1, GPIO, NONE, NONE),
+    SYSCSR_MUX_MAP(70, QSPI_D0, GPIO, NONE, NONE),
+    SYSCSR_MUX_MAP(71, QSPI_SSN, GPIO, NONE, NONE),
+    SYSCSR_MUX_MAP(72, GPIO, PWM0, NONE, NONE),
+    SYSCSR_MUX_MAP(73, GPIO, PWM1, NONE, NONE),
+    SYSCSR_MUX_MAP(74, PLL_CLOCK_OUT, GPIO, NONE, NONE),
+    SYSCSR_MUX_MAP(75, GPIO, OSC32_CLOCK_FAULT, NONE, NONE),
+    SYSCSR_MUX_MAP(78, GPIO, NONE, NONE, NONE),
+    SYSCSR_MUX_MAP(79, GPIO, NONE, NONE, NONE),
     SYSCSR_MUX_MAP(80, GPIO, NONE, NONE, NONE),
 };
 
@@ -139,7 +182,7 @@ static const gt32u2086_syscsr_pin_function_map_t gt32u2086_syscsr_function_map[]
 
 #define SYSCSR_GPIO_MAP(port, bit, pin) {GPIO##port, bit, SYSCSR_PIN_##pin}
 
-/* GPIO port/bit to package pin mapping. */
+/* GPIO port/bit to Product Package1 pin mapping (43 bonded GPIOs: A0..7, B0..7, C0..7, D0..7, E0..2/E4, F0..6). */
 static const gt32u2086_syscsr_gpio_map_t gt32u2086_syscsr_gpio_map[] = {
     SYSCSR_GPIO_MAP(A, 0, PA0), SYSCSR_GPIO_MAP(A, 1, PA1), SYSCSR_GPIO_MAP(A, 2, PA2), SYSCSR_GPIO_MAP(A, 3, PA3),
     SYSCSR_GPIO_MAP(A, 4, PA4), SYSCSR_GPIO_MAP(A, 5, PA5), SYSCSR_GPIO_MAP(A, 6, PA6), SYSCSR_GPIO_MAP(A, 7, PA7),
@@ -150,6 +193,8 @@ static const gt32u2086_syscsr_gpio_map_t gt32u2086_syscsr_gpio_map[] = {
     SYSCSR_GPIO_MAP(D, 0, PD0), SYSCSR_GPIO_MAP(D, 1, PD1), SYSCSR_GPIO_MAP(D, 2, PD2), SYSCSR_GPIO_MAP(D, 3, PD3),
     SYSCSR_GPIO_MAP(D, 4, PD4), SYSCSR_GPIO_MAP(D, 5, PD5), SYSCSR_GPIO_MAP(D, 6, PD6), SYSCSR_GPIO_MAP(D, 7, PD7),
     SYSCSR_GPIO_MAP(E, 0, PE0), SYSCSR_GPIO_MAP(E, 1, PE1), SYSCSR_GPIO_MAP(E, 2, PE2), SYSCSR_GPIO_MAP(E, 4, PE4),
+    SYSCSR_GPIO_MAP(F, 0, PF0), SYSCSR_GPIO_MAP(F, 1, PF1), SYSCSR_GPIO_MAP(F, 2, PF2), SYSCSR_GPIO_MAP(F, 3, PF3),
+    SYSCSR_GPIO_MAP(F, 4, PF4), SYSCSR_GPIO_MAP(F, 5, PF5), SYSCSR_GPIO_MAP(F, 6, PF6),
 };
 
 #undef SYSCSR_GPIO_MAP
@@ -191,7 +236,7 @@ void gt32u2086_syscsr_release_pins(gt32u2086_syscsr_pin_group_t *group) {
         gt32u2086_syscsr_saved_pin_t *saved = &group->pins[i - 1U];
         const gt32u2086_syscsr_physical_pad_map_t *pad;
         gt32u2086_syscsr_register_set_t regs;
-        if (syscsr_resolve_pad(saved->pin, &pad, &regs) != NEON_OK) {
+        if ((syscsr_resolve_pad(saved->pin, &pad, &regs) != NEON_OK) || (pad->pad_index == SYSCSR_PAD_INDEX_FIXED)) {
             continue;
         }
         uint32_t bit = 1UL << pad->pad_index;
@@ -216,6 +261,9 @@ neon_status_t gt32u2086_syscsr_configure_pins(gt32u2086_syscsr_pin_group_t *grou
     }
     for (uint32_t i = 0U; i < count; ++i) {
         neon_status_t status = syscsr_resolve_pad(routes[i].pin, &pads[i], &regs[i]);
+        if ((status == NEON_OK) && (pads[i]->pad_index == SYSCSR_PAD_INDEX_FIXED)) {
+            return NEON_NOT_SUPPORTED;
+        }
         if (status == NEON_OK) {
             status = syscsr_get_mux_value(routes[i].pin, routes[i].function, &mux[i]);
         }
@@ -922,6 +970,11 @@ static void syscsr_write_mux(const gt32u2086_syscsr_physical_pad_map_t *pad, con
     uint32_t position;
     uint32_t mask;
     uint32_t value;
+
+    if (mux_index == SYSCSR_PAD_INDEX_FIXED) {
+        /* Fixed-GPIO pins (GPIOF_0..GPIOF_6) have no IO_CFG mux field. */
+        return;
+    }
 
     /* VP stores the 48-bit edge mux as 32 low bits plus 16 extension bits. */
     if (mux_index < 16UL) {

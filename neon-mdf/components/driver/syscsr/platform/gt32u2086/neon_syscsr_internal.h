@@ -22,7 +22,7 @@ extern "C" {
 /*==================================================================================================
 *                                  STRUCTURES AND OTHER TYPEDEFS
 ==================================================================================================*/
-/* Package pins according to GT32U2086 IO map: package 1..80. */
+/* Package pins according to GT32U2086 Product Package1 (FU2 Spec v8.1 Table 14-1): package 1..80. */
 typedef enum {
     SYSCSR_PIN_INVALID = 0,
     SYSCSR_PIN_1 = 1,
@@ -110,44 +110,52 @@ typedef enum {
 /*==================================================================================================
 *                                        DEFINES AND MACROS
 ==================================================================================================*/
-/* GPIO bank/bit to package pin mapping. */
+/* GPIO bank/bit to Product Package1 pin mapping (FU2 Spec v8.1 Table 14-1). */
 #define SYSCSR_PIN_PA0 SYSCSR_PIN_6
-#define SYSCSR_PIN_PA1 SYSCSR_PIN_11
-#define SYSCSR_PIN_PA2 SYSCSR_PIN_12
-#define SYSCSR_PIN_PA3 SYSCSR_PIN_13
-#define SYSCSR_PIN_PA4 SYSCSR_PIN_14
-#define SYSCSR_PIN_PA5 SYSCSR_PIN_18
-#define SYSCSR_PIN_PA6 SYSCSR_PIN_19
-#define SYSCSR_PIN_PA7 SYSCSR_PIN_20
+#define SYSCSR_PIN_PA1 SYSCSR_PIN_10
+#define SYSCSR_PIN_PA2 SYSCSR_PIN_11
+#define SYSCSR_PIN_PA3 SYSCSR_PIN_12
+#define SYSCSR_PIN_PA4 SYSCSR_PIN_13
+#define SYSCSR_PIN_PA5 SYSCSR_PIN_14
+#define SYSCSR_PIN_PA6 SYSCSR_PIN_15
+#define SYSCSR_PIN_PA7 SYSCSR_PIN_16
 #define SYSCSR_PIN_PB0 SYSCSR_PIN_21
 #define SYSCSR_PIN_PB1 SYSCSR_PIN_22
 #define SYSCSR_PIN_PB2 SYSCSR_PIN_23
 #define SYSCSR_PIN_PB3 SYSCSR_PIN_24
 #define SYSCSR_PIN_PB4 SYSCSR_PIN_25
 #define SYSCSR_PIN_PB5 SYSCSR_PIN_26
-#define SYSCSR_PIN_PB6 SYSCSR_PIN_48
-#define SYSCSR_PIN_PB7 SYSCSR_PIN_49
-#define SYSCSR_PIN_PC0 SYSCSR_PIN_50
-#define SYSCSR_PIN_PC1 SYSCSR_PIN_51
-#define SYSCSR_PIN_PC2 SYSCSR_PIN_58
-#define SYSCSR_PIN_PC3 SYSCSR_PIN_59
-#define SYSCSR_PIN_PC4 SYSCSR_PIN_60
+#define SYSCSR_PIN_PB6 SYSCSR_PIN_47
+#define SYSCSR_PIN_PB7 SYSCSR_PIN_48
+#define SYSCSR_PIN_PC0 SYSCSR_PIN_49
+#define SYSCSR_PIN_PC1 SYSCSR_PIN_50
+#define SYSCSR_PIN_PC2 SYSCSR_PIN_56
+#define SYSCSR_PIN_PC3 SYSCSR_PIN_57
+#define SYSCSR_PIN_PC4 SYSCSR_PIN_58
 #define SYSCSR_PIN_PC5 SYSCSR_PIN_61
 #define SYSCSR_PIN_PC6 SYSCSR_PIN_62
 #define SYSCSR_PIN_PC7 SYSCSR_PIN_63
-#define SYSCSR_PIN_PD0 SYSCSR_PIN_64
-#define SYSCSR_PIN_PD1 SYSCSR_PIN_68
-#define SYSCSR_PIN_PD2 SYSCSR_PIN_69
-#define SYSCSR_PIN_PD3 SYSCSR_PIN_70
-#define SYSCSR_PIN_PD4 SYSCSR_PIN_71
-#define SYSCSR_PIN_PD5 SYSCSR_PIN_72
-#define SYSCSR_PIN_PD6 SYSCSR_PIN_73
-#define SYSCSR_PIN_PD7 SYSCSR_PIN_74
-#define SYSCSR_PIN_PE0 SYSCSR_PIN_75
-#define SYSCSR_PIN_PE1 SYSCSR_PIN_76
-#define SYSCSR_PIN_PE2 SYSCSR_PIN_80
-/* IO_PAD_MAP: die PIN_31 / package PIN_27 is GPIOE_4; E3 is not bonded. */
+#define SYSCSR_PIN_PD0 SYSCSR_PIN_66
+#define SYSCSR_PIN_PD1 SYSCSR_PIN_67
+#define SYSCSR_PIN_PD2 SYSCSR_PIN_68
+#define SYSCSR_PIN_PD3 SYSCSR_PIN_69
+#define SYSCSR_PIN_PD4 SYSCSR_PIN_70
+#define SYSCSR_PIN_PD5 SYSCSR_PIN_71
+#define SYSCSR_PIN_PD6 SYSCSR_PIN_72
+#define SYSCSR_PIN_PD7 SYSCSR_PIN_73
+#define SYSCSR_PIN_PE0 SYSCSR_PIN_74
+#define SYSCSR_PIN_PE1 SYSCSR_PIN_75
+#define SYSCSR_PIN_PE2 SYSCSR_PIN_78
+/* FU2 Table 14-1: die pad 48 / Product Package1 pin 27 is GPIOE_4; E3 is not bonded. */
 #define SYSCSR_PIN_PE4 SYSCSR_PIN_27
+/* Fixed-GPIO GPIOF pins on Product Package1 (no IO_CFG mux field). */
+#define SYSCSR_PIN_PF0 SYSCSR_PIN_17
+#define SYSCSR_PIN_PF1 SYSCSR_PIN_18
+#define SYSCSR_PIN_PF2 SYSCSR_PIN_28
+#define SYSCSR_PIN_PF3 SYSCSR_PIN_29
+#define SYSCSR_PIN_PF4 SYSCSR_PIN_59
+#define SYSCSR_PIN_PF5 SYSCSR_PIN_79
+#define SYSCSR_PIN_PF6 SYSCSR_PIN_80
 
 typedef enum {
     SYSCSR_PIN_FUNCTION_NONE = 0,

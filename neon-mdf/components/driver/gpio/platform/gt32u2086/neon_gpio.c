@@ -90,8 +90,8 @@ neon_status_t neon_gpio_init(GPIO_TypeDef *instance, const neon_gpio_config_t *i
         return NEON_INVALID_PARAM;
     }
 
-    /* Confirm all pins selected are bonded pins and have GPIO route before writing any register. GPIOE has
-     * E0/E1/E2/E4 according to IO_PAD_MAP; E3 has no bonded pins. GPIOF has no bonded pins in v8. */
+    /* Confirm all pins selected are bonded pins and have GPIO route before writing any register.
+     * Product Package1 bonds A0..7, B0..7, C0..7, D0..7, E0..2/E4 (E3 unbonded), and fixed-GPIO F0..6 (F7 unbonded). */
     pin_mask = init->pin;
     status = gt32u2086_syscsr_validate_gpio_pins(instance, pin_mask);
     if (status != NEON_OK) {

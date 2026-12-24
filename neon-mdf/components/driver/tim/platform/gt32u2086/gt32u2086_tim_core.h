@@ -1,6 +1,6 @@
 /**
  * @file gt32u2086_tim_core.h
- * @brief Shared GT32U2086 TIM/PWM channel register accessors and TIM0 ownership guard.
+ * @brief Shared GT32U2086 TIM/PWM channel register accessors and shared-timer ownership guard.
  * @details
  * Centralizes CH0/CH1 register lookup and exclusive channel ownership between
  * the TIM and PWM drivers so both modules cannot silently overwrite each other.
@@ -25,7 +25,7 @@ extern "C" {
 /*==================================================================================================
 *                                  STRUCTURES AND OTHER TYPEDEFS
 ==================================================================================================*/
-/** @brief Exclusive owner tag for each hardware channel of TIM0. */
+/** @brief Exclusive owner tag for each hardware channel of a shared timer instance. */
 typedef enum {
     GT32U2086_TIM_OWNER_NONE = 0U,
     GT32U2086_TIM_OWNER_TIM = 1U,
@@ -36,20 +36,22 @@ typedef enum {
 *                                       FUNCTION PROTOTYPES
 ==================================================================================================*/
 /**
- * @brief Claim exclusive ownership of a TIM0 channel for TIM or PWM.
+ * @brief Claim exclusive ownership of a shared timer channel (TIM0/TIM1/TIM4..TIM7) for TIM or PWM.
+ * @param[in] instance Timer register block (non-shared blocks return NEON_OK).
  * @param[in] channel Channel index (0 or 1).
  * @param[in] owner Requesting driver tag.
  * @return NEON_OK if claimed (or already owned by the same driver), NEON_BUSY if owned by the other driver,
  *         or NEON_INVALID_PARAM.
  */
-neon_status_t gt32u2086_tim0_claim(uint8_t channel, gt32u2086_tim_owner_t owner);
+neon_status_t gt32u2086_tim_claim(const TIM_TypeDef *instance, uint8_t channel, gt32u2086_tim_owner_t owner);
 
 /**
- * @brief Release ownership of a TIM0 channel held by the given driver.
+ * @brief Release ownership of a shared timer channel held by the given driver.
+ * @param[in] instance Timer register block.
  * @param[in] channel Channel index (0 or 1).
  * @param[in] owner Releasing driver tag.
  */
-void gt32u2086_tim0_release(uint8_t channel, gt32u2086_tim_owner_t owner);
+void gt32u2086_tim_release(const TIM_TypeDef *instance, uint8_t channel, gt32u2086_tim_owner_t owner);
 
 /*==================================================================================================
 *                                         INLINE FUNCTIONS

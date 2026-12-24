@@ -14,28 +14,55 @@
 #include <stddef.h>
 
 /*==================================================================================================
+*                                        DEFINES AND MACROS
+==================================================================================================*/
+#define PWM_INSTANCE_COUNT 8U
+
+/*==================================================================================================
+*                                  STRUCTURES AND OTHER TYPEDEFS
+==================================================================================================*/
+typedef struct {
+    TIM_TypeDef *instance;
+    neon_crm_peripheral_t crm_peripheral;
+    gt32u2086_syscsr_pin_route_t route;
+    uint32_t shares_jtag;
+} gt32u2086_pwm_desc_t;
+
+/*==================================================================================================
 *                                         LOCAL VARIABLES
 ==================================================================================================*/
-static neon_pwm_mode_t pwm_mode[3][2];
-static uint32_t pwm_initialized[3][2];
-static gt32u2086_syscsr_pin_group_t pwm_pins[3];
-static uint32_t pwm_auto_channels[3];
-static const gt32u2086_syscsr_pin_route_t pwm_routes[3] = {
-    {SYSCSR_PIN_73, SYSCSR_PIN_FUNCTION_PWM0},
-    {SYSCSR_PIN_74, SYSCSR_PIN_FUNCTION_PWM1},
-    {SYSCSR_PIN_48, SYSCSR_PIN_FUNCTION_PWM_T0},
+static neon_pwm_mode_t pwm_mode[PWM_INSTANCE_COUNT][2];
+static uint32_t pwm_initialized[PWM_INSTANCE_COUNT][2];
+static gt32u2086_syscsr_pin_group_t pwm_pins[PWM_INSTANCE_COUNT];
+static uint32_t pwm_auto_channels[PWM_INSTANCE_COUNT];
+static uint32_t pwm_jtag_users;
+static uint32_t pwm_jtag_was_enabled;
+
+/* Product Package1 PWM routes (FU2 Spec v8.1 Table 14-1). */
+static const gt32u2086_pwm_desc_t pwm_descriptors[PWM_INSTANCE_COUNT] = {
+    {PWM0, NEON_CRM_PERIPHERAL_PWM0, {SYSCSR_PIN_72, SYSCSR_PIN_FUNCTION_PWM0}, 0U},
+    {PWM1, NEON_CRM_PERIPHERAL_PWM1, {SYSCSR_PIN_73, SYSCSR_PIN_FUNCTION_PWM1}, 0U},
+    {TIM0, NEON_CRM_PERIPHERAL_TIMER0, {SYSCSR_PIN_47, SYSCSR_PIN_FUNCTION_PWM_T0}, 0U},
+    {TIM1, NEON_CRM_PERIPHERAL_TIMER1, {SYSCSR_PIN_48, SYSCSR_PIN_FUNCTION_PWM_T1}, 0U},
+    {TIM4, NEON_CRM_PERIPHERAL_TIMER4, {SYSCSR_PIN_6, SYSCSR_PIN_FUNCTION_PWM_T4}, 1U},
+    {TIM5, NEON_CRM_PERIPHERAL_TIMER5, {SYSCSR_PIN_10, SYSCSR_PIN_FUNCTION_PWM_T5}, 1U},
+    {TIM6, NEON_CRM_PERIPHERAL_TIMER6, {SYSCSR_PIN_14, SYSCSR_PIN_FUNCTION_PWM_T6}, 0U},
+    {TIM7, NEON_CRM_PERIPHERAL_TIMER7, {SYSCSR_PIN_15, SYSCSR_PIN_FUNCTION_PWM_T7}, 0U},
 };
 
 /*==================================================================================================
 *                                   PRIVATE FUNCTION PROTOTYPES
 ==================================================================================================*/
 
+static int32_t pwm_find_instance_index(const TIM_TypeDef *instance);
 static uint8_t pwm_instance_index(const TIM_TypeDef *instance);
 static uint8_t pwm_is_valid_instance(const TIM_TypeDef *instance);
 static neon_status_t pwm_validate_access(const TIM_TypeDef *instance, uint8_t channel);
 static uint32_t pwm_is_initialized(const TIM_TypeDef *instance, uint8_t channel);
 static uint32_t pwm_interrupt_mask(uint32_t interrupts);
 static neon_crm_peripheral_t pwm_crm_peripheral(const TIM_TypeDef *instance);
+static neon_status_t pwm_claim_jtag_route(uint8_t index);
+static void pwm_release_jtag_route(uint8_t index);
 
 /*==================================================================================================
 *                                         GLOBAL FUNCTIONS
@@ -71,11 +98,11 @@ neon_status_t neon_pwm_init(TIM_TypeDef *instance, uint8_t channel, const neon_p
         return NEON_NOT_MAPPED;
     }
 
-    if (instance == TIM0) {
-        neon_status_t claim_status = gt32u2086_tim0_claim(channel, GT32U2086_TIM_OWNER_PWM);
-        if (claim_status != NEON_OK) {
-            return claim_status;
-        }
+    uint8_t index = pwm_instance_index(instance);
+    uint32_t was_initialized = pwm_initialized[index][channel];
+    neon_status_t claim_status = gt32u2086_tim_claim(instance, channel, GT32U2086_TIM_OWNER_PWM);
+    if (claim_status != NEON_OK) {
+        return claim_status;
     }
 
     neon_crm_peripheral_t peripheral = pwm_crm_peripheral(instance);
@@ -84,8 +111,8 @@ neon_status_t neon_pwm_init(TIM_TypeDef *instance, uint8_t channel, const neon_p
         status = neon_crm_peripheral_release_reset(peripheral);
     }
     if (status != NEON_OK) {
-        if (instance == TIM0) {
-            gt32u2086_tim0_release(channel, GT32U2086_TIM_OWNER_PWM);
+        if (was_initialized == 0U) {
+            gt32u2086_tim_release(instance, channel, GT32U2086_TIM_OWNER_PWM);
         }
         return status;
     }
@@ -104,15 +131,19 @@ neon_status_t neon_pwm_init(TIM_TypeDef *instance, uint8_t channel, const neon_p
     }
 
     volatile uint32_t *control = gt32u2086_tim_ctrl_reg(instance, channel);
-    uint8_t index = pwm_instance_index(instance);
     uint32_t primask = neon_irq_save();
-    *control = 0U;
     if (config->pin_config == NEON_PWM_PIN_CONFIG_AUTO) {
-        status = gt32u2086_syscsr_configure_pins(&pwm_pins[index], &pwm_routes[index], 1U, 0U);
+        status = pwm_claim_jtag_route(index);
+        if (status == NEON_OK) {
+            status = gt32u2086_syscsr_configure_pins(&pwm_pins[index], &pwm_descriptors[index].route, 1U, 0U);
+            if (status != NEON_OK) {
+                pwm_release_jtag_route(index);
+            }
+        }
         if (status != NEON_OK) {
             neon_irq_restore(primask);
-            if (instance == TIM0) {
-                gt32u2086_tim0_release(channel, GT32U2086_TIM_OWNER_PWM);
+            if (was_initialized == 0U) {
+                gt32u2086_tim_release(instance, channel, GT32U2086_TIM_OWNER_PWM);
             }
             return status;
         }
@@ -121,8 +152,10 @@ neon_status_t neon_pwm_init(TIM_TypeDef *instance, uint8_t channel, const neon_p
         pwm_auto_channels[index] &= ~(1U << channel);
         if (pwm_auto_channels[index] == 0U) {
             gt32u2086_syscsr_release_pins(&pwm_pins[index]);
+            pwm_release_jtag_route(index);
         }
     }
+    *control = 0U;
 
     *gt32u2086_tim_intr_reg(instance, channel) = 0U;
     *gt32u2086_tim_prsc_reg(instance, channel) = config->prescaler;
@@ -167,12 +200,11 @@ neon_status_t neon_pwm_deinit(TIM_TypeDef *instance, uint8_t channel) {
     pwm_auto_channels[index] &= ~(1U << channel);
     if (pwm_auto_channels[index] == 0U) {
         gt32u2086_syscsr_release_pins(&pwm_pins[index]);
+        pwm_release_jtag_route(index);
     }
     neon_irq_restore(primask);
 
-    if (instance == TIM0) {
-        gt32u2086_tim0_release(channel, GT32U2086_TIM_OWNER_PWM);
-    }
+    gt32u2086_tim_release(instance, channel, GT32U2086_TIM_OWNER_PWM);
     return NEON_OK;
 }
 
@@ -412,12 +444,22 @@ neon_status_t neon_pwm_clear_flags(TIM_TypeDef *instance, uint8_t channel, uint3
 *                                        PRIVATE FUNCTIONS
 ==================================================================================================*/
 
+static int32_t pwm_find_instance_index(const TIM_TypeDef *instance) {
+    for (uint32_t i = 0U; i < PWM_INSTANCE_COUNT; ++i) {
+        if (pwm_descriptors[i].instance == instance) {
+            return (int32_t)i;
+        }
+    }
+    return -1;
+}
+
 static uint8_t pwm_instance_index(const TIM_TypeDef *instance) {
-    return (instance == TIM0) ? 2U : ((instance == PWM1) ? 1U : 0U);
+    int32_t index = pwm_find_instance_index(instance);
+    return (index >= 0) ? (uint8_t)index : 0U;
 }
 
 static uint8_t pwm_is_valid_instance(const TIM_TypeDef *instance) {
-    return ((instance == PWM0) || (instance == PWM1) || (instance == TIM0)) ? 1U : 0U;
+    return (pwm_find_instance_index(instance) >= 0) ? 1U : 0U;
 }
 
 static neon_status_t pwm_validate_access(const TIM_TypeDef *instance, uint8_t channel) {
@@ -440,8 +482,38 @@ static uint32_t pwm_interrupt_mask(uint32_t interrupts) {
 }
 
 static neon_crm_peripheral_t pwm_crm_peripheral(const TIM_TypeDef *instance) {
-    if (instance == TIM0) {
-        return NEON_CRM_PERIPHERAL_TIMER0;
+    return pwm_descriptors[pwm_instance_index(instance)].crm_peripheral;
+}
+
+static neon_status_t pwm_claim_jtag_route(uint8_t index) {
+    if (pwm_descriptors[index].shares_jtag == 0U) {
+        return NEON_OK;
     }
-    return (instance == PWM1) ? NEON_CRM_PERIPHERAL_PWM1 : NEON_CRM_PERIPHERAL_PWM0;
+    uint32_t user_bit = 1UL << index;
+    if ((pwm_jtag_users & user_bit) != 0UL) {
+        return neon_syscsr_set_jtag_mux(0U);
+    }
+    uint32_t prior_enabled = (pwm_jtag_users == 0UL) ? (uint32_t)neon_syscsr_is_jtag_mux_enabled() : pwm_jtag_was_enabled;
+    neon_status_t status = neon_syscsr_set_jtag_mux(0U);
+    if (status != NEON_OK) {
+        return status;
+    }
+    pwm_jtag_was_enabled = prior_enabled;
+    pwm_jtag_users |= user_bit;
+    return NEON_OK;
+}
+
+static void pwm_release_jtag_route(uint8_t index) {
+    if (pwm_descriptors[index].shares_jtag == 0U) {
+        return;
+    }
+    uint32_t user_bit = 1UL << index;
+    if ((pwm_jtag_users & user_bit) == 0UL) {
+        return;
+    }
+    pwm_jtag_users &= ~user_bit;
+    if ((pwm_jtag_users == 0UL) && (pwm_jtag_was_enabled != 0UL)) {
+        (void)neon_syscsr_set_jtag_mux(1U);
+        pwm_jtag_was_enabled = 0UL;
+    }
 }

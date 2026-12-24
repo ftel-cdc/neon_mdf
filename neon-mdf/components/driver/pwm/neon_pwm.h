@@ -65,7 +65,8 @@ typedef struct {
     neon_field8_t one_pulse;
     neon_field8_t center_aligned;
     uint32_t interrupts;
-    /* AUTO routes channel 0: PWM0/1 to package 73/74, TIM0 to package 48.
+    /* AUTO routes channel 0 on Product Package1: PWM0/1 -> pins 72/73 (PD6/PD7),
+     * TIM0/1 -> pins 47/48 (PB6/PB7), TIM4/5/6/7 -> pins 6/10/14/15 (PA0/PA1/PA5/PA6).
      * Channel 1 needs KEEP until a package route is defined. */
     neon_pwm_pin_config_t pin_config;
 } neon_pwm_config_t;
@@ -86,9 +87,10 @@ void neon_pwm_get_default_config(neon_pwm_config_t *config);
  * @param[in] config Module configuration.
  * @return NEON_OK on success, or a module error/status code.
  * @details
- * PWM0/PWM1 and TIM0 are supported TIM_TypeDef instances in GT32U2086 v8.
- * TIM0 channel 0 supplies PWM_T0 on PB6 in the current VP routing. It shares
- * the channel with normal TIM0 users; stop/deinitialize before switching APIs.
+ * PWM0/PWM1 and TIM0/TIM1/TIM4..TIM7 are supported TIM_TypeDef instances on GT32U2086.
+ * Shared timer instances (TIM0/TIM1/TIM4..TIM7) arbitrate channel ownership with
+ * neon_tim; stop/deinitialize before switching APIs. TIM4/TIM5 share PA0/PA1 with JTAG
+ * and release JTAGMUX_SEL while AUTO routing is active.
  * The FPGA output channel/duty mapping must be confirmed by measurement.
  * config enables the CRM clock, releases reset, configures the AUTO pad/mux
  * route and leaves the selected channel stopped. KEEP leaves board routing

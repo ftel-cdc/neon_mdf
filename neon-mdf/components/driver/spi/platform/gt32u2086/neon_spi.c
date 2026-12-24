@@ -719,9 +719,9 @@ neon_status_t neon_spi_is_dma_complete(SPI_TypeDef *instance, neon_spi_dma_direc
 
 static neon_status_t spi_configure_pins(SPI_TypeDef *instance, neon_spi_mode_t mode, neon_spi_slave_select_t select) {
     static const gt32u2086_syscsr_pin_route_t routes[2][4] = {
-        {{SYSCSR_PIN_60, SYSCSR_PIN_FUNCTION_SPI0_SCK}, {SYSCSR_PIN_61, SYSCSR_PIN_FUNCTION_SPI0_MISO},
+        {{SYSCSR_PIN_58, SYSCSR_PIN_FUNCTION_SPI0_SCK}, {SYSCSR_PIN_61, SYSCSR_PIN_FUNCTION_SPI0_MISO},
          {SYSCSR_PIN_62, SYSCSR_PIN_FUNCTION_SPI0_MOSI}, {SYSCSR_PIN_63, SYSCSR_PIN_FUNCTION_SPI0_SSN}},
-        {{SYSCSR_PIN_20, SYSCSR_PIN_FUNCTION_SPI1_SCK}, {SYSCSR_PIN_21, SYSCSR_PIN_FUNCTION_SPI1_MISO},
+        {{SYSCSR_PIN_16, SYSCSR_PIN_FUNCTION_SPI1_SCK}, {SYSCSR_PIN_21, SYSCSR_PIN_FUNCTION_SPI1_MISO},
          {SYSCSR_PIN_22, SYSCSR_PIN_FUNCTION_SPI1_MOSI}, {SYSCSR_PIN_23, SYSCSR_PIN_FUNCTION_SPI1_SSN}},
     };
     uint32_t index = spi_index(instance);

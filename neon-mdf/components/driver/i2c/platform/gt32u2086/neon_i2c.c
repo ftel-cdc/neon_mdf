@@ -1131,8 +1131,8 @@ static uint8_t i2c_is_valid_config(const neon_i2c_config_t *config) {
 
 static neon_status_t i2c_configure_pin_route(void) {
     static const gt32u2086_syscsr_pin_route_t routes[] = {
-        {SYSCSR_PIN_18, SYSCSR_PIN_FUNCTION_I2C0_SDA},
-        {SYSCSR_PIN_19, SYSCSR_PIN_FUNCTION_I2C0_SCL},
+        {SYSCSR_PIN_14, SYSCSR_PIN_FUNCTION_I2C0_SDA},
+        {SYSCSR_PIN_15, SYSCSR_PIN_FUNCTION_I2C0_SCL},
     };
     /* SDA/SCL need input feedback and open-drain; use external bus pull-ups. */
     return gt32u2086_syscsr_configure_pins(&i2c_pins, routes, 2U, 1U);

@@ -62,11 +62,9 @@ neon_status_t neon_tim_init(TIM_TypeDef *instance, uint8_t channel, const neon_t
         return status;
     }
 
-    if (instance == TIM0) {
-        status = gt32u2086_tim0_claim(channel, GT32U2086_TIM_OWNER_TIM);
-        if (status != NEON_OK) {
-            return status;
-        }
+    status = gt32u2086_tim_claim(instance, channel, GT32U2086_TIM_OWNER_TIM);
+    if (status != NEON_OK) {
+        return status;
     }
 
     neon_crm_peripheral_t peripheral = tim_crm_peripheral(instance);
@@ -76,9 +74,7 @@ neon_status_t neon_tim_init(TIM_TypeDef *instance, uint8_t channel, const neon_t
         status = neon_crm_peripheral_release_reset(peripheral);
     }
     if (status != NEON_OK) {
-        if (instance == TIM0) {
-            gt32u2086_tim0_release(channel, GT32U2086_TIM_OWNER_TIM);
-        }
+        gt32u2086_tim_release(instance, channel, GT32U2086_TIM_OWNER_TIM);
         return status;
     }
 
@@ -133,9 +129,7 @@ neon_status_t neon_tim_deinit(TIM_TypeDef *instance, uint8_t channel) {
     }
     neon_irq_restore(primask);
 
-    if (instance == TIM0) {
-        gt32u2086_tim0_release(channel, GT32U2086_TIM_OWNER_TIM);
-    }
+    gt32u2086_tim_release(instance, channel, GT32U2086_TIM_OWNER_TIM);
     return NEON_OK;
 }
 

@@ -50,9 +50,9 @@
 ==================================================================================================*/
 static gt32u2086_syscsr_pin_group_t qspi_pins;
 static const gt32u2086_syscsr_pin_route_t qspi_routes[] = {
-    {SYSCSR_PIN_68, SYSCSR_PIN_FUNCTION_QSPI_SCK}, {SYSCSR_PIN_72, SYSCSR_PIN_FUNCTION_QSPI_SSN},
-    {SYSCSR_PIN_71, SYSCSR_PIN_FUNCTION_QSPI_D0},  {SYSCSR_PIN_70, SYSCSR_PIN_FUNCTION_QSPI_D1},
-    {SYSCSR_PIN_69, SYSCSR_PIN_FUNCTION_QSPI_D2},  {SYSCSR_PIN_64, SYSCSR_PIN_FUNCTION_QSPI_D3},
+    {SYSCSR_PIN_67, SYSCSR_PIN_FUNCTION_QSPI_SCK}, {SYSCSR_PIN_71, SYSCSR_PIN_FUNCTION_QSPI_SSN},
+    {SYSCSR_PIN_70, SYSCSR_PIN_FUNCTION_QSPI_D0},  {SYSCSR_PIN_69, SYSCSR_PIN_FUNCTION_QSPI_D1},
+    {SYSCSR_PIN_68, SYSCSR_PIN_FUNCTION_QSPI_D2},  {SYSCSR_PIN_66, SYSCSR_PIN_FUNCTION_QSPI_D3},
 };
 
 /* One command at a time; callers serialize task/interrupt access to this state. */
