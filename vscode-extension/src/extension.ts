@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import { findApplications, selectApplication } from "./application";
-import { configure, runBuild } from "./cmakeRunner";
+import { configure, ConfigureOptions, runBuild } from "./cmakeRunner";
 import { createAppCommand } from "./commands/createApp";
 import { debugCommand } from "./commands/debug";
 import { selectPortCommand } from "./commands/selectPort";
@@ -8,7 +8,7 @@ import { selectSdkPathCommand } from "./commands/selectSdkPath";
 import { selectTargetCommand } from "./commands/selectTarget";
 import { selectTransportCommand } from "./commands/selectTransport";
 import { NeonMdfSerialMonitor } from "./serialMonitor/monitor";
-import { NeonMdfState } from "./state";
+import { BuildProfile, BuildType, NeonMdfState } from "./state";
 import { registerStatusBar } from "./statusBar";
 import { registerSidebar } from "./sidebar";
 
@@ -35,6 +35,15 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     }));
   }
 
+  function configureOptions(): ConfigureOptions {
+    return {
+      target: state.target,
+      sdkPathOverride: state.sdkPathOverride,
+      buildType: state.explicitBuildType,
+      profile: state.explicitProfile,
+    };
+  }
+
   async function getPort(): Promise<string | undefined> {
     if (!state.port) {
       await selectPortCommand(state);
@@ -58,11 +67,42 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   register("selectApp", async () => {
     await selectApplication(state, true);
   });
+  register("selectBuildType", async () => {
+    const picked = await vscode.window.showQuickPick<vscode.QuickPickItem & { value: BuildType }>(
+      [
+        { label: "Debug", description: "Debug symbols with -O2 (word-only safe)", value: "Debug" },
+        { label: "Release", description: "Optimized -O3 -DNDEBUG", value: "Release" },
+      ],
+      { placeHolder: `Select CMake build type (current: ${state.buildType})` },
+    );
+    if (picked) {
+      await state.setBuildType(picked.value);
+    }
+  });
+  register("selectProfile", async () => {
+    const picked = await vscode.window.showQuickPick<vscode.QuickPickItem & { value: BuildProfile }>(
+      [
+        { label: "normal", description: "Internal Flash image at 0x00020000", value: "normal" },
+        { label: "xip", description: "External QSPI XIP image at 0x30000000", value: "xip" },
+      ],
+      { placeHolder: `Select memory profile (current: ${state.profile})` },
+    );
+    if (picked) {
+      await state.setProfile(picked.value);
+    }
+  });
   register("build", async () => {
     const app = await selectApplication(state);
     if (app) {
-      await configure(app, "fresh", state.sdkPathOverride);
-      await runBuild(app, "Build", state.sdkPathOverride);
+      const opts = configureOptions();
+      await configure(app, "ensure", opts);
+      await runBuild(app, "Build", opts);
+    }
+  });
+  register("cleanReconfigure", async () => {
+    const app = await selectApplication(state);
+    if (app) {
+      await configure(app, "fresh", configureOptions());
     }
   });
   async function flash(openMonitor: boolean): Promise<void> {
@@ -78,16 +118,21 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     if (!Number.isInteger(baudRate) || baudRate <= 0) {
       throw new Error("Set neonMdf.gt32u2086FlashBaudRate to a positive integer matching ROMCODE.");
     }
+    const byteGapMs = state.uartByteGapMs;
+    if (!Number.isFinite(byteGapMs) || byteGapMs < 0 || byteGapMs * 3 >= 100) {
+      throw new Error("Set neonMdf.gt32u2086UartByteGapMs to a non-negative number below 33.3 ms.");
+    }
     const reopenMonitor = openMonitor || monitor.isOpen;
+    const opts = configureOptions();
     state.setFlashStatus("Preparing");
     try {
-      await configure(app, "fresh", state.sdkPathOverride);
+      await configure(app, "ensure", opts);
       await monitor.close();
       state.setFlashStatus("Running UART upload");
-      await runBuild(app, "Flash via UART", state.sdkPathOverride, "flash_uart_gt32u2086", {
+      await runBuild(app, "Flash via UART", opts, "flash", {
         NEON_MDF_SERIAL_PORT: port,
         NEON_MDF_SERIAL_BAUD: String(baudRate),
-        NEON_MDF_UART_BYTE_GAP_MS: "0",
+        NEON_MDF_UART_BYTE_GAP_MS: String(byteGapMs),
         NEON_MDF_UART_LOG: "progress",
       });
       state.setFlashStatus("Complete");
@@ -108,9 +153,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   register("menuconfig", async () => {
     const app = await selectApplication(state);
     if (app) {
-      await configure(app, "fresh", state.sdkPathOverride);
-      await runBuild(app, "Menuconfig", state.sdkPathOverride, "menuconfig");
-      await configure(app, "refresh", state.sdkPathOverride);
+      const opts = configureOptions();
+      await configure(app, "ensure", opts);
+      await runBuild(app, "Menuconfig", opts, "menuconfig");
+      await configure(app, "refresh", opts);
     }
   });
   register("debug", async () => {

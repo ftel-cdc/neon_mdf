@@ -9,10 +9,10 @@ export async function selectTargetCommand(state: NeonMdfState): Promise<void> {
     return;
   }
 
-  const targets = (await discoverTargets(app.uri)).filter((target) => target.name === "GT32U2086");
+  const targets = await discoverTargets(app.uri);
   if (targets.length === 0) {
     vscode.window.showWarningMessage(
-      "NEON-MDF: This application has no GT32U2086 CMake preset."
+      "NEON-MDF: This application has no visible CMake configure presets."
     );
     return;
   }

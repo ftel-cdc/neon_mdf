@@ -2,7 +2,7 @@
 
 The primary debug workflow on GT32U2086 is **build → inspect image/map → flash over UART → observe UART logs and logic-analyzer/oscilloscope measurements**.
 
-`neon-mdf/cmake/openocd/GT32U2086_openocd.cfg` is currently a placeholder; the SDK does not yet ship a verified OpenOCD/JTAG programming configuration for GT32U2086.
+`neon-mdf/cmake/openocd/GT32U2086_openocd.cfg` provides a documented JTAG attach starting configuration, which still requires board-specific adapter and reset verification before use on hardware.
 
 ## 1. Offline Image and Map Validation
 
@@ -30,13 +30,13 @@ See [Boot and Flashing](targets/gt32u2086/BootAndFlashing.md) for image details.
 - If no output appears:
   1. Check `CONFIG_NEON_MDF_DRIVER_UART=y` in `sdkconfig` and verify your board clock setting (`CONFIG_GT32U2086_EXAMPLE_FIXED_CLOCK_HZ`, `NEON_PRINTF_FIXED_CLOCK_HZ`, or `NEON_APP_FIXED_CLOCK_HZ`).
   2. Verify TX/RX crossover, GND, logic voltage, and monitor baud.
-  3. Interactive peripheral examples wait at the `fpga:>>` prompt in `Src/main.c` until you press `r`.
+  3. Interactive peripheral examples wait at the `gt32u2086:>> ` prompt in `Src/main.c` until you press `r`.
 - If polling works but interrupts never fire in a bare-metal app, verify that your code calls `__enable_irq()` after configuring peripherals and NVIC (BootROM v5 enters `Reset_Handler` with `PRIMASK = 1`). See [GT32U2086 Overview](targets/gt32u2086/Overview.md#1-memory-map-and-profiles).
 - Use an oscilloscope or logic analyzer to verify UART bit timing, SPI/I2C/QSPI waveforms, and TIM/PWM periods on the physical board.
 
 ## 3. Preparing JTAG / OpenOCD Attach
 
-When bringing up a board-specific JTAG probe:
+When bringing up a board-specific JTAG probe (`PA0..PA4` pins 6, 11–14; **maximum JTAG clock 16 MHz**):
 
 1. Prepare an OpenOCD script verified for your adapter, transport, target reset, and Flash algorithm.
 2. Remember that GT32U2086 BootROM requires the 128-byte image header at `0x00020000` ahead of the ELF vectors at `0x00020080`; any JTAG flasher must preserve the complete `_image.bin` layout rather than writing only the raw ELF payload.

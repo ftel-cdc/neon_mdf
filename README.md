@@ -1,6 +1,6 @@
 # NEON-MDF — GTINX Microcontroller Development Framework
 
-NEON-MDF is a modular, multi-architecture CMake/Ninja firmware development framework shipping **GT32U2086** (Arm Cortex-M0, up to 60 MHz, 512 KB internal Flash, 128 KB SRAM), with an extensible data-driven seam for additional Cortex-M (M0/M0+/M3/M4/M7/M23/M33) and RISC-V targets.
+NEON-MDF is a modular, multi-architecture CMake/Ninja firmware development framework shipping **GT32U2086** (Arm Cortex-M0, up to 60 MHz, 512 KB internal Flash, 128 KB SRAM, 38-GPIO 80-QFN Base/Testchip, aligned to the `GT32U2086-TEST_0.1` board), with an extensible data-driven seam for additional Cortex-M (M0/M0+/M3/M4/M7/M23/M33) and RISC-V targets.
 
 Each application is an independent CMake project. At configure time, the SDK generates build-local device headers, startup code, linker scripts, SVD, and image parameters from `mcu-description/devices/<TARGET>.yaml`, compiles selected HAL drivers and FreeRTOS, and packages BootROM v5 firmware images for UART programming.
 
@@ -14,7 +14,8 @@ Each application is an independent CMake project. At configure time, the SDK gen
 - **Kconfig (`menuconfig` / `sdkconfig`)**: Select optional drivers (`CONFIG_NEON_MDF_DRIVER_*`) and application options in one unified menu.
 - **Portable word-safe console**: Target-independent `printf`/`vprintf`/`puts`/`putchar`/`_write` backend over UART, plus UART flashing and serial monitor tools.
 - **FreeRTOS integration**: Dynamic port mapping (`GCC_ARM_CM0` + `heap_4` on GT32U2086) with word-only SRAM support.
-- **CLI & VS Code extension**: `neon-mdf/tools/neon_mdf.py` and **NEON-MDF Tools** (`vscode-extension/`) for recursive presets, build, generic `flash`, monitor, `menuconfig`, clean & reconfigure, and debug attach.
+- **CLI & VS Code extension**: `neon-mdf/tools/neon_mdf.py` (`build`, `flash`, `monitor`, `menuconfig`, `clean`, `size`) and **NEON-MDF Tools** (`vscode-extension/`) for recursive presets, build type (`Debug`/`Release`) and profile (`normal`/`xip`) selection, incremental build, generic `flash`, monitor, `menuconfig`, clean & reconfigure, and debug attach.
+- **Board-aligned examples**: Full bare-metal and FreeRTOS examples targeting `GT32U2086-TEST_0.1` (`CH343P` UART0, `M24256` EEPROM `@ 0x50`, `W25Q80DV` QSPI NOR, `KEY1=PF2`, `VR2=ADC_IN0`, JTAG-safe Group A LEDs), including `Watchdog_Reset`, `Clock_PLL_60MHz`, and `Standby_Wakeup`.
 
 For hardware details, memory map, word-only SRAM rules, and BootROM formats, see the [GT32U2086 Target Overview](guide/targets/gt32u2086/Overview.md).
 
@@ -66,12 +67,12 @@ This builds `build/GT32U2086/printf_log_image.bin` (128-byte BootROM header + pa
 
 ### 4. Flash and Monitor over UART
 
-Connect adapter TX → board RX, adapter RX → board TX, and common GND, and close other serial monitors. Replace `/dev/ttyUSB0` with your port (`COM3` on Windows, `/dev/cu.usbserial-*` on macOS).
+On `GT32U2086-TEST_0.1`, connect the onboard `CH343P` USB–UART port (`UART0` pins 51/52) — or connect external adapter TX → board RX, adapter RX → board TX, and common GND — and close other serial monitors. Replace `/dev/ttyUSB0` with your port (`COM3` on Windows, `/dev/cu.usbserial-*` on macOS). Programming and monitor baud both default to **`19200`** (override via `NEON_MDF_SERIAL_BAUD` / `NEON_MDF_MONITOR_BAUD`).
 
 Run on one line from `examples/Printf_Log/`:
 
 ```sh
-cmake -E env NEON_MDF_SERIAL_PORT=/dev/ttyUSB0 NEON_MDF_SERIAL_BAUD=19200 cmake --build --preset GT32U2086 --target flash
+cmake -E env NEON_MDF_SERIAL_PORT=/dev/ttyUSB0 cmake --build --preset GT32U2086 --target flash
 ```
 
 1. Select **boot mode `100`** on the board.
@@ -79,16 +80,16 @@ cmake -E env NEON_MDF_SERIAL_PORT=/dev/ttyUSB0 NEON_MDF_SERIAL_BAUD=19200 cmake 
 3. After `[PASS] Image transfer completed`, open the serial monitor:
 
 ```sh
-cmake -E env NEON_MDF_SERIAL_PORT=/dev/ttyUSB0 NEON_MDF_MONITOR_BAUD=19200 cmake --build --preset GT32U2086 --target monitor
+cmake -E env NEON_MDF_SERIAL_PORT=/dev/ttyUSB0 cmake --build --preset GT32U2086 --target monitor
 ```
 
 Legacy aliases `flash_uart_gt32u2086` and `serial_monitor` remain available. Or run build, flash, and monitor with `neon_mdf.py` (after `. neon-mdf/export.sh` from the repo root):
 
 ```sh
-python3 "$NEON_MDF_PATH/tools/neon_mdf.py" -p /dev/ttyUSB0 -b 19200 --monitor-baud 19200 build flash-uart-gt32u2086 monitor
+python3 "$NEON_MDF_PATH/tools/neon_mdf.py" -p /dev/ttyUSB0 build flash monitor
 ```
 
-Switch boot mode to **`000`** for subsequent resets. Press `Ctrl+C` to exit the monitor. See [GT32U2086 Boot & Flashing](guide/targets/gt32u2086/BootAndFlashing.md) for troubleshooting.
+Switch boot mode to **`000`** for subsequent resets. Press `Ctrl+C` to exit the monitor. See [GT32U2086 Boot & Flashing](guide/targets/gt32u2086/BootAndFlashing.md) for troubleshooting, and [Secure Boot](guide/targets/gt32u2086/SecureBoot.md) for ECDSA P-256 signing with an explicit `-DNEON_MDF_SIGNING_KEY`.
 
 ## Next Steps
 

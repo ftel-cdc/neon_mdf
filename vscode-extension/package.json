@@ -48,6 +48,14 @@
         "title": "NEON-MDF: Select Target"
       },
       {
+        "command": "neonMdf.selectBuildType",
+        "title": "NEON-MDF: Select Build Type"
+      },
+      {
+        "command": "neonMdf.selectProfile",
+        "title": "NEON-MDF: Select Profile"
+      },
+      {
         "command": "neonMdf.selectTransport",
         "title": "NEON-MDF: Select Transport (UART)"
       },
@@ -58,6 +66,10 @@
       {
         "command": "neonMdf.build",
         "title": "NEON-MDF: Build"
+      },
+      {
+        "command": "neonMdf.cleanReconfigure",
+        "title": "NEON-MDF: Clean / Reconfigure"
       },
       {
         "command": "neonMdf.flash",
@@ -102,6 +114,31 @@
           "minimum": 1,
           "default": 19200,
           "description": "GT32U2086 UART programming baud rate; must match the board ROMCODE. Passed when the CMake target runs; does not change the chip baud rate."
+        },
+        "neonMdf.gt32u2086UartByteGapMs": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 33,
+          "default": 2,
+          "description": "Inter-byte delay in milliseconds within each 4-byte UART flash response (NEON_MDF_UART_BYTE_GAP_MS; default 2 ms, 0 sends a complete word)."
+        },
+        "neonMdf.buildType": {
+          "type": "string",
+          "enum": [
+            "Debug",
+            "Release"
+          ],
+          "default": "Debug",
+          "description": "CMake build type (CMAKE_BUILD_TYPE). Debug uses -g -O2; Release uses -O3 -DNDEBUG."
+        },
+        "neonMdf.profile": {
+          "type": "string",
+          "enum": [
+            "normal",
+            "xip"
+          ],
+          "default": "normal",
+          "description": "GT32U2086 memory profile (NEON_MDF_PROFILE): normal (internal Flash) or xip (external QSPI XIP)."
         },
         "neonMdf.sdkPath": {
           "type": "string",

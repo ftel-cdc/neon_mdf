@@ -20,6 +20,7 @@ import gt32u2086_image
 from gt32u2086_uart import open_uart
 
 VERSION = "1.0"
+DEFAULT_BAUD = 19200  # GT32U2086 BootROM UART boot speed (Datasheet Ch. 4).
 DONE = 0xFFFFFFFF
 WORD_SIZE = 4
 BOOT_MODES = {
@@ -347,7 +348,7 @@ def parse_args(argv=None):
     parser.add_argument("--profile", choices=("auto", "normal", "xip"), default="auto", help="expected build profile")
     parser.add_argument("--boot-mode", choices=tuple(BOOT_MODES), default="100", help="required hardware boot mode; does not change board pins (default: 100)")
     parser.add_argument("--port", default=os.environ.get("NEON_MDF_SERIAL_PORT"), help="UART port, or NEON_MDF_SERIAL_PORT at execution time")
-    parser.add_argument("--baud", type=positive_int, default=os.environ.get("NEON_MDF_SERIAL_BAUD"), help="ROMCODE baud, or NEON_MDF_SERIAL_BAUD at execution time")
+    parser.add_argument("--baud", type=positive_int, default=os.environ.get("NEON_MDF_SERIAL_BAUD") or str(DEFAULT_BAUD), help=f"ROMCODE baud, or NEON_MDF_SERIAL_BAUD at execution time (default: {DEFAULT_BAUD})")
     parser.add_argument("--byte-gap-ms", type=finite_time, default=os.environ.get("NEON_MDF_UART_BYTE_GAP_MS", "2"), help="gap between response bytes, or NEON_MDF_UART_BYTE_GAP_MS (default: 2 ms; 0 sends a complete word)")
     parser.add_argument("--timeout", type=finite_time, default=300.0, help="per-request timeout, including Flash erase (default: 300 s)")
     parser.add_argument("--wait-timeout", type=finite_time, default=0.0, help="initial wait for RESET (default: 0, wait until Ctrl+C)")
@@ -360,7 +361,7 @@ def parse_args(argv=None):
     monitor.add_argument("--no-monitor", action="store_false", dest="monitor", help="exit after programming (default)")
     parser.set_defaults(monitor=False)
     parser.add_argument("--monitor-only", action="store_true", help="open the UART monitor without programming")
-    parser.add_argument("--monitor-baud", type=positive_int, default=os.environ.get("NEON_MDF_MONITOR_BAUD", "19200"), help="application UART baud, independent of programming (default: 19200)")
+    parser.add_argument("--monitor-baud", type=positive_int, default=os.environ.get("NEON_MDF_MONITOR_BAUD") or str(DEFAULT_BAUD), help=f"application UART baud, independent of programming (default: {DEFAULT_BAUD})")
     args = parser.parse_args(argv)
     if args.timeout == 0:
         parser.error("--timeout must be positive")

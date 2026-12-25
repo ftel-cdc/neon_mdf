@@ -24,8 +24,8 @@ function row(label: string, icon: string, command?: string, description?: string
   return item;
 }
 
-function baudRow(label: string, baud: number, setting: string): vscode.TreeItem {
-  const item = row(label, "settings-gear", undefined, String(baud));
+function settingRow(label: string, value: string, setting: string): vscode.TreeItem {
+  const item = row(label, "settings-gear", undefined, value);
   item.command = {
     command: "workbench.action.openSettings",
     title: label,
@@ -72,6 +72,8 @@ export function registerSidebar(context: vscode.ExtensionContext, state: NeonMdf
               return [
                 application,
                 row("Target", "circuit-board", "selectTarget", state.target),
+                row("Build Type", "symbol-enum", "selectBuildType", state.buildType),
+                row("Profile", "layers", "selectProfile", state.profile),
                 sdk,
                 row("Create New App…", "add", "createApp"),
               ];
@@ -80,15 +82,19 @@ export function registerSidebar(context: vscode.ExtensionContext, state: NeonMdf
               return [
                 row("Transport", "plug", "selectTransport", state.transport.toUpperCase()),
                 row("Serial Port", "plug", "selectPort", state.port ?? "Choose port"),
-                baudRow("Flash Baud", state.flashBaudRate, "gt32u2086FlashBaudRate"),
-                baudRow("Monitor Baud", state.baudRate, "baudRate"),
+                settingRow("Flash Baud", String(state.flashBaudRate), "gt32u2086FlashBaudRate"),
+                settingRow("UART Byte Gap", `${state.uartByteGapMs} ms`, "gt32u2086UartByteGapMs"),
+                settingRow("Monitor Baud", String(state.baudRate), "baudRate"),
                 row("UART Upload", "info", undefined, state.flashStatus),
               ];
             case "Actions": {
               const flash = row("Flash via UART", "arrow-down", "flash");
               flash.tooltip = "Set boot mode 100. Press RESET when the terminal reports that UART is ready.";
+              const clean = row("Clean / Reconfigure", "refresh", "cleanReconfigure");
+              clean.tooltip = "Run CMake --fresh while preserving CMAKE_BUILD_TYPE and user cache options.";
               return [
                 row("Build", "tools", "build"),
+                clean,
                 flash,
                 row("Build + Flash + Log", "run-all", "buildFlashMonitor"),
                 row("Serial Monitor", "terminal", "openMonitor"),

@@ -50,18 +50,19 @@ Serial settings (`NEON_MDF_SERIAL_PORT`, `NEON_MDF_SERIAL_BAUD`, `NEON_MDF_MONIT
 
 ## 4. `neon_mdf.py` CLI
 
-`neon-mdf/tools/neon_mdf.py` wraps the CMake build, flash, monitor, and menuconfig targets from an application directory (reading presets from `CMakePresets.json`, including `include` fragments such as `cmake/presets/targets.json`):
+`neon-mdf/tools/neon_mdf.py` wraps CMake build, flash, monitor, menuconfig, clean, and ELF size inspection from an application directory (recursively discovering presets from `CMakePresets.json` and its `include` fragments such as `cmake/presets/targets.json`; both programming and monitor baud default to `19200`):
 
 ```sh
 # From an application directory (with NEON_MDF_PATH set):
 python3 "$NEON_MDF_PATH/tools/neon_mdf.py" --version
 python3 "$NEON_MDF_PATH/tools/neon_mdf.py" -t GT32U2086 set-target
-python3 "$NEON_MDF_PATH/tools/neon_mdf.py" build
-python3 "$NEON_MDF_PATH/tools/neon_mdf.py" -p /dev/ttyUSB0 -b 19200 --monitor-baud 19200 build flash-uart-gt32u2086 monitor
+python3 "$NEON_MDF_PATH/tools/neon_mdf.py" build size
+python3 "$NEON_MDF_PATH/tools/neon_mdf.py" -p /dev/ttyUSB0 build flash monitor
 python3 "$NEON_MDF_PATH/tools/neon_mdf.py" menuconfig
+python3 "$NEON_MDF_PATH/tools/neon_mdf.py" clean
 ```
 
-Available actions: `build`, `flash-uart-gt32u2086`, `monitor`, `menuconfig`, and `set-target`.
+Available actions: `build`, `flash`, `flash-uart-gt32u2086` (legacy alias), `monitor`, `menuconfig`, `clean`, `size`, and `set-target`.
 
 ## 5. Concurrent Profiles and Fresh Reconfiguration
 

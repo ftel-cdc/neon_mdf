@@ -4,6 +4,14 @@ const PORT_STATE_KEY = "neonMdf.selectedPort";
 const SDK_PATH_STATE_KEY = "neonMdf.workspaceSdkPath";
 const APPLICATION_STATE_KEY = "neonMdf.selectedApplication";
 
+export type BuildType = "Debug" | "Release";
+export type BuildProfile = "normal" | "xip";
+
+function explicitSetting<T>(key: string): T | undefined {
+  const inspected = vscode.workspace.getConfiguration("neonMdf").inspect<T>(key);
+  return inspected?.workspaceFolderValue ?? inspected?.workspaceValue ?? inspected?.globalValue;
+}
+
 export class NeonMdfState implements vscode.Disposable {
   private readonly change = new vscode.EventEmitter<void>();
   readonly onDidChange = this.change.event;
@@ -39,11 +47,37 @@ export class NeonMdfState implements vscode.Disposable {
   }
 
   get target(): string {
-    return "GT32U2086";
+    return vscode.workspace.getConfiguration("neonMdf").get("target", "GT32U2086");
   }
 
   async setTarget(target: string): Promise<void> {
     await vscode.workspace.getConfiguration("neonMdf").update("target", target, vscode.ConfigurationTarget.Workspace);
+    this.change.fire();
+  }
+
+  get buildType(): BuildType {
+    return vscode.workspace.getConfiguration("neonMdf").get<BuildType>("buildType", "Debug");
+  }
+
+  get explicitBuildType(): BuildType | undefined {
+    return explicitSetting<BuildType>("buildType");
+  }
+
+  async setBuildType(buildType: BuildType): Promise<void> {
+    await vscode.workspace.getConfiguration("neonMdf").update("buildType", buildType, vscode.ConfigurationTarget.Workspace);
+    this.change.fire();
+  }
+
+  get profile(): BuildProfile {
+    return vscode.workspace.getConfiguration("neonMdf").get<BuildProfile>("profile", "normal");
+  }
+
+  get explicitProfile(): BuildProfile | undefined {
+    return explicitSetting<BuildProfile>("profile");
+  }
+
+  async setProfile(profile: BuildProfile): Promise<void> {
+    await vscode.workspace.getConfiguration("neonMdf").update("profile", profile, vscode.ConfigurationTarget.Workspace);
     this.change.fire();
   }
 
@@ -62,6 +96,10 @@ export class NeonMdfState implements vscode.Disposable {
 
   get flashBaudRate(): number {
     return vscode.workspace.getConfiguration("neonMdf").get("gt32u2086FlashBaudRate", 19200);
+  }
+
+  get uartByteGapMs(): number {
+    return vscode.workspace.getConfiguration("neonMdf").get("gt32u2086UartByteGapMs", 2);
   }
 
   get port(): string | undefined {

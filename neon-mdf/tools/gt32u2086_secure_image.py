@@ -13,8 +13,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path, help="unsigned BootROM image")
     parser.add_argument("-o", "--output", type=Path, required=True)
-    parser.add_argument("--key", type=Path, default=Path(__file__).resolve().with_name("key.pem"),
-                        help="P-256 private key (default: SDK tools/key.pem)")
+    parser.add_argument("--key", type=Path, required=True,
+                        help="ECDSA P-256 private key PEM file (required)")
     args = parser.parse_args()
 
     try:

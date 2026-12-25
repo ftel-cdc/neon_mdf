@@ -28,6 +28,6 @@ fi
 export NEON_MDF_PATH="$(cd "$(dirname "${_NEON_MDF_SELF}")" && pwd)"
 echo "NEON_MDF_PATH = ${NEON_MDF_PATH}"
 
-# The arm-none-eabi-gcc/cmake/ninja/qemu-system-arm toolchain still has to be installed manually
+# The arm-none-eabi-gcc/cmake/ninja toolchain still has to be installed manually
 # (brew/apt) - This export.sh does NOT install the toolchain itself like ESP-IDF's install.sh (not
 # required at current scale, see README.md installation requirements item).

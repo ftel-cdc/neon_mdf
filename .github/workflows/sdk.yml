@@ -20,7 +20,7 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo apt-get install -y gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi ninja-build cmake
-          python -m pip install -r neon-mdf/tools/requirements.txt cryptography
+          python -m pip install -r neon-mdf/tools/requirements.txt
       - name: Build examples and run regressions
         run: python .github/scripts/validate_sdk.py --work-dir build/validation
       - uses: actions/upload-artifact@v4

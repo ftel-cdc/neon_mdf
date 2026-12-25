@@ -106,7 +106,7 @@ Use a compact example such as `examples/Printf_Log` or `examples/GPIO_Input_Outp
    - `arch/CortexM/CMSIS/Device/GT32U2086/Source/system_GT32U2086.c` configures clocks and updates `SystemCoreClock` (honoring `GT32U2086_FPGA_FIXED_CLOCK_HZ` when defined).
    - `gt32u2086_runtime.c` supplies word-only `<string.h>` and `__clzsi2` routines backed by private `arch/CortexM/CMSIS/Device/GT32U2086/Source/gt32u2086_memory.h`.
 2. **Application to hardware**:
-   - `examples/<App>/Src/main.c` initializes application logic (or starts the `fpga:>>` UART prompt) and calls HAL APIs.
+   - `examples/<App>/Src/main.c` initializes application logic (or starts the `gt32u2086:>> ` UART prompt) and calls HAL APIs.
    - Public contracts live in `neon-mdf/components/driver/<peripheral>/neon_<peripheral>.h`.
    - Register, clock, reset, and pinmux implementations live in `platform/<family>/neon_<peripheral>.c`.
    - Register offsets and bitfields trace directly back to `neon-mdf/mcu-description/devices/<TARGET>.yaml`.

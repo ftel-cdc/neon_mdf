@@ -8,5 +8,5 @@ rsource "components/driver/Kconfig"
 # osource = "optional source" (same as Make's `-include`) - NO error if the app does not have its
 # own Kconfig file, old behavior remains 100%. That $(NEON_MDF_APP_KCONFIG) cmake/kconfig.cmake set
 # itself = <APP_DIR>/Kconfig - see comment there. Real example:
-# Projects/Examples/Blinky/Kconfig.
+# examples/Blinky/Kconfig.
 osource "$(NEON_MDF_APP_KCONFIG)"

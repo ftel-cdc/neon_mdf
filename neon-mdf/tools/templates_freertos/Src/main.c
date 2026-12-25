@@ -16,6 +16,8 @@
 #include "mcu_device.h"
 #include "neon_arch.h"
 
+#define MAIN_TASK_STACK_WORDS 384U
+
 /*==================================================================================================
 *                                   PRIVATE FUNCTION PROTOTYPES
 ==================================================================================================*/
@@ -30,7 +32,7 @@ static void main_task(void *pvParameters);
  * @return This function does not return under normal operation.
  */
 int main(void) {
-    if (xTaskCreate(main_task, "main", configMINIMAL_STACK_SIZE, NULL, tskIDLE_PRIORITY + 1U, NULL) == pdPASS) {
+    if (xTaskCreate(main_task, "main", MAIN_TASK_STACK_WORDS, NULL, tskIDLE_PRIORITY + 1U, NULL) == pdPASS) {
         vTaskStartScheduler();
     }
 
