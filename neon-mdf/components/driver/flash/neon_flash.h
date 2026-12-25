@@ -35,7 +35,8 @@ extern "C" {
 #define NEON_FLASH_NVR_SLOT_COUNT 14U
 #define NEON_FLASH_NVR_SLOT_SIZE 0x200U
 #define NEON_FLASH_NVR_SIZE 0x1C00U
-#define NEON_FLASH_DEFAULT_TIMEOUT 200000U
+/* Covers 46.7 ms full-chip erase (SET1_CHIP_ERASE) at 60 MHz with ample margin. */
+#define NEON_FLASH_DEFAULT_TIMEOUT 1000000U
 
 #if (NEON_FLASH_BANK_COUNT * NEON_FLASH_BANK_SIZE) != NEON_FLASH_TOTAL_SIZE
 #error "Flash bank geometry does not match total size"
@@ -88,7 +89,7 @@ typedef struct {
 void neon_flash_get_default_config(neon_flash_config_t *config);
 
 /**
- * @brief Initialize Flash controller.
+ * @brief Initialize Flash controller from SRAM.
  * @param[in] config Module configuration.
  * @return NEON_OK on success, or a module error/status code.
  */
@@ -106,6 +107,17 @@ neon_status_t neon_flash_deinit(void);
  * @return NEON_OK on success, or a module error/status code.
  */
 neon_status_t neon_flash_get_config(neon_flash_config_t *config);
+
+/**
+ * @brief Configure Flash read/program/erase timing registers from SRAM for @p sysclk_hz.
+ * @param[in] sysclk_hz Target system clock frequency in Hz (1..60000000).
+ * @return NEON_OK on success, NEON_INVALID_PARAM if out of range, or NEON_TIMEOUT.
+ * @details
+ * Applies TRM Table 4-7 defaults (SET0 profile for <= 20 MHz, SET1 profile for > 20..60 MHz)
+ * from SRAM with interrupts masked while the controller is idle (TRM §4.4.3).
+ * Call before increasing system clock frequency or after decreasing it.
+ */
+neon_status_t neon_flash_configure_timing_for_clock(uint32_t sysclk_hz);
 
 /**
  * @brief Clear sticky Flash driver errors and disarm timed-out commands.

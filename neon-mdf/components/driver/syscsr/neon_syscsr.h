@@ -2,11 +2,10 @@
  * @file neon_syscsr.h
  * @brief Public declarations for SYSCSR.
  * @details
- * * NEON_SYSCSR - HAL for GT32U2086's System control and Status block.
+ * NEON_SYSCSR - HAL for GT32U2086 System Control and Status Registers.
  *
- * SYSCSR is a single block in SoC so the API doesn't accept pointer instances. Pinmux/PAD isn't public
- * here: it's only the backend that is used by GPIO/UART/ SPI/I2C/PWM/QSPI via
- * neon_syscsr_internal.h.
+ * SYSCSR is a single block in the SoC, so the API does not accept instance pointers.
+ * Internal pinmux/pad helpers are exposed to sibling drivers via neon_syscsr_internal.h.
  * @note Blocking polling/configuration operations are intended for task context.
  * Serialize configuration/teardown with other users of the same peripheral;
  * timeout_polls values are polling budgets, not milliseconds, where applicable.
@@ -27,6 +26,11 @@ extern "C" {
 #endif
 
 /*==================================================================================================
+*                                        DEFINES AND MACROS
+==================================================================================================*/
+#define NEON_SYSCSR_DEFAULT_WIC_TIMEOUT 100000UL
+
+/*==================================================================================================
 *                                  STRUCTURES AND OTHER TYPEDEFS
 ==================================================================================================*/
 typedef struct {
@@ -35,13 +39,23 @@ typedef struct {
     uint32_t raw_value;
 } neon_syscsr_version_t;
 
+/**
+ * @brief 3-bit boot mode decoded from STATUS {MODE_1, MODE_0, BOOT} (TRM Table 3-9).
+ */
+typedef enum {
+    NEON_SYSCSR_BOOT_MODE_NORMAL = 0U,
+    NEON_SYSCSR_BOOT_MODE_BOOT_USART = 4U,
+    NEON_SYSCSR_BOOT_MODE_BOOT_QSPI = 5U,
+    NEON_SYSCSR_BOOT_MODE_QSPI_XIP = 7U,
+} neon_syscsr_boot_mode_t;
+
 typedef struct {
     neon_field8_t boot_pin;
     neon_field8_t mode0_pin;
     neon_field8_t mode1_pin;
     neon_field8_t test_mode_pin;
     neon_field8_t test_mode_select_pin;
-    neon_field8_t mode; /* Gross value: bit0=MODE_0, bit1=MODE_1. */
+    neon_syscsr_boot_mode_t mode; /* 3-bit value: (MODE_1 << 2) | (MODE_0 << 1) | BOOT. */
     uint32_t raw_value;
 } neon_syscsr_boot_config_t;
 
@@ -51,6 +65,11 @@ typedef enum {
     NEON_SYSCSR_EDGE_RIGHT = 2,
     NEON_SYSCSR_EDGE_TOP = 3,
 } neon_syscsr_edge_t;
+
+typedef enum {
+    NEON_SYSCSR_COARSE_DRIVE_LOW = 0,
+    NEON_SYSCSR_COARSE_DRIVE_HIGH = 1,
+} neon_syscsr_coarse_drive_t;
 
 typedef struct {
     neon_field8_t debug_watchdog_freeze;
@@ -72,154 +91,114 @@ typedef struct {
 *                                       FUNCTION PROTOTYPES
 ==================================================================================================*/
 /**
- * @brief Read SYSCSR version.
- * @param[in,out] version Version.
- * @return NEON_OK on success, or a module error/status code.
- * @details
- * read identification information and system status.
+ * @brief Read SYSCSR hardware version.
+ * @param[out] version Destination for version fields.
+ * @return NEON_OK on success, or NEON_INVALID_PARAM.
  */
 neon_status_t neon_syscsr_get_version(neon_syscsr_version_t *version);
+
 /**
- * @brief Read SYSCSR boot config.
- * @param[out] config Module configuration.
- * @return NEON_OK on success, or a module error/status code.
+ * @brief Read latched boot strap pins and decoded 3-bit boot mode.
+ * @param[out] config Destination for boot configuration snapshot.
+ * @return NEON_OK on success, or NEON_INVALID_PARAM.
  */
 neon_status_t neon_syscsr_get_boot_config(neon_syscsr_boot_config_t *config);
+
 /**
- * @brief Read SYSCSR cpu status.
+ * @brief Read decoded 3-bit boot mode {MODE_1, MODE_0, BOOT} (TRM Table 3-9).
+ * @return Decoded boot mode code.
+ */
+neon_syscsr_boot_mode_t neon_syscsr_get_boot_mode(void);
+
+/**
+ * @brief Read processor sleep, wake-up, and debug status from CPU_CTRL.
  * @param[out] status Destination for the status snapshot.
- * @return NEON_OK on success, or a module error/status code.
+ * @return NEON_OK on success, or NEON_INVALID_PARAM.
  */
 neon_status_t neon_syscsr_get_cpu_status(neon_syscsr_cpu_status_t *status);
 
 /**
- * @brief Set SYSCSR sys tick calibration.
- * @param[in] ten_ms_ticks name ms ticks.
- * @return NEON_OK on success, or a module error/status code.
- * @details
- * GT32U2086 v8 stores the 10-ms SysTick calibration value in CPU_SYSTICK.TENMS.
+ * @brief Set the 10-ms SysTick calibration value in CPU_SYSTICK.TENMS.
+ * @param[in] ten_ms_ticks 24-bit calibration tick count.
+ * @return NEON_OK on success, or NEON_INVALID_PARAM.
  */
 neon_status_t neon_syscsr_set_sys_tick_calibration(uint32_t ten_ms_ticks);
+
 /**
- * @brief Read SYSCSR sys tick calibration.
- * @return The requested value or operation result.
+ * @brief Read the 10-ms SysTick calibration value from CPU_SYSTICK.TENMS.
+ * @return Current 24-bit TENMS value.
  */
 uint32_t neon_syscsr_get_sys_tick_calibration(void);
 
 /**
- * @brief Set SYSCSR debug watchdog freeze.
- * @param[in] enable Nonzero to enable, zero to disable.
- * @return NEON_OK on success, or a module error/status code.
- * @details
- * Control the RW fields of CPU_CTRL. enable/hold only receive 0 or 1.
+ * @brief Enable or disable watchdog freeze while the CPU is halted in debug.
+ * @param[in] enable 1 to freeze watchdog in debug, 0 to disable.
+ * @return NEON_OK on success, or NEON_INVALID_PARAM.
  */
 neon_status_t neon_syscsr_set_debug_watchdog_freeze(uint8_t enable);
+
 /**
- * @brief Set SYSCSR wic request.
- * @param[in] enable Nonzero to enable, zero to disable.
- * @return NEON_OK on success, or a module error/status code.
+ * @brief Set or clear CPU_CTRL.WICENREQ.
+ * @param[in] enable 1 to request WIC enable, 0 to clear request.
+ * @return NEON_OK on success, or NEON_INVALID_PARAM.
  */
 neon_status_t neon_syscsr_set_wic_request(uint8_t enable);
+
 /**
- * @brief Set SYSCSR sleep hold.
- * @param[in] hold Hold.
- * @return NEON_OK on success, or a module error/status code.
+ * @brief Assert or release the active-low CPU_CTRL.SLEEPHOLDREQN handshake.
+ * @param[in] hold 1 to assert sleep hold (writes 0), 0 to release (writes 1).
+ * @return NEON_OK on success, or NEON_INVALID_PARAM.
  */
 neon_status_t neon_syscsr_set_sleep_hold(uint8_t hold);
 
 /**
- * @brief Set SYSCSR oscillator pad control.
- * @param[in] control control.
- * @return NEON_OK on success, or a module error/status code.
+ * @brief Enter Standby via WIC handshake (WICENREQ/WICENACK) and WFI (TRM §3.4.11, §3.4.15).
+ * @param[in] wic_timeout_polls Polling budget while waiting for WICENACK; 0 checks once.
+ * @return NEON_OK after waking from Standby, or NEON_TIMEOUT if WICENACK did not assert.
  * @details
- * The v11 register with field/mask has been published by GT32U2086 v8.
+ * Configure and enable at least one Standby wake-up source (GPIOA via EXTI0_Wakeup_IRQn,
+ * TIM0, RTC, UART0, or debug port) before calling. Clears WICENREQ upon wake-up.
  */
-neon_status_t neon_syscsr_set_oscillator_pad_control(uint8_t control);
-/**
- * @brief Read SYSCSR oscillator pad control.
- * @return The requested value or operation result.
- */
-uint8_t neon_syscsr_get_oscillator_pad_control(void);
-/**
- * @brief Set SYSCSR rom control.
- * @param[in] enable Nonzero to enable, zero to disable.
- * @return NEON_OK on success, or a module error/status code.
- */
-neon_status_t neon_syscsr_set_rom_control(uint8_t enable);
-/**
- * @brief Read SYSCSR rom control.
- * @return The requested value or operation result.
- */
-uint8_t neon_syscsr_get_rom_control(void);
+neon_status_t neon_syscsr_enter_standby(uint32_t wic_timeout_polls);
 
 /**
- * @brief Set SYSCSR extended pad control.
- * @param[in] edge Edge.
- * @param[in] control_index control index.
- * @param[in] value Value.
- * @return NEON_OK on success, or a module error/status code.
- * @details
- * GT32U2086 v8 only publishes PAD_CTRL5..7 as RW[23:0] and IO_CFG_EXT as RW[15:0], without field names. API
- * raw avoids mislabeling bit meanings.
+ * @brief Set coarse drive strength (PAD_CTRL1.DS) for bonded GPIO pins with pad controls.
+ * @param[in] gpio GPIO port instance (GPIOA..GPIOF).
+ * @param[in] pin_mask Bitmask of bonded pins on @p gpio.
+ * @param[in] drive Coarse drive selection (low or high).
+ * @return NEON_OK on success, NEON_NOT_SUPPORTED if any selected pin lacks PAD_CTRL1,
+ *         or NEON_INVALID_PARAM.
  */
-neon_status_t neon_syscsr_set_extended_pad_control(neon_syscsr_edge_t edge, uint8_t control_index, uint32_t value);
-/**
- * @brief Read SYSCSR extended pad control.
- * @param[in] edge Edge.
- * @param[in] control_index control index.
- * @param[out] value Value.
- * @return NEON_OK on success, or a module error/status code.
- */
-neon_status_t neon_syscsr_get_extended_pad_control(neon_syscsr_edge_t edge, uint8_t control_index, uint32_t *value);
-/**
- * @brief Set SYSCSR extended io config.
- * @param[in] edge Edge.
- * @param[in] value Value.
- * @return NEON_OK on success, or a module error/status code.
- */
-neon_status_t neon_syscsr_set_extended_io_config(neon_syscsr_edge_t edge, uint16_t value);
-/**
- * @brief Read SYSCSR extended IO config.
- * @param[in] edge Package edge selector.
- * @param[out] value Receives the 16-bit extended IO config value in bits [15:0].
- * @return NEON_OK on success, or a module error/status code.
- */
-neon_status_t neon_syscsr_get_extended_io_config(neon_syscsr_edge_t edge, uint32_t *value);
+neon_status_t neon_syscsr_set_gpio_coarse_drive(GPIO_TypeDef *gpio, uint32_t pin_mask,
+                                                neon_syscsr_coarse_drive_t drive);
 
 /**
- * @brief Set SYSCSR jtag mux.
- * @param[in] enable Nonzero to enable, zero to disable.
- * @return NEON_OK on success, or a module error/status code.
- * @details
- * JTAGMUX_SEL[8] and JTAGMUX_BLOCK[12] are both common RW bits in the GT32U2086 v8 model. BlockJTAGMux is a
- * write BLOCK=1 compatible helper.
+ * @brief Read coarse drive strength (PAD_CTRL1.DS) for a single bonded GPIO pin.
+ * @param[in] gpio GPIO port instance (GPIOA..GPIOF).
+ * @param[in] pin_mask Single-bit pin mask on @p gpio.
+ * @param[out] drive Receives the pin's coarse drive setting.
+ * @return NEON_OK on success, NEON_NOT_SUPPORTED if the pin lacks PAD_CTRL1,
+ *         or NEON_INVALID_PARAM.
+ */
+neon_status_t neon_syscsr_get_gpio_coarse_drive(GPIO_TypeDef *gpio, uint32_t pin_mask,
+                                                neon_syscsr_coarse_drive_t *drive);
+
+/**
+ * @brief Select or deselect the SYS_CTRL.JTAGMUX_SEL debug path.
+ * @param[in] enable 1 to enable JTAG mux selection, 0 to clear.
+ * @return NEON_OK on success, NEON_LOCKED if blocked by hardware, or NEON_INVALID_PARAM.
  */
 neon_status_t neon_syscsr_set_jtag_mux(uint8_t enable);
-/**
- * @brief Check SYSCSR jtag mux enabled.
- * @return The requested value or operation result.
- */
-uint8_t neon_syscsr_is_jtag_mux_enabled(void);
-/**
- * @brief Check SYSCSR jtag mux blocked.
- * @return The requested value or operation result.
- */
-uint8_t neon_syscsr_is_jtag_mux_blocked(void);
-/**
- * @brief Set SYSCSR jtag mux blocked.
- * @param[in] blocked Blocked.
- * @return NEON_OK on success, or a module error/status code.
- */
-neon_status_t neon_syscsr_set_jtag_mux_blocked(uint8_t blocked);
-/**
- * @brief Syscsr block jtag mux.
- * @return NEON_OK on success, or a module error/status code.
- */
-neon_status_t neon_syscsr_block_jtag_mux(void);
 
 /**
- * @brief Reset the subsystem and reinitialize Flash from SRAM.
- * @return NEON_OK on success, or a module error/status code.
+ * @brief Check whether SYS_CTRL.JTAGMUX_SEL is set.
+ * @return 1 if set, 0 otherwise.
+ */
+uint8_t neon_syscsr_is_jtag_mux_enabled(void);
+
+/**
+ * @brief Request a subsystem software reset and reinitialize Flash from SRAM.
+ * @return NEON_OK on success, or NEON_TIMEOUT.
  */
 neon_status_t neon_syscsr_request_subsystem_reset(void);
 

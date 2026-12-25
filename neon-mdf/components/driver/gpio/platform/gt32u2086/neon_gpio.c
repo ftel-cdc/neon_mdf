@@ -1,18 +1,15 @@
 /**
  * @file neon_gpio.c
- * @brief Implementation for GPIO.
+ * @brief GT32U2086 GPIO driver implementation.
  * @details
- * * NEON GPIO backend for GT32U2086.
- *
- * Register GPIO, mapping physical pin and reset behavior taken according to GT32U2086 LL. Other LL, public
- * API does not receive raw mux value: config always requires the GPIO function and backend SYSCSR
- * manually selects the proper mux of each physical pin.
+ * Enforces the 38-GPIO 80-QFN Base/Testchip bonded pin masks (TRM Table 14-3),
+ * rejects interrupts on GPIOE/GPIOF, guards CRM clock state on deinit, and provides
+ * GPIOA Standby wake-up (EXTI0_Wakeup_IRQn) and DATA_ALL port access.
  */
 
 /*==================================================================================================
 *                                          INCLUDE FILES
 ==================================================================================================*/
-
 #include "gpio/neon_gpio.h"
 #include "crm/neon_crm.h"
 #include "neon_arch.h"
@@ -27,10 +24,10 @@
 /*==================================================================================================
 *                                   PRIVATE FUNCTION PROTOTYPES
 ==================================================================================================*/
-
-static uint8_t gpio_is_valid_instance(GPIO_TypeDef const *instance);
-static uint8_t gpio_is_valid_pin_mask(uint32_t pin_mask);
-static uint8_t gpio_is_valid_config(const neon_gpio_config_t *config);
+static uint32_t gpio_get_bonded_mask(GPIO_TypeDef const *instance);
+static uint8_t gpio_port_supports_interrupt(GPIO_TypeDef const *instance);
+static uint8_t gpio_is_valid_port_pin_mask(GPIO_TypeDef const *instance, uint32_t pin_mask);
+static uint8_t gpio_is_valid_config(GPIO_TypeDef const *instance, const neon_gpio_config_t *config);
 static neon_status_t gpio_get_crm_peripheral(GPIO_TypeDef const *instance, neon_crm_peripheral_t *peripheral);
 static void gpio_make_pad_config(const neon_gpio_config_t *init, gt32u2086_syscsr_pad_config_t *pad_config);
 
@@ -58,9 +55,7 @@ void neon_gpio_get_default_config(neon_gpio_config_t *config) {
 /** @copydoc neon_gpio_clock_enable */
 neon_status_t neon_gpio_clock_enable(GPIO_TypeDef *instance) {
     neon_crm_peripheral_t peripheral;
-    neon_status_t status;
-
-    status = gpio_get_crm_peripheral(instance, &peripheral);
+    neon_status_t status = gpio_get_crm_peripheral(instance, &peripheral);
     if (status != NEON_OK) {
         return status;
     }
@@ -70,27 +65,23 @@ neon_status_t neon_gpio_clock_enable(GPIO_TypeDef *instance) {
         return status;
     }
 
-    /* ClockEnable must be sufficient for peripheral to work again both after each force reset software.
-   * GPIOE/F does not have its own bit reset in CRM v8. */
+    /* Release reset where CRM supports it; GPIOE/GPIOF have no CRM reset bit. */
     status = neon_crm_peripheral_release_reset(peripheral);
     return (status == NEON_NOT_SUPPORTED) ? NEON_OK : status;
 }
 
 /** @copydoc neon_gpio_init */
 neon_status_t neon_gpio_init(GPIO_TypeDef *instance, const neon_gpio_config_t *init) {
-    gt32u2086_syscsr_pad_config_t pad_config;
-    uint32_t pin_mask;
-    neon_status_t status;
-    uint32_t primask;
-
-    if ((gpio_is_valid_instance(instance) == 0U) || (gpio_is_valid_config(init) == 0U)) {
+    if (gpio_is_valid_config(instance, init) == 0U) {
         return NEON_INVALID_PARAM;
     }
 
-    /* Confirm all pins selected are bonded pins and have GPIO route before writing any register.
-     * Product Package1 bonds A0..7, B0..7, C0..7, D0..7, E0..2/E4 (E3 unbonded), and fixed-GPIO F0..6 (F7 unbonded). */
-    pin_mask = init->pin;
-    status = gt32u2086_syscsr_validate_gpio_pins(instance, pin_mask);
+    if ((init->interrupt == NEON_GPIO_INTERRUPT_ENABLE) && (gpio_port_supports_interrupt(instance) == 0U)) {
+        return NEON_NOT_SUPPORTED;
+    }
+
+    uint32_t pin_mask = init->pin;
+    neon_status_t status = gt32u2086_syscsr_validate_gpio_pins(instance, pin_mask);
     if (status != NEON_OK) {
         return status;
     }
@@ -100,13 +91,15 @@ neon_status_t neon_gpio_init(GPIO_TypeDef *instance, const neon_gpio_config_t *i
         return status;
     }
 
+    gt32u2086_syscsr_pad_config_t pad_config;
     gpio_make_pad_config(init, &pad_config);
 
-    /* Disable output and interrupt before changing PAD/mux. Preload OUT while OE is off so the pin
-     * drives initial_state immediately when enabled without glitching. */
-    primask = neon_irq_save();
+    /* Disable OE and IRQ before altering SYSCSR mux/pad; preload OUT for glitch-free output. */
+    uint32_t primask = neon_irq_save();
     instance->OE &= ~(pin_mask & GPIO_OE_EN_Msk);
-    instance->INT_EN &= ~(pin_mask & GPIO_INT_EN_INTR_A_Msk);
+    if (gpio_port_supports_interrupt(instance) != 0U) {
+        instance->INT_EN &= ~(pin_mask & GPIO_INT_EN_INTR_A_Msk);
+    }
     if (init->mode == NEON_GPIO_MODE_OUTPUT) {
         if (init->initial_state == NEON_GPIO_PIN_SET) {
             instance->OUT |= pin_mask & GPIO_OUT_OUT_Msk;
@@ -141,7 +134,6 @@ neon_status_t neon_gpio_init(GPIO_TypeDef *instance, const neon_gpio_config_t *i
         instance->INT_EN |= pin_mask & GPIO_INT_EN_INTR_A_Msk;
     }
 
-    /* Enable OE last so output activates only after PAD/mux is configured. */
     if (init->mode == NEON_GPIO_MODE_OUTPUT) {
         instance->OE |= pin_mask & GPIO_OE_EN_Msk;
     }
@@ -152,48 +144,58 @@ neon_status_t neon_gpio_init(GPIO_TypeDef *instance, const neon_gpio_config_t *i
 
 /** @copydoc neon_gpio_deinit */
 neon_status_t neon_gpio_deinit(GPIO_TypeDef *instance, uint32_t pin_mask) {
-    neon_status_t status;
-    uint32_t primask;
-
-    if ((gpio_is_valid_instance(instance) == 0U) || (gpio_is_valid_pin_mask(pin_mask) == 0U)) {
+    if (gpio_is_valid_port_pin_mask(instance, pin_mask) == 0U) {
         return NEON_INVALID_PARAM;
     }
 
-    status = gt32u2086_syscsr_validate_gpio_pins(instance, pin_mask);
+    neon_status_t status = gt32u2086_syscsr_validate_gpio_pins(instance, pin_mask);
     if (status != NEON_OK) {
         return status;
     }
 
-    /* Restore GPIO registers to reset state for the selected pins only. */
-    primask = neon_irq_save();
-    instance->OE &= ~(pin_mask & GPIO_OE_EN_Msk);
-    instance->OUT &= ~(pin_mask & GPIO_OUT_OUT_Msk);
-    instance->CTL &= ~(pin_mask & GPIO_CTL_SYNC_EN_Msk);
-    instance->INT_EN &= ~(pin_mask & GPIO_INT_EN_INTR_A_Msk);
-    instance->INT_INJ &= ~(pin_mask & GPIO_INT_INJ_INTR_A_Msk);
-    neon_irq_restore(primask);
+    /* Verify CRM clock gate is enabled and reset released before touching GPIOA..D registers
+     * to avoid stalling the system bus (TRM §14.3). */
+    neon_crm_peripheral_t peripheral;
+    uint32_t clock_enabled = 1U;
+    uint32_t reset_asserted = 0U;
+    status = gpio_get_crm_peripheral(instance, &peripheral);
+    if (status != NEON_OK) {
+        return status;
+    }
+    (void)neon_crm_is_peripheral_clock_enabled(peripheral, &clock_enabled);
+    if (neon_crm_is_peripheral_reset_asserted(peripheral, &reset_asserted) == NEON_NOT_SUPPORTED) {
+        reset_asserted = 0U;
+    }
 
-    /* RAW_INT is W1C; never read-modify-write. */
-    instance->RAW_INT = pin_mask & GPIO_RAW_INT_INTR_A_Msk;
+    if ((clock_enabled != 0U) && (reset_asserted == 0U)) {
+        uint32_t primask = neon_irq_save();
+        instance->OE &= ~(pin_mask & GPIO_OE_EN_Msk);
+        instance->OUT &= ~(pin_mask & GPIO_OUT_OUT_Msk);
+        instance->CTL &= ~(pin_mask & GPIO_CTL_SYNC_EN_Msk);
+        if (gpio_port_supports_interrupt(instance) != 0U) {
+            instance->INT_EN &= ~(pin_mask & GPIO_INT_EN_INTR_A_Msk);
+            instance->INT_INJ &= ~(pin_mask & GPIO_INT_INJ_INTR_A_Msk);
+        }
+        neon_irq_restore(primask);
+
+        if (gpio_port_supports_interrupt(instance) != 0U) {
+            /* RAW_INT is W1C; never read-modify-write. */
+            instance->RAW_INT = pin_mask & GPIO_RAW_INT_INTR_A_Msk;
+        }
+    }
 
     return gt32u2086_syscsr_reset_gpio_pins(instance, pin_mask);
 }
 
 /** @copydoc neon_gpio_write_pin */
 void neon_gpio_write_pin(GPIO_TypeDef *instance, uint32_t pin_mask, uint8_t state) {
-    uint32_t selected_pins;
-    uint32_t primask;
-
-    if (gpio_is_valid_instance(instance) == 0U) {
-        return;
-    }
-
-    selected_pins = pin_mask & GPIO_OUT_OUT_Msk;
+    uint32_t bonded = gpio_get_bonded_mask(instance);
+    uint32_t selected_pins = pin_mask & bonded;
     if (selected_pins == 0UL) {
         return;
     }
 
-    primask = neon_irq_save();
+    uint32_t primask = neon_irq_save();
     if (state != 0U) {
         instance->OUT |= selected_pins;
     } else {
@@ -204,43 +206,65 @@ void neon_gpio_write_pin(GPIO_TypeDef *instance, uint32_t pin_mask, uint8_t stat
 
 /** @copydoc neon_gpio_read_pin */
 uint8_t neon_gpio_read_pin(GPIO_TypeDef *instance, uint32_t pin_mask) {
-    if (gpio_is_valid_instance(instance) == 0U) {
+    uint32_t bonded = gpio_get_bonded_mask(instance);
+    if (bonded == 0UL) {
         return 0U;
     }
 
-    return ((instance->IN & pin_mask & GPIO_IN_IN_Msk) != 0UL) ? 1U : 0U;
+    return ((instance->IN & pin_mask & bonded) != 0UL) ? 1U : 0U;
 }
 
 /** @copydoc neon_gpio_toggle_pin */
 void neon_gpio_toggle_pin(GPIO_TypeDef *instance, uint32_t pin_mask) {
-    uint32_t selected_pins;
-    uint32_t primask;
-
-    if (gpio_is_valid_instance(instance) == 0U) {
-        return;
-    }
-
-    selected_pins = pin_mask & GPIO_OUT_OUT_Msk;
+    uint32_t bonded = gpio_get_bonded_mask(instance);
+    uint32_t selected_pins = pin_mask & bonded;
     if (selected_pins == 0UL) {
         return;
     }
 
-    primask = neon_irq_save();
-    instance->OUT = (instance->OUT ^ selected_pins) & GPIO_OUT_OUT_Msk;
+    /* Preserve reserved OUT[31:8] bits per TRM Reg 3 (p. 435). */
+    uint32_t primask = neon_irq_save();
+    instance->OUT ^= selected_pins;
+    neon_irq_restore(primask);
+}
+
+/** @copydoc neon_gpio_read_port */
+uint32_t neon_gpio_read_port(GPIO_TypeDef *instance) {
+    uint32_t bonded = gpio_get_bonded_mask(instance);
+    if (bonded == 0UL) {
+        return 0UL;
+    }
+
+    return instance->DATA_ALL & bonded;
+}
+
+/** @copydoc neon_gpio_write_port */
+void neon_gpio_write_port(GPIO_TypeDef *instance, uint32_t value) {
+    uint32_t bonded = gpio_get_bonded_mask(instance);
+    if (bonded == 0UL) {
+        return;
+    }
+
+    uint32_t primask = neon_irq_save();
+    instance->DATA_ALL = (instance->DATA_ALL & ~bonded) | (value & bonded);
     neon_irq_restore(primask);
 }
 
 /** @copydoc neon_gpio_set_interrupt_enabled */
 neon_status_t neon_gpio_set_interrupt_enabled(GPIO_TypeDef *instance, uint32_t pin_mask, uint8_t enable) {
-    uint32_t primask;
-
-    if ((gpio_is_valid_instance(instance) == 0U) || (gpio_is_valid_pin_mask(pin_mask) == 0U) || (enable > 1U)) {
+    if ((gpio_get_bonded_mask(instance) == 0UL) || (enable > 1U)) {
+        return NEON_INVALID_PARAM;
+    }
+    if (gpio_port_supports_interrupt(instance) == 0U) {
+        return NEON_NOT_SUPPORTED;
+    }
+    if (gpio_is_valid_port_pin_mask(instance, pin_mask) == 0U) {
         return NEON_INVALID_PARAM;
     }
 
-    primask = neon_irq_save();
+    uint32_t primask = neon_irq_save();
     if (enable != 0U) {
-        /* Edge detection requires SYNC_EN. Clear raw pending and software injection before unmasking. */
+        /* Interrupt detection requires SYNC_EN. Clear stale sources before unmasking. */
         instance->CTL |= pin_mask & GPIO_CTL_SYNC_EN_Msk;
         instance->INT_INJ &= ~(pin_mask & GPIO_INT_INJ_INTR_A_Msk);
         instance->RAW_INT = pin_mask & GPIO_RAW_INT_INTR_A_Msk;
@@ -254,8 +278,11 @@ neon_status_t neon_gpio_set_interrupt_enabled(GPIO_TypeDef *instance, uint32_t p
 
 /** @copydoc neon_gpio_get_raw_interrupt_status */
 neon_status_t neon_gpio_get_raw_interrupt_status(GPIO_TypeDef *instance, uint32_t *status) {
-    if ((gpio_is_valid_instance(instance) == 0U) || (status == NULL)) {
+    if ((gpio_get_bonded_mask(instance) == 0UL) || (status == NULL)) {
         return NEON_INVALID_PARAM;
+    }
+    if (gpio_port_supports_interrupt(instance) == 0U) {
+        return NEON_NOT_SUPPORTED;
     }
 
     *status = instance->RAW_INT & GPIO_RAW_INT_INTR_A_Msk;
@@ -264,8 +291,11 @@ neon_status_t neon_gpio_get_raw_interrupt_status(GPIO_TypeDef *instance, uint32_
 
 /** @copydoc neon_gpio_get_interrupt_status */
 neon_status_t neon_gpio_get_interrupt_status(GPIO_TypeDef *instance, uint32_t *status) {
-    if ((gpio_is_valid_instance(instance) == 0U) || (status == NULL)) {
+    if ((gpio_get_bonded_mask(instance) == 0UL) || (status == NULL)) {
         return NEON_INVALID_PARAM;
+    }
+    if (gpio_port_supports_interrupt(instance) == 0U) {
+        return NEON_NOT_SUPPORTED;
     }
 
     *status = instance->INT_STA & GPIO_INT_STA_INTR_A_Msk;
@@ -274,13 +304,17 @@ neon_status_t neon_gpio_get_interrupt_status(GPIO_TypeDef *instance, uint32_t *s
 
 /** @copydoc neon_gpio_clear_interrupt */
 neon_status_t neon_gpio_clear_interrupt(GPIO_TypeDef *instance, uint32_t pin_mask) {
-    uint32_t primask;
-
-    if ((gpio_is_valid_instance(instance) == 0U) || (gpio_is_valid_pin_mask(pin_mask) == 0U)) {
+    if (gpio_get_bonded_mask(instance) == 0UL) {
+        return NEON_INVALID_PARAM;
+    }
+    if (gpio_port_supports_interrupt(instance) == 0U) {
+        return NEON_NOT_SUPPORTED;
+    }
+    if (gpio_is_valid_port_pin_mask(instance, pin_mask) == 0U) {
         return NEON_INVALID_PARAM;
     }
 
-    primask = neon_irq_save();
+    uint32_t primask = neon_irq_save();
     instance->INT_INJ &= ~(pin_mask & GPIO_INT_INJ_INTR_A_Msk);
     instance->RAW_INT = pin_mask & GPIO_RAW_INT_INTR_A_Msk;
     neon_irq_restore(primask);
@@ -289,13 +323,17 @@ neon_status_t neon_gpio_clear_interrupt(GPIO_TypeDef *instance, uint32_t pin_mas
 
 /** @copydoc neon_gpio_set_interrupt_injection */
 neon_status_t neon_gpio_set_interrupt_injection(GPIO_TypeDef *instance, uint32_t pin_mask, uint8_t enable) {
-    uint32_t primask;
-
-    if ((gpio_is_valid_instance(instance) == 0U) || (gpio_is_valid_pin_mask(pin_mask) == 0U) || (enable > 1U)) {
+    if ((gpio_get_bonded_mask(instance) == 0UL) || (enable > 1U)) {
+        return NEON_INVALID_PARAM;
+    }
+    if (gpio_port_supports_interrupt(instance) == 0U) {
+        return NEON_NOT_SUPPORTED;
+    }
+    if (gpio_is_valid_port_pin_mask(instance, pin_mask) == 0U) {
         return NEON_INVALID_PARAM;
     }
 
-    primask = neon_irq_save();
+    uint32_t primask = neon_irq_save();
     if (enable != 0U) {
         instance->INT_INJ |= pin_mask & GPIO_INT_INJ_INTR_A_Msk;
     } else {
@@ -305,27 +343,88 @@ neon_status_t neon_gpio_set_interrupt_injection(GPIO_TypeDef *instance, uint32_t
     return NEON_OK;
 }
 
+/** @copydoc neon_gpio_enable_standby_wakeup */
+neon_status_t neon_gpio_enable_standby_wakeup(GPIO_TypeDef *instance, uint32_t pin_mask) {
+    if (gpio_get_bonded_mask(instance) == 0UL) {
+        return NEON_INVALID_PARAM;
+    }
+    if (instance != GPIOA) {
+        return NEON_NOT_SUPPORTED;
+    }
+    if (gpio_is_valid_port_pin_mask(instance, pin_mask) == 0U) {
+        return NEON_INVALID_PARAM;
+    }
+
+    neon_status_t status = neon_gpio_set_interrupt_enabled(GPIOA, pin_mask, 1U);
+    if (status != NEON_OK) {
+        return status;
+    }
+
+#if defined(__arm__)
+    NVIC_ClearPendingIRQ(EXTI0_Wakeup_IRQn);
+    NVIC_EnableIRQ(EXTI0_Wakeup_IRQn);
+#endif
+    return NEON_OK;
+}
+
+/** @copydoc neon_gpio_disable_standby_wakeup */
+neon_status_t neon_gpio_disable_standby_wakeup(GPIO_TypeDef *instance, uint32_t pin_mask) {
+    if (gpio_get_bonded_mask(instance) == 0UL) {
+        return NEON_INVALID_PARAM;
+    }
+    if (instance != GPIOA) {
+        return NEON_NOT_SUPPORTED;
+    }
+    if (gpio_is_valid_port_pin_mask(instance, pin_mask) == 0U) {
+        return NEON_INVALID_PARAM;
+    }
+
+    neon_status_t status = neon_gpio_set_interrupt_enabled(GPIOA, pin_mask, 0U);
+    if (status != NEON_OK) {
+        return status;
+    }
+
+#if defined(__arm__)
+    if ((GPIOA->INT_EN & GPIO_INT_EN_INTR_A_Msk) == 0UL) {
+        NVIC_DisableIRQ(EXTI0_Wakeup_IRQn);
+        NVIC_ClearPendingIRQ(EXTI0_Wakeup_IRQn);
+    }
+#endif
+    return NEON_OK;
+}
+
 /*==================================================================================================
 *                                        PRIVATE FUNCTIONS
 ==================================================================================================*/
 
-static uint8_t gpio_is_valid_instance(GPIO_TypeDef const *instance) {
-    return ((instance == GPIOA) || (instance == GPIOB) || (instance == GPIOC) || (instance == GPIOD) ||
-            (instance == GPIOE) || (instance == GPIOF))
-               ? 1U
-               : 0U;
+static uint32_t gpio_get_bonded_mask(GPIO_TypeDef const *instance) {
+    if ((instance == GPIOA) || (instance == GPIOB) || (instance == GPIOC) || (instance == GPIOD)) {
+        return GPIO_PIN_MASK;
+    }
+    if (instance == GPIOE) {
+        return NEON_GPIOE_BONDED_MASK;
+    }
+    if (instance == GPIOF) {
+        return NEON_GPIOF_BONDED_MASK;
+    }
+    return 0UL;
 }
 
-static uint8_t gpio_is_valid_pin_mask(uint32_t pin_mask) {
-    return ((pin_mask != 0UL) && ((pin_mask & ~GPIO_PIN_MASK) == 0UL)) ? 1U : 0U;
+static uint8_t gpio_port_supports_interrupt(GPIO_TypeDef const *instance) {
+    return ((instance == GPIOA) || (instance == GPIOB) || (instance == GPIOC) || (instance == GPIOD)) ? 1U : 0U;
 }
 
-static uint8_t gpio_is_valid_config(const neon_gpio_config_t *config) {
+static uint8_t gpio_is_valid_port_pin_mask(GPIO_TypeDef const *instance, uint32_t pin_mask) {
+    uint32_t bonded = gpio_get_bonded_mask(instance);
+    return ((bonded != 0UL) && (pin_mask != 0UL) && ((pin_mask & ~bonded) == 0UL)) ? 1U : 0U;
+}
+
+static uint8_t gpio_is_valid_config(GPIO_TypeDef const *instance, const neon_gpio_config_t *config) {
     if (config == NULL) {
         return 0U;
     }
 
-    return ((gpio_is_valid_pin_mask(config->pin) != 0U) && (config->mode <= NEON_GPIO_MODE_OUTPUT) &&
+    return ((gpio_is_valid_port_pin_mask(instance, config->pin) != 0U) && (config->mode <= NEON_GPIO_MODE_OUTPUT) &&
             (config->pull <= NEON_GPIO_PULL_DOWN) && (config->speed <= NEON_GPIO_SPEED_VERY_HIGH) &&
             (config->schmitt <= NEON_GPIO_SCHMITT_ENABLE) && (config->slew_rate <= NEON_GPIO_SLEW_FAST) &&
             (config->input_sync <= NEON_GPIO_INPUT_SYNC_ENABLE) && (config->interrupt <= NEON_GPIO_INTERRUPT_ENABLE) &&
@@ -359,8 +458,6 @@ static neon_status_t gpio_get_crm_peripheral(GPIO_TypeDef const *instance, neon_
 }
 
 static void gpio_make_pad_config(const neon_gpio_config_t *init, gt32u2086_syscsr_pad_config_t *pad_config) {
-    /* The Neon and SYSCSR enums were explicitly converted so that the two interfaces did not implicitly
-   * depend on each other's numerical values. */
     pad_config->input_enable = 1U;
 
     switch (init->pull) {

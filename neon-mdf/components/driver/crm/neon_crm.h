@@ -1,12 +1,12 @@
 /**
  * @file neon_crm.h
- * @brief Public declarations for CRM.
+ * @brief Public declarations for CRM (Clock and Reset Module).
  * @details
- * * NEON_CRM - HAL clock management and reset.
+ * NEON_CRM - HAL clock management, PLL configuration, peripheral clock gating,
+ * software reset control, and CRM interrupt helpers for GT32U2086 (TRM Chapter 2).
  *
- * The public API uses only the clock source name and a Neon-level peripheral name. The fact that a
- * peripheral is in CLK_GATE_0, CLK_GATE_1 or SW_RST_N_x is the backend of each chip line and must
- * not be exposed to the application.
+ * The public API uses logical clock sources and peripheral identifiers rather than
+ * hardware register groupings (CLK_GATE_0/1, SW_RST_N_0/1/2).
  * @note Blocking polling/configuration operations are intended for task context.
  * Serialize configuration/teardown with other users of the same peripheral;
  * timeout_polls values are polling budgets, not milliseconds, where applicable.
@@ -28,6 +28,8 @@ extern "C" {
 /*==================================================================================================
 *                                        DEFINES AND MACROS
 ==================================================================================================*/
+#define NEON_CRM_HSI_HZ 20000000UL
+#define NEON_CRM_MAX_SYSTEM_CLOCK_HZ 60000000UL
 #define NEON_CRM_DEFAULT_PLL_TIMEOUT 1000000UL
 
 /*==================================================================================================
@@ -43,21 +45,30 @@ typedef enum {
     NEON_CRM_CLOCK_SOURCE_PLL = 1,
 } neon_crm_clock_source_t;
 
+/**
+ * @brief PLL lock detection mode (PLL_CTRL.LOCK_TYPE, TRM §2.4.2).
+ */
+typedef enum {
+    NEON_CRM_PLL_LOCK_HARDWARE = 0, /* LOCK follows the hardware PLL lock detector signal. */
+    NEON_CRM_PLL_LOCK_COUNT = 1,    /* LOCK asserts after pll_lock_count oscillator cycles (reset default). */
+} neon_crm_pll_lock_type_t;
+
 typedef struct {
     neon_crm_pll_state_t pll_state;
-    neon_field8_t pll_output_divider; /* Raw OD field, output divisor is OD + 1. */
-    neon_field8_t pllm_divider;       /* Direct PLL M divider field. */
-    neon_field8_t plln_divider;       /* Direct PLL N divider field. */
-    neon_field8_t pll_bypass;
-    neon_field16_t pll_lock_count; /* Raw PLL_CTRL.COUNT field. */
+    neon_field8_t pll_output_divider; /* Raw OD field (0..3): output divisor is 2^OD (1, 2, 4, or 8). */
+    neon_field8_t pllm_divider;       /* Direct PLL M feedback divider (1..63 when PLL active). */
+    neon_field8_t plln_divider;       /* Direct PLL N reference divider (1..63 when PLL active). */
+    neon_field8_t pll_bypass;         /* 0: Fout = Fin * M / N / 2^OD; 1: Fout = Fin / N. */
+    neon_field16_t pll_lock_count;    /* Raw PLL_CTRL.COUNT field (used when pll_lock_type == LOCK_COUNT). */
+    neon_crm_pll_lock_type_t pll_lock_type;
     neon_crm_clock_source_t clock_source;
-    uint32_t clock_divider; /* 0=bypass; n>0 divides the clock by 2*n. */
+    uint32_t clock_divider; /* 0 = bypass; n > 0 divides selected clock by 2 * n. */
     uint32_t pll_timeout_polls;
 } neon_crm_config_t;
 
-/* The peripheral name is independent of hardware's clock/reset grouping. No MRV, ROM and SRAM are
- * public. FLASH is public for HAL flash clock management; not disable/reset FLASH when the CPU is
- * executing from the main array. */
+/* Peripheral identifiers independent of hardware clock/reset register grouping.
+ * FLASH is exposed for Flash driver clock management; never disable or reset FLASH
+ * while executing instructions from the internal Flash array. */
 typedef enum {
     NEON_CRM_PERIPHERAL_AES = 0,
     NEON_CRM_PERIPHERAL_QSPI = 1,
@@ -106,111 +117,134 @@ typedef uint32_t neon_crm_reset_source_t;
 /*==================================================================================================
 *                                       FUNCTION PROTOTYPES
 ==================================================================================================*/
-/* CRM status conventions:
- * - NEON_INVALID_PARAM: invalid pointer, enum or input configuration combination.
- * - NEON_NOT_SUPPORTED: valid peripheral but GT32U2086 has no required function.
- * - NEON_TIMEOUT: PLL is not locked within the limit of pll_timeout_polls.
- * - NEON_OK: operation complete; no private peripheral clock gate is considered always enabled and the
- *   clock API still returns NEON_OK. */
-
-/* Fill default configuration: HSI, PLL off, multiplier/divider equals 0. */
 /**
- * @brief Fill the default configuration for CRM.
- * @param[out] config Module configuration.
+ * @brief Fill the default CRM configuration matching hardware reset defaults.
+ * @param[out] config Module configuration (HSI 20 MHz, PLL disabled, OD=3, M=10, N=1,
+ *                    lock_count=404, LOCK_COUNT mode, clock_divider=0).
  */
 void neon_crm_get_default_config(neon_crm_config_t *config);
 
 /**
- * @brief Initialize CRM.
+ * @brief Configure the system clock source, PLL, and divider (capped at 60 MHz per TRM §2.4.1).
  * @param[in] config Module configuration.
- * @return NEON_OK on success, or a module error/status code.
- * @details
- * configuration source system clock and PLL.
+ * @return NEON_OK on success, NEON_INVALID_PARAM if out of range or > 60 MHz, or NEON_TIMEOUT.
+ * @note On FPGA fixed-clock builds (GT32U2086_FPGA_FIXED_CLOCK_HZ), validates @p config and
+ *       updates SystemCoreClock without modifying silicon PLL or clock mux registers.
  */
 neon_status_t neon_crm_init(const neon_crm_config_t *config);
+
 /**
- * @brief Deinitialize CRM.
+ * @brief Configure the system clock to an exact target frequency (up to 60 MHz) with Flash timing coordination.
+ * @param[in] target_hz Desired system clock frequency in Hz (e.g., 20000000 for HSI, 60000000 for PLL).
+ * @return NEON_OK on success, NEON_INVALID_PARAM if unreachable or > 60 MHz, or NEON_TIMEOUT.
+ * @details
+ * Automatically adjusts embedded Flash timing registers from SRAM (TRM §4.4.3) before increasing
+ * frequency or after decreasing frequency so Flash instruction fetches remain valid.
+ */
+neon_status_t neon_crm_configure_system_clock_hz(uint32_t target_hz);
+
+/**
+ * @brief Deinitialize CRM back to the default 20 MHz HSI configuration.
  * @return NEON_OK on success, or a module error/status code.
  */
 neon_status_t neon_crm_deinit(void);
+
 /**
- * @brief Read CRM config.
- * @param[out] config Module configuration.
- * @return NEON_OK on success, or a module error/status code.
+ * @brief Read the active CRM clock and PLL configuration from hardware registers.
+ * @param[out] config Destination configuration struct.
+ * @return NEON_OK on success, or NEON_INVALID_PARAM.
  */
 neon_status_t neon_crm_get_config(neon_crm_config_t *config);
 
 /**
- * @brief Read CRM system clock frequency.
- * @return The requested value or operation result.
- * @details
- * read the clock information and reset status of the system.
+ * @brief Update and return the active system clock frequency in Hz.
+ * @return Active system clock frequency in Hz.
  */
 uint32_t neon_crm_get_system_clock_frequency(void);
+
 /**
- * @brief Read CRM version.
- * @return The requested value or operation result.
+ * @brief Read CRM hardware version register.
+ * @return CRM->VERSION raw value.
  */
 uint32_t neon_crm_get_version(void);
+
 /**
- * @brief Read CRM reset source.
- * @return The requested value or operation result.
+ * @brief Read latched system reset source bitmask.
+ * @return Bitmask of NEON_CRM_RESET_SOURCE_* flags.
  */
 uint32_t neon_crm_get_reset_source(void);
+
 /**
- * @brief Check CRM pll ready.
- * @return The requested value or operation result.
+ * @brief Check whether the PLL lock indicator (CRM->PLL.LOCK) is set.
+ * @return 1 if locked, 0 otherwise.
  */
 uint8_t neon_crm_is_pll_ready(void);
 
 /**
- * @brief Crm peripheral clock enable.
- * @param[in] peripheral Peripheral.
- * @return NEON_OK on success, or a module error/status code.
- * @details
- * Control the peripheral clock. Peripherals without their own clock gate are considered always on so
- * that the application can share a flow across multiple chip lines.
+ * @brief Check whether the CRM interrupt output (CRM->CRM.INT, NVIC IRQ 5) is active.
+ * @return 1 if active, 0 otherwise.
+ */
+uint8_t neon_crm_is_interrupt_pending(void);
+
+/**
+ * @brief Check whether the raw CRM interrupt flag (CRM->CRM.INT_RAW) is set.
+ * @return 1 if set, 0 otherwise.
+ */
+uint8_t neon_crm_is_raw_interrupt_pending(void);
+
+/**
+ * @brief Clear the raw CRM interrupt flag (W1C on CRM->CRM.INT_RAW).
+ */
+void neon_crm_clear_interrupt(void);
+
+/**
+ * @brief Enable a peripheral's clock gate (always-on peripherals return NEON_OK).
+ * @param[in] peripheral Peripheral identifier.
+ * @return NEON_OK on success, or NEON_INVALID_PARAM.
  */
 neon_status_t neon_crm_peripheral_clock_enable(neon_crm_peripheral_t peripheral);
+
 /**
- * @brief Crm peripheral clock disable.
- * @param[in] peripheral Peripheral.
- * @return NEON_OK on success, or a module error/status code.
+ * @brief Disable a peripheral's clock gate (always-on peripherals return NEON_OK).
+ * @param[in] peripheral Peripheral identifier.
+ * @return NEON_OK on success, or NEON_INVALID_PARAM.
  */
 neon_status_t neon_crm_peripheral_clock_disable(neon_crm_peripheral_t peripheral);
+
 /**
  * @brief Check whether a peripheral clock is enabled.
  * @param[in] peripheral Peripheral identifier.
  * @param[out] enabled Receives 1 if enabled, 0 if disabled.
- * @return NEON_OK on success, or a module error/status code.
+ * @return NEON_OK on success, or NEON_INVALID_PARAM.
  */
 neon_status_t neon_crm_is_peripheral_clock_enabled(neon_crm_peripheral_t peripheral, uint32_t *enabled);
 
 /**
- * @brief Crm peripheral force reset.
- * @param[in] peripheral Peripheral.
- * @return NEON_OK on success, or a module error/status code.
- * @details
- * Reset of GT32U2086 positive low level: force reset write 0, release reset write 1.
+ * @brief Assert a peripheral's active-low software reset.
+ * @param[in] peripheral Peripheral identifier.
+ * @return NEON_OK on success, NEON_NOT_SUPPORTED if unresettable, or NEON_INVALID_PARAM.
  */
 neon_status_t neon_crm_peripheral_force_reset(neon_crm_peripheral_t peripheral);
+
 /**
- * @brief Crm peripheral release reset.
- * @param[in] peripheral Peripheral.
- * @return NEON_OK on success, or a module error/status code.
+ * @brief Release a peripheral's active-low software reset.
+ * @param[in] peripheral Peripheral identifier.
+ * @return NEON_OK on success, NEON_NOT_SUPPORTED if unresettable, or NEON_INVALID_PARAM.
  */
 neon_status_t neon_crm_peripheral_release_reset(neon_crm_peripheral_t peripheral);
+
 /**
- * @brief Reset CRM peripheral.
- * @param[in] peripheral Peripheral.
- * @return NEON_OK on success, or a module error/status code.
+ * @brief Pulse a peripheral's software reset with a clock-scaled synchronization hold.
+ * @param[in] peripheral Peripheral identifier.
+ * @return NEON_OK on success, NEON_NOT_SUPPORTED if unresettable, or NEON_INVALID_PARAM.
  */
 neon_status_t neon_crm_peripheral_reset(neon_crm_peripheral_t peripheral);
+
 /**
- * @brief Check whether a peripheral reset is currently asserted.
+ * @brief Check whether a peripheral software reset is currently asserted.
  * @param[in] peripheral Peripheral identifier.
  * @param[out] asserted Receives 1 if reset is asserted, 0 if released.
- * @return NEON_OK on success, or a module error/status code.
+ * @return NEON_OK on success, NEON_NOT_SUPPORTED if unresettable, or NEON_INVALID_PARAM.
  */
 neon_status_t neon_crm_is_peripheral_reset_asserted(neon_crm_peripheral_t peripheral, uint32_t *asserted);
 

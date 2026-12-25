@@ -4,6 +4,8 @@
  * @details
  * Private backend interface used by GPIO/UART/SPI/I2C/PWM/QSPI drivers.
  * Applications must not include this header directly.
+ * Pin numbering follows GT32U2086 80-QFN Base/Testchip (TRM v1.0 Tables 3-4..3-7,
+ * Table 14-3; Datasheet v1.0.1 Table 2-2, 38 bonded GPIOs).
  * @internal
  */
 
@@ -22,7 +24,7 @@ extern "C" {
 /*==================================================================================================
 *                                  STRUCTURES AND OTHER TYPEDEFS
 ==================================================================================================*/
-/* Package pins according to GT32U2086 Product Package1 (FU2 Spec v8.1 Table 14-1): package 1..80. */
+/* Package pin numbers for the GT32U2086 80-QFN Base/Testchip package (1..80). */
 typedef enum {
     SYSCSR_PIN_INVALID = 0,
     SYSCSR_PIN_1 = 1,
@@ -110,58 +112,53 @@ typedef enum {
 /*==================================================================================================
 *                                        DEFINES AND MACROS
 ==================================================================================================*/
-/* GPIO bank/bit to Product Package1 pin mapping (FU2 Spec v8.1 Table 14-1). */
+/* GPIO port/bit to 80-QFN Base/Testchip package pin mapping (TRM Tables 3-4..3-7, Table 14-3). */
 #define SYSCSR_PIN_PA0 SYSCSR_PIN_6
-#define SYSCSR_PIN_PA1 SYSCSR_PIN_10
-#define SYSCSR_PIN_PA2 SYSCSR_PIN_11
-#define SYSCSR_PIN_PA3 SYSCSR_PIN_12
-#define SYSCSR_PIN_PA4 SYSCSR_PIN_13
-#define SYSCSR_PIN_PA5 SYSCSR_PIN_14
-#define SYSCSR_PIN_PA6 SYSCSR_PIN_15
-#define SYSCSR_PIN_PA7 SYSCSR_PIN_16
+#define SYSCSR_PIN_PA1 SYSCSR_PIN_11
+#define SYSCSR_PIN_PA2 SYSCSR_PIN_12
+#define SYSCSR_PIN_PA3 SYSCSR_PIN_13
+#define SYSCSR_PIN_PA4 SYSCSR_PIN_14
+#define SYSCSR_PIN_PA5 SYSCSR_PIN_15
+#define SYSCSR_PIN_PA6 SYSCSR_PIN_16
+#define SYSCSR_PIN_PA7 SYSCSR_PIN_17
 #define SYSCSR_PIN_PB0 SYSCSR_PIN_21
 #define SYSCSR_PIN_PB1 SYSCSR_PIN_22
 #define SYSCSR_PIN_PB2 SYSCSR_PIN_23
 #define SYSCSR_PIN_PB3 SYSCSR_PIN_24
 #define SYSCSR_PIN_PB4 SYSCSR_PIN_25
 #define SYSCSR_PIN_PB5 SYSCSR_PIN_26
-#define SYSCSR_PIN_PB6 SYSCSR_PIN_47
-#define SYSCSR_PIN_PB7 SYSCSR_PIN_48
-#define SYSCSR_PIN_PC0 SYSCSR_PIN_49
-#define SYSCSR_PIN_PC1 SYSCSR_PIN_50
-#define SYSCSR_PIN_PC2 SYSCSR_PIN_56
-#define SYSCSR_PIN_PC3 SYSCSR_PIN_57
-#define SYSCSR_PIN_PC4 SYSCSR_PIN_58
+#define SYSCSR_PIN_PB6 SYSCSR_PIN_48
+#define SYSCSR_PIN_PB7 SYSCSR_PIN_49
+#define SYSCSR_PIN_PC0 SYSCSR_PIN_51
+#define SYSCSR_PIN_PC1 SYSCSR_PIN_52
+#define SYSCSR_PIN_PC2 SYSCSR_PIN_58
+#define SYSCSR_PIN_PC3 SYSCSR_PIN_59
+#define SYSCSR_PIN_PC4 SYSCSR_PIN_60
 #define SYSCSR_PIN_PC5 SYSCSR_PIN_61
 #define SYSCSR_PIN_PC6 SYSCSR_PIN_62
 #define SYSCSR_PIN_PC7 SYSCSR_PIN_63
-#define SYSCSR_PIN_PD0 SYSCSR_PIN_66
-#define SYSCSR_PIN_PD1 SYSCSR_PIN_67
-#define SYSCSR_PIN_PD2 SYSCSR_PIN_68
-#define SYSCSR_PIN_PD3 SYSCSR_PIN_69
-#define SYSCSR_PIN_PD4 SYSCSR_PIN_70
-#define SYSCSR_PIN_PD5 SYSCSR_PIN_71
-#define SYSCSR_PIN_PD6 SYSCSR_PIN_72
-#define SYSCSR_PIN_PD7 SYSCSR_PIN_73
-#define SYSCSR_PIN_PE0 SYSCSR_PIN_74
-#define SYSCSR_PIN_PE1 SYSCSR_PIN_75
-#define SYSCSR_PIN_PE2 SYSCSR_PIN_78
-/* FU2 Table 14-1: die pad 48 / Product Package1 pin 27 is GPIOE_4; E3 is not bonded. */
+#define SYSCSR_PIN_PD0 SYSCSR_PIN_67
+#define SYSCSR_PIN_PD1 SYSCSR_PIN_68
+#define SYSCSR_PIN_PD2 SYSCSR_PIN_69
+#define SYSCSR_PIN_PD3 SYSCSR_PIN_70
+#define SYSCSR_PIN_PD4 SYSCSR_PIN_71
+#define SYSCSR_PIN_PD5 SYSCSR_PIN_72
+#define SYSCSR_PIN_PD6 SYSCSR_PIN_73
+#define SYSCSR_PIN_PD7 SYSCSR_PIN_74
+#define SYSCSR_PIN_PE0 SYSCSR_PIN_75
+#define SYSCSR_PIN_PE1 SYSCSR_PIN_76
+#define SYSCSR_PIN_PE2 SYSCSR_PIN_80
+/* GPIOE_3 is unbonded; GPIOE_4 is on bottom pin 27. */
 #define SYSCSR_PIN_PE4 SYSCSR_PIN_27
-/* Fixed-GPIO GPIOF pins on Product Package1 (no IO_CFG mux field). */
-#define SYSCSR_PIN_PF0 SYSCSR_PIN_17
-#define SYSCSR_PIN_PF1 SYSCSR_PIN_18
+/* Only GPIOF_2 (pin 28) and GPIOF_3 (pin 29) are bonded on the 80-QFN Base/Testchip package. */
 #define SYSCSR_PIN_PF2 SYSCSR_PIN_28
 #define SYSCSR_PIN_PF3 SYSCSR_PIN_29
-#define SYSCSR_PIN_PF4 SYSCSR_PIN_59
-#define SYSCSR_PIN_PF5 SYSCSR_PIN_79
-#define SYSCSR_PIN_PF6 SYSCSR_PIN_80
 
 typedef enum {
     SYSCSR_PIN_FUNCTION_NONE = 0,
     SYSCSR_PIN_FUNCTION_GPIO = 1,
     SYSCSR_PIN_FUNCTION_JTAG_TDI = 2,
-    SYSCSR_PIN_FUNCTION_JTAG_TSM = 3, /* Keep the TSM name correct in GT32U2086 LL. */
+    SYSCSR_PIN_FUNCTION_JTAG_TSM = 3,
     SYSCSR_PIN_FUNCTION_JTAG_TDO = 4,
     SYSCSR_PIN_FUNCTION_JTAG_TRSTN = 5,
     SYSCSR_PIN_FUNCTION_JTAG_TCLK = 6,
@@ -175,44 +172,33 @@ typedef enum {
     SYSCSR_PIN_FUNCTION_UART3_RX = 14,
     SYSCSR_PIN_FUNCTION_UART4_TX = 15,
     SYSCSR_PIN_FUNCTION_UART4_RX = 16,
-    SYSCSR_PIN_FUNCTION_UART0_RTS = 17,
-    SYSCSR_PIN_FUNCTION_UART0_CTS = 18,
-    SYSCSR_PIN_FUNCTION_UART1_RTS = 19,
-    SYSCSR_PIN_FUNCTION_UART1_CTS = 20,
-    SYSCSR_PIN_FUNCTION_UART2_RTS = 21,
-    SYSCSR_PIN_FUNCTION_UART2_CTS = 22,
-    SYSCSR_PIN_FUNCTION_UART3_RTS = 23,
-    SYSCSR_PIN_FUNCTION_UART3_CTS = 24,
-    SYSCSR_PIN_FUNCTION_PWM0 = 25,
-    SYSCSR_PIN_FUNCTION_PWM1 = 26,
-    SYSCSR_PIN_FUNCTION_PWM_T0 = 27,
-    SYSCSR_PIN_FUNCTION_PWM_T1 = 28,
-    SYSCSR_PIN_FUNCTION_PWM_T4 = 29,
-    SYSCSR_PIN_FUNCTION_PWM_T5 = 30,
-    SYSCSR_PIN_FUNCTION_PWM_T6 = 31,
-    SYSCSR_PIN_FUNCTION_PWM_T7 = 32,
-    SYSCSR_PIN_FUNCTION_I2C0_SDA = 33,
-    SYSCSR_PIN_FUNCTION_I2C0_SCL = 34,
-    SYSCSR_PIN_FUNCTION_QSPI_D0 = 35,
-    SYSCSR_PIN_FUNCTION_QSPI_D1 = 36,
-    SYSCSR_PIN_FUNCTION_QSPI_D2 = 37,
-    SYSCSR_PIN_FUNCTION_QSPI_D3 = 38,
-    SYSCSR_PIN_FUNCTION_QSPI_SCK = 39,
-    SYSCSR_PIN_FUNCTION_QSPI_SSN = 40,
-    SYSCSR_PIN_FUNCTION_SPI0_SCK = 41,
-    SYSCSR_PIN_FUNCTION_SPI0_MISO = 42,
-    SYSCSR_PIN_FUNCTION_SPI0_MOSI = 43,
-    SYSCSR_PIN_FUNCTION_SPI0_SSN = 44,
-    SYSCSR_PIN_FUNCTION_SPI1_SCK = 45,
-    SYSCSR_PIN_FUNCTION_SPI1_MISO = 46,
-    SYSCSR_PIN_FUNCTION_SPI1_MOSI = 47,
-    SYSCSR_PIN_FUNCTION_SPI1_SSN = 48,
-    SYSCSR_PIN_FUNCTION_CLOCK_MONITOR = 49,
-    SYSCSR_PIN_FUNCTION_TIMESTAMP = 50,
-    SYSCSR_PIN_FUNCTION_TAMPER = 51,
-    SYSCSR_PIN_FUNCTION_PLL_CLOCK_OUT = 52,
-    SYSCSR_PIN_FUNCTION_OSC32_CLOCK_FAULT = 53,
-    SYSCSR_PIN_FUNCTION_COUNT = 54,
+    SYSCSR_PIN_FUNCTION_PWM0 = 17,
+    SYSCSR_PIN_FUNCTION_PWM1 = 18,
+    SYSCSR_PIN_FUNCTION_PWM_T0 = 19,
+    SYSCSR_PIN_FUNCTION_PWM_T1 = 20,
+    SYSCSR_PIN_FUNCTION_PWM_T4 = 21,
+    SYSCSR_PIN_FUNCTION_PWM_T5 = 22,
+    SYSCSR_PIN_FUNCTION_PWM_T6 = 23,
+    SYSCSR_PIN_FUNCTION_PWM_T7 = 24,
+    SYSCSR_PIN_FUNCTION_I2C0_SDA = 25,
+    SYSCSR_PIN_FUNCTION_I2C0_SCL = 26,
+    SYSCSR_PIN_FUNCTION_QSPI_D0 = 27,
+    SYSCSR_PIN_FUNCTION_QSPI_D1 = 28,
+    SYSCSR_PIN_FUNCTION_QSPI_D2 = 29,
+    SYSCSR_PIN_FUNCTION_QSPI_D3 = 30,
+    SYSCSR_PIN_FUNCTION_QSPI_SCK = 31,
+    SYSCSR_PIN_FUNCTION_QSPI_SSN = 32,
+    SYSCSR_PIN_FUNCTION_SPI0_SCK = 33,
+    SYSCSR_PIN_FUNCTION_SPI0_MISO = 34,
+    SYSCSR_PIN_FUNCTION_SPI0_MOSI = 35,
+    SYSCSR_PIN_FUNCTION_SPI0_SSN = 36,
+    SYSCSR_PIN_FUNCTION_SPI1_SCK = 37,
+    SYSCSR_PIN_FUNCTION_SPI1_MISO = 38,
+    SYSCSR_PIN_FUNCTION_SPI1_MOSI = 39,
+    SYSCSR_PIN_FUNCTION_SPI1_SSN = 40,
+    SYSCSR_PIN_FUNCTION_PLL_CLOCK_OUT = 41,
+    SYSCSR_PIN_FUNCTION_OSC32_CLOCK_FAULT = 42,
+    SYSCSR_PIN_FUNCTION_COUNT = 43,
 } gt32u2086_syscsr_pin_function_t;
 
 typedef enum {
@@ -229,11 +215,6 @@ typedef enum {
 } gt32u2086_syscsr_drive_t;
 
 typedef enum {
-    SYSCSR_COARSE_DRIVE_LOW = 0,
-    SYSCSR_COARSE_DRIVE_HIGH = 1,
-} gt32u2086_syscsr_coarse_drive_t;
-
-typedef enum {
     SYSCSR_SLEW_SLOW = 0,
     SYSCSR_SLEW_FAST = 1,
 } gt32u2086_syscsr_slew_t;
@@ -245,8 +226,6 @@ typedef enum {
     SYSCSR_REGISTER_GROUP_TOP = 3,
 } gt32u2086_syscsr_register_group_t;
 
-/* configuration PAD that LL_GPIO_Init() actually uses. The DS/coarse drive isn't here because
- * LL_GPIO_Init() doesn't see DS change; uses its own SetPadCoarseDrive API. */
 typedef struct {
     neon_field8_t input_enable;
     gt32u2086_syscsr_pull_t pull;
@@ -280,6 +259,7 @@ typedef struct {
 } gt32u2086_syscsr_pin_route_t;
 
 #define GT32U2086_SYSCSR_MAX_ROUTE_PINS 6U
+
 typedef struct {
     gt32u2086_syscsr_physical_pin_t pin;
     uint32_t input_enable;
@@ -291,35 +271,44 @@ typedef struct {
     gt32u2086_syscsr_saved_pin_t pins[GT32U2086_SYSCSR_MAX_ROUTE_PINS];
 } gt32u2086_syscsr_pin_group_t;
 
-/* Configure peripheral pin routes per TRM Chapter 3: update IO_CFG/IO_CFG_EXT mux
- * and enable PAD_CTRL0.IE only for selectors 0..11; selectors 12..23 keep reset pad
- * settings and PAD_CTRL5..7 are preserved. Validate all routes before writing. */
-neon_status_t gt32u2086_syscsr_configure_pins(gt32u2086_syscsr_pin_group_t *group,
-                                              const gt32u2086_syscsr_pin_route_t *routes, uint32_t count);
-void gt32u2086_syscsr_release_pins(gt32u2086_syscsr_pin_group_t *group);
-
 /*==================================================================================================
 *                                       FUNCTION PROTOTYPES
 ==================================================================================================*/
 /**
- * @brief Set GPIO function mux for the selected pins.
+ * @brief Configure peripheral pin routes per TRM Chapter 3.
+ * @details Updates IO_CFG/IO_CFG_EXT mux and sets PAD_CTRL0.IE for selectors 0..11;
+ * selectors 12..23 retain reset pad settings and PAD_CTRL5..7 are preserved.
+ * Validates all routes before modifying any register.
+ */
+neon_status_t gt32u2086_syscsr_configure_pins(gt32u2086_syscsr_pin_group_t *group,
+                                              const gt32u2086_syscsr_pin_route_t *routes, uint32_t count);
+
+/**
+ * @brief Restore previously saved peripheral pin routes (NULL-safe).
+ */
+void gt32u2086_syscsr_release_pins(gt32u2086_syscsr_pin_group_t *group);
+
+/**
+ * @brief Select GPIO alternate function for the chosen bonded pins.
  */
 neon_status_t gt32u2086_syscsr_set_gpio_pins_function(GPIO_TypeDef *gpio, uint32_t pin_mask);
 
 /**
- * @brief Configure pad electrical properties for the selected GPIO pins.
+ * @brief Configure pad electrical properties for the chosen bonded GPIO pins.
+ * @details Selectors 0..11 update PAD_CTRL0..4; selectors 12..23 and fixed-GPIO
+ * pins (GPIOF_2/3) keep their reset pad settings and succeed cleanly.
  */
 neon_status_t gt32u2086_syscsr_configure_gpio_pads(GPIO_TypeDef *gpio, uint32_t pin_mask,
                                                    const gt32u2086_syscsr_pad_config_t *config);
 
 /**
- * @brief Pre-validate GPIO-to-physical-pin and mux mappings without modifying registers.
+ * @brief Validate GPIO-to-physical-pin and mux mappings without touching registers.
  */
 neon_status_t gt32u2086_syscsr_validate_gpio_pins(GPIO_TypeDef *gpio, uint32_t pin_mask);
 
 /**
- * @brief Restore mux and pad reset defaults for the selected GPIO pins.
- * @details Caller must disable GPIO OE before calling so default MUX_0 functions do not glitch.
+ * @brief Restore mux and pad reset defaults for the chosen bonded GPIO pins.
+ * @details Caller must disable GPIO OE before calling so default AF0 functions do not glitch.
  */
 neon_status_t gt32u2086_syscsr_reset_gpio_pins(GPIO_TypeDef *gpio, uint32_t pin_mask);
 
