@@ -70,8 +70,8 @@ void uart_echo_polling_run(neon_uart_handle_t *uart) {
         ++g_uart_echo_stats.rx_bytes;
 
         int display = (value >= 0x20U && value <= 0x7EU) ? (int)value : '.';
-        printf("[USER -> FPGA] '%c' (0x%02X)\n", display, (unsigned int)value);
-        printf("[FPGA -> USER] ");
+        printf("[PC -> GT32U2086] '%c' (0x%02X)\n", display, (unsigned int)value);
+        printf("[GT32U2086 -> PC] ");
 
         status = neon_uart_transmit(uart, (const uint8_t *)&byte_word, 1U, CONFIG_UART_ECHO_TX_TIMEOUT_POLLS);
         if (status == NEON_OK) {

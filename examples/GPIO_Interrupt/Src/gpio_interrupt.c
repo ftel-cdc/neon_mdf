@@ -64,7 +64,8 @@ void gpio_interrupt_run(neon_uart_handle_t *uart) {
         printf("[ERROR] GPIO interrupt init status=%lu\n", (unsigned long)status);
     } else {
         printf("[INFO] PB5 rising-edge interrupt on IRQ20 (EXTI1).\n");
-        printf("[INFO] Release the button to count; 'i' injects an IRQ; Ctrl+C returns.\n");
+        printf("[INFO] On GT32U2086-TEST_0.1, GPIOF (KEY1/KEY2) has no CPU IRQ; pulse PB5 externally or press 'i' to "
+               "inject an IRQ. Ctrl+C returns.\n");
         /* Discard setup-time edges before starting this measurement. */
         neon_gpio_clear_interrupt(GPIOB, NEON_GPIO_PIN_5);
         NVIC_ClearPendingIRQ(EXTI1_IRQn);

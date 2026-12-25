@@ -27,7 +27,6 @@
 #define SPI_TIMEOUT CONFIG_SPI_DMA_TIMEOUT_POLLS
 #define DATA_WORDS 8U
 #define DATA_BYTES (DATA_WORDS * sizeof(uint32_t))
-#define SPI0_DMA_SLOT 1U
 
 /*==================================================================================================
 *                                         LOCAL VARIABLES
@@ -54,7 +53,7 @@ void spi_dma_run(void) {
     static uint32_t received[DATA_WORDS];
 
     if (dma_pending != 0U) {
-        printf("[FAIL] Previous DMA command is incomplete. Reset FPGA before retry.\n");
+        printf("[FAIL] Previous DMA command is incomplete. Reset GT32U2086 before retry.\n");
         return;
     }
     if (neon_dma_init(DMA0) != NEON_OK) {
@@ -82,8 +81,9 @@ void spi_dma_run(void) {
     (void)neon_spi_get_clock_frequency(SPI0, &actual_hz);
     printf("[SPI DMA] SPI0 mode 3, SCK=%lu Hz, B2B=%lu SCK periods.\n", (unsigned long)actual_hz,
            (unsigned long)config.timing.between_frames);
-    printf("[SPI DMA] DMA0: TX channel 0, RX channel 1, peripheral slot 1, SINGLE 32-bit.\n");
-    printf("[PINS] SCK=PMOD_IO5 MOSI=IO4 MISO=IO1 CS=IO0; common GND.\n");
+    printf("[SPI DMA] DMA0: TX channel 0, RX channel 1, peripheral slot %u, SINGLE 32-bit.\n",
+           (unsigned int)NEON_SPI0_DMA_PERIPHERAL_ID);
+    printf("[PINS] SCK=PC4 (pin 60) MISO=PC5 (pin 61) MOSI=PC6 (pin 62) CS=PC7 (pin 63); common GND.\n");
 
     /* Conservative power-on wait, at least 560 ms with the correct core clock. */
     for (uint32_t ms = 0U; ms < 560U; ++ms) {
@@ -100,7 +100,7 @@ void spi_dma_run(void) {
         goto failed;
     }
     printf("[W5500] VERSION=%02lX %s\n", (unsigned long)(version & 0xFFU),
-           ((version & 0xFFU) == 0x04U) ? "[PASS]" : "[FAIL] expected 04; check SPI wiring/bitstream/power");
+           ((version & 0xFFU) == 0x04U) ? "[PASS]" : "[FAIL] expected 04; check SPI wiring/power");
     if ((version & 0xFFU) != 0x04U) {
         goto cleanup;
     }
@@ -182,7 +182,7 @@ cleanup:
         (void)neon_spi_disable_dma(SPI0);
         (void)neon_dma_park_channel(DMA0, 0U);
         (void)neon_dma_park_channel(DMA0, 1U);
-        printf("[FAIL] DMA incomplete; buffers/SPI retained. Reset FPGA before retry.\n");
+        printf("[FAIL] DMA incomplete; buffers/SPI retained. Reset GT32U2086 before retry.\n");
         return;
     }
     (void)neon_spi_deinit(SPI0);
@@ -257,7 +257,7 @@ static neon_status_t spi_dma_transfer(const uint32_t *tx, uint32_t *rx) {
         .byte_count = DATA_BYTES,
         .channel = 0U,
         .direction = NEON_DMA_DIR_MEM_TO_PERIPH,
-        .peripheral_slot = SPI0_DMA_SLOT,
+        .peripheral_slot = NEON_SPI0_DMA_PERIPHERAL_ID,
     };
     neon_dma_transfer_t rx_dma = {
         .src_addr = (uint32_t)(uintptr_t)&SPI0->RX,
@@ -265,7 +265,7 @@ static neon_status_t spi_dma_transfer(const uint32_t *tx, uint32_t *rx) {
         .byte_count = DATA_BYTES,
         .channel = 1U,
         .direction = NEON_DMA_DIR_PERIPH_TO_MEM,
-        .peripheral_slot = SPI0_DMA_SLOT,
+        .peripheral_slot = NEON_SPI0_DMA_PERIPHERAL_ID,
     };
 
     neon_status_t status = neon_spi_set_receive_capture(SPI0, (rx != NULL) ? 1U : 0U);

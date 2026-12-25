@@ -41,7 +41,7 @@ int main(void) {
 
     /* UART0 is shared with the loader. Wait for the serial monitor to open. */
     printf("Press r to run FreeRTOS_Peripheral_Queue (no Enter).\n");
-    printf("fpga:>> ");
+    printf("gt32u2086:>> ");
     peripheral_queue_wait_for_run(uart, pdFALSE);
 
     printf("[BOOT] Initializing GPIOB7, UART FIFO, queue and periodic task.\n");
@@ -73,7 +73,7 @@ static void peripheral_queue_terminal(void *context) {
     for (;;) {
         /* The first r was received in main before starting the scheduler. */
         free_rtos_peripheral_queue_run(uart);
-        printf("fpga:>> ");
+        printf("gt32u2086:>> ");
         peripheral_queue_wait_for_run(uart, pdTRUE);
     }
 }
@@ -93,7 +93,7 @@ static void peripheral_queue_wait_for_run(neon_uart_handle_t *uart, BaseType_t s
         if (key == '\n' && skip_lf != 0U) { skip_lf = 0U; continue; }
         skip_lf = key == '\r' ? 1U : 0U;
         if (key == '\r' || key == '\n' || key == 3U) {
-            printf("\nfpga:>> ");
+            printf("\ngt32u2086:>> ");
             continue;
         }
         if (key == 'r') {

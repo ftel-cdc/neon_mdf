@@ -4,18 +4,18 @@ UART RX interrupt and a periodic FreeRTOS task send events to one queue. The ter
 task receives the events during a run, controls **GPIOB7 (PB7)** and prints the results.
 
 This is an independent GT32U2086 firmware. Its UART terminal waits at boot; press `r` without Enter
-to start the example at the `fpga:>>` prompt.
+to start the example at the `gt32u2086:>>` prompt.
 The first `r` is received before RTOS initialization. After flashing through UART0,
 open the serial monitor and press Enter to redisplay the prompt, then `r`. Startup
 logs show peripheral initialization, scheduler startup and terminal task entry.
-Console: UART0, 19200 baud, 8N1. FPGA system clock: 10 MHz by default.
+Console: UART0 (`TX=51/PC0, RX=52/PC1`), 19200 baud, 8N1. 20 MHz main crystal by default (set `GT32U2086_EXAMPLE_FIXED_CLOCK_HZ` for a fixed-clock FPGA bitstream).
 
 Source files are in `Src/`, with the terminal entry in `Src/main.c`. Example headers are in `Inc/`.
 
 `main.c` follows the other GT32U2086 examples, including `GPIO_Input_Output`: print the
 banner to initialize the default UART0, borrow its handle with
 `neon_console_get_uart()` and check for initialization failure. The terminal loop
-is also in `main.c`: print `fpga:>>`, handle Enter/CRLF, wait for `r`, print `[RUN]`,
+is also in `main.c`: print `gt32u2086:>>`, handle Enter/CRLF, wait for `r`, print `[RUN]`,
 call `free_rtos_peripheral_queue_run(uart)` and print the prompt again on return.
 The first wait for `r` runs before the scheduler starts. Subsequent waits and all
 demo runs execute in the terminal task, allowing blocking queue APIs during a run.
@@ -34,8 +34,8 @@ events and returns to the terminal loop. Polling and ISR never consume RX togeth
 ## Hardware
 
 - Connect the board's UART0 console to a serial terminal at 19200 baud, 8N1.
-- Observe PB7 with a logic analyzer, or connect an LED with a suitable series resistor.
-  Share ground with the board. `1`/`0` mean electrical high/low; LED polarity depends on wiring.
+- Observe `PB7` (Group A active-high LED on jumper `J15` of `GT32U2086-TEST_0.1`, or logic analyzer).
+  `1`/`0` mean electrical high/low.
 - PB7 is configured as a GPIO output, initially low. Starting or stopping a run also sets it low.
   Periodic events report its state without changing it.
 
@@ -92,7 +92,7 @@ releases the port. Use the board's UART-download/normal-boot straps as described
 
 ## Run
 
-At `fpga:>>`, press `r` without Enter to start a run.
+At `gt32u2086:>>`, press `r` without Enter to start a run.
 
 | Key | Action |
 | --- | --- |
@@ -100,13 +100,13 @@ At `fpga:>>`, press `r` without Enter to start a run.
 | `0` | Set PB7 low. |
 | `t` | Toggle PB7. |
 | `s` | Print processed events, queue-full drops, queued events, PB7 state, free heap and stack high-water marks. |
-| Ctrl+C | Stop, discard pending events, set PB7 low and return to `fpga:>>`. |
+| Ctrl+C | Stop, discard pending events, set PB7 low and return to `gt32u2086:>>`. |
 
 Example output (tick values and counts depend on input timing):
 
 ```text
 Press r to run FreeRTOS_Peripheral_Queue (no Enter).
-fpga:>> r
+gt32u2086:>> r
 [RUN] FreeRTOS_Peripheral_Queue
 [READY] queue=16 events, period=1000 ms, output=GPIOB7=0
 1=high, 0=low, t=toggle, s=stats, Ctrl+C=stop
@@ -125,11 +125,11 @@ data may arrive while a report is printing.
 Ctrl+C is recorded in a separate ISR flag and attempts to enqueue a wake-up event.
 If the queue is full the terminal task is already runnable, so stopping does not depend on
 free queue space. An in-progress command/log may finish first. Bytes received after
-Ctrl+C are drained and discarded until stop completes; wait for `fpga:>>` before `r`.
+Ctrl+C are drained and discarded until stop completes; wait for `gt32u2086:>>` before `r`.
 This protects against software queue overflow; hardware UART overruns can still lose input.
 
-`r` only starts a run when the application is at `fpga:>>`.
-At this prompt, Enter starts a new line and prints `fpga:>>` again. CR, LF and CRLF are
+`r` only starts a run when the application is at `gt32u2086:>>`.
+At this prompt, Enter starts a new line and prints `gt32u2086:>>` again. CR, LF and CRLF are
 supported; CRLF produces only one new prompt.
 
 ## Configuration and checks

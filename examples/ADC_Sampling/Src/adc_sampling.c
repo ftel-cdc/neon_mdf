@@ -15,10 +15,9 @@
 #include <stdio.h>
 
 #include "adc/neon_adc.h"
-#include "crm/neon_crm.h"
-/* Set to the ADC input channel connected by the FPGA design. */
+/* GT32U2086-TEST_0.1 connects potentiometer VR2 to ADC_IN0 (pin 45, jumper J16). */
 #ifndef ADC_SAMPLING_CHANNEL
-#define ADC_SAMPLING_CHANNEL 0U
+#define ADC_SAMPLING_CHANNEL NEON_ADC_CHANNEL_0
 #endif
 
 #define ADC_SAMPLING_SAMPLE_SLOTS 16U
@@ -94,24 +93,10 @@ void adc_sampling_run(void) {
     static const uint32_t batch_lengths[] = {1U, 4U, 16U};
     const uint32_t batch_count = (uint32_t)(sizeof(batch_lengths) / sizeof(batch_lengths[0]));
     bool passed = true;
-    neon_status_t status;
 
     printf("\n=== ADC Sampling Test ===\n");
-    printf("Channel=%u, result range=0..4095, timeout=%lu polls\n", (unsigned int)ADC_SAMPLING_CHANNEL,
-           (unsigned long)ADC_SAMPLING_TIMEOUT_POLLS);
-
-    status = neon_crm_peripheral_clock_enable(NEON_CRM_PERIPHERAL_ADC);
-    if (status != NEON_OK) {
-        printf("[ADC][FAIL] CRM clock enable failed: status=%d\n", (int)status);
-        return;
-    }
-
-    status = neon_crm_peripheral_reset(NEON_CRM_PERIPHERAL_ADC);
-    if (status != NEON_OK) {
-        printf("[ADC][FAIL] CRM reset failed: status=%d\n", (int)status);
-        (void)neon_crm_peripheral_clock_disable(NEON_CRM_PERIPHERAL_ADC);
-        return;
-    }
+    printf("Channel=%u (ADC_IN0 = VR2 pot on J16), result range=0..4095, timeout=%lu polls\n",
+           (unsigned int)ADC_SAMPLING_CHANNEL, (unsigned long)ADC_SAMPLING_TIMEOUT_POLLS);
 
     for (uint32_t i = 0U; i < batch_count; ++i) {
         if (!adc_read_batch(batch_lengths[i], sample_storage)) {
@@ -120,10 +105,24 @@ void adc_sampling_run(void) {
         }
     }
 
-    status = neon_crm_peripheral_clock_disable(NEON_CRM_PERIPHERAL_ADC);
-    if (status != NEON_OK) {
-        printf("[ADC][FAIL] CRM clock disable failed: status=%d\n", (int)status);
-        passed = false;
+    if (passed) {
+        neon_adc_config_t config;
+        uint32_t hw_average = 0U;
+        neon_adc_get_default_config(&config);
+        config.channel = ADC_SAMPLING_CHANNEL;
+        config.sample_count = ADC_SAMPLING_SAMPLE_SLOTS;
+        neon_status_t status = neon_adc_init(ADC, &config);
+        if (status == NEON_OK) {
+            status = neon_adc_read_single(ADC, &hw_average, ADC_SAMPLING_TIMEOUT_POLLS);
+            (void)neon_adc_deinit(ADC);
+        }
+        if (status != NEON_OK || hw_average > 4095U) {
+            printf("[ADC][FAIL] hardware-averaged read failed: status=%d value=%lu\n", (int)status,
+                   (unsigned long)hw_average);
+            passed = false;
+        } else {
+            printf("[ADC] hardware-averaged batch (ADC->DATA)=%lu\n", (unsigned long)hw_average);
+        }
     }
 
     printf("%s\n", passed ? "[ADC][PASS] all sample batches completed." : "[ADC][FAIL] sampling test failed.");

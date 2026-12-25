@@ -5,7 +5,7 @@ Minimal two-task FreeRTOS GPIO toggle example for NEON-MDF.
 ## What It Demonstrates
 
 - Linking `freertos_kernel` via `neon_mdf_add_freertos()`.
-- Initializing `GPIOA` pins 0 and 1 as outputs with `neon_gpio_init()`.
+- Initializing `GPIOB` pins 0 and 1 (`PB0` and `PB1`, Group A active-high LEDs on jumper `J15` of `GT32U2086-TEST_0.1`, JTAG-safe) as outputs with `neon_gpio_init()`.
 - Running two independent FreeRTOS tasks blinking at 200 ms and 500 ms periods via `vTaskDelay()`.
 
 ## Build & Flash

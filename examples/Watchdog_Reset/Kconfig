@@ -1,0 +1,29 @@
+menu "GT32U2086 example configuration"
+
+config GT32U2086_EXAMPLE_FIXED_CLOCK_HZ
+    int "Fixed FPGA clock (Hz; 0 uses normal SDK clock setup)"
+    range 0 1000000000
+    default 0
+    help
+        Set 0 to use real-chip CRM clock detection (20 MHz crystal / PLL). Set a non-zero Hz value only for a fixed-clock FPGA bitstream.
+
+endmenu
+
+menu "Watchdog reset example"
+
+config WATCHDOG_RESET_TIMEOUT_MS
+    int "Watchdog timeout period (ms)"
+    range 100 10000
+    default 1000
+    help
+        Approximate watchdog down-counter reload period in milliseconds
+        derived from SystemCoreClock.
+
+config WATCHDOG_RESET_POLL_BUDGET
+    int "Polling budget while waiting for WDT interrupt"
+    range 10000 100000000
+    default 10000000
+    help
+        Polling iterations, not milliseconds.
+
+endmenu

@@ -499,7 +499,7 @@ void spi_w5500_run(neon_uart_handle_t *uart) {
     if (!spi_w5500_configure(3U, CONFIG_SPI_W5500_SCK_HZ)) {
         goto cleanup;
     }
-    printf("[INFO] SPI0 <-> W5500: SCK=PMOD_IO5 MOSI=IO4 MISO=IO1 CS=IO0.\n");
+    printf("[INFO] SPI0 <-> W5500: SCK=PC4 (pin 60) MISO=PC5 (pin 61) MOSI=PC6 (pin 62) CS=PC7 (pin 63).\n");
     if (w5500_init_chip()) {
         w5500_info();
     }

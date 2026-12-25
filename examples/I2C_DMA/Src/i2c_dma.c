@@ -1,6 +1,6 @@
 /**
  * @file i2c_dma.c
- * @brief I2C0 DMA write/read of 16 bytes in an AT24C256 EEPROM.
+ * @brief I2C0 DMA write/read of 16 bytes in an M24256 / AT24C256 EEPROM.
  * @details
  * Write a fixed pattern at offset 0, wait for the EEPROM, then read and compare.
  */
@@ -27,7 +27,6 @@
 #define TIMEOUT CONFIG_I2C_DMA_TIMEOUT_POLLS
 #define DEVICE_ADDRESS CONFIG_I2C_DMA_ADDRESS
 #define DATA_SIZE 16U
-#define I2C0_DMA_SLOT 4U
 #define TRANSFER_ERRORS                                                                              \
     (NEON_I2C_FLAG_ADDRESS_NACK | NEON_I2C_FLAG_DATA_NACK | NEON_I2C_FLAG_ARBITRATION_LOST |         \
      NEON_I2C_FLAG_SCL_STUCK_LOW | NEON_I2C_FLAG_SDA_STUCK_LOW)
@@ -57,7 +56,7 @@ void i2c_dma_run(void) {
     static uint32_t rx[DATA_SIZE];
 
     if (reset_required != 0U) {
-        printf("[FAIL] Previous transfer is incomplete. Reset FPGA before retry.\n");
+        printf("[FAIL] Previous transfer is incomplete. Reset GT32U2086 before retry.\n");
         return;
     }
     if (neon_dma_init(DMA1) != NEON_OK) {
@@ -85,9 +84,10 @@ void i2c_dma_run(void) {
         return;
     }
 
-    printf("[I2C DMA] I2C0 master, target SCL=100 kHz, AT24C256 address=%02X.\n", DEVICE_ADDRESS);
-    printf("[I2C DMA] DMA1: TX channel 0, RX channel 1, request slot 4, SINGLE mode.\n");
-    printf("[PINS] SDA=PMOD_IO6 SCL=PMOD_IO2; pull-ups, common GND, WP LOW.\n");
+    printf("[I2C DMA] I2C0 master, target SCL=100 kHz, M24256/AT24C256 address=%02X.\n", DEVICE_ADDRESS);
+    printf("[I2C DMA] DMA1: TX channel 0, RX channel 1, peripheral slot %u, SINGLE mode.\n",
+           (unsigned int)NEON_I2C0_DMA_PERIPHERAL_ID);
+    printf("[PINS] SDA=PA5 (pin 15) SCL=PA6 (pin 16); external pull-ups, common GND, WC/WP LOW.\n");
     printf("[WRITE] Overwrite EEPROM 0000..000F with 00 01 ... 0F; no restore.\n");
     for (uint32_t i = 0U; i < DATA_SIZE; ++i) {
         tx[i] = i;
@@ -123,13 +123,14 @@ void i2c_dma_run(void) {
             ++matched;
         }
     }
-    printf("\n[VERIFY] %lu/16 bytes matched %s\n", (unsigned long)matched, (matched == DATA_SIZE) ? "[PASS]" : "[FAIL]");
+    printf("\n[VERIFY] %lu/16 bytes matched %s\n", (unsigned long)matched,
+           (matched == DATA_SIZE) ? "[PASS]" : "[FAIL]");
     goto cleanup;
 
 failed:
     printf("[FAIL] %s status=%lu ISR=%08lX IITR=%08lX error=%08lX.\n", stage, (unsigned long)status,
            (unsigned long)I2C0->ISR, (unsigned long)I2C0->IITR, (unsigned long)neon_i2c_get_error(&i2c));
-    printf("[INFO] Check address, wiring, pull-ups, WP and the DMA1 bitstream route.\n");
+    printf("[INFO] Check address, wiring, pull-ups, WC/WP, and DMA1 configuration.\n");
 cleanup:
     (void)neon_i2c_configure_dma(&i2c, NEON_I2C_DMA_TX, 0U);
     (void)neon_i2c_configure_dma(&i2c, NEON_I2C_DMA_RX, 0U);
@@ -139,12 +140,12 @@ cleanup:
     if (reset_required != 0U) {
         (void)neon_dma_park_channel(DMA1, 0U);
         (void)neon_dma_park_channel(DMA1, 1U);
-        printf("[FAIL] Transfer incomplete; buffers retained. Reset FPGA before retry.\n");
+        printf("[FAIL] Transfer incomplete; buffers retained. Reset GT32U2086 before retry.\n");
         return;
     }
     if (neon_i2c_deinit(&i2c) != NEON_OK || neon_dma_deinit(DMA1) != NEON_OK) {
         reset_required = 1U;
-        printf("[FAIL] Peripheral cleanup incomplete. Reset FPGA before retry.\n");
+        printf("[FAIL] Peripheral cleanup incomplete. Reset GT32U2086 before retry.\n");
     }
 }
 
@@ -189,9 +190,10 @@ static neon_status_t transfer(uint32_t *data, neon_i2c_dma_direction_t direction
         .byte_count = DATA_SIZE * (uint32_t)sizeof(uint32_t),
         .channel = channel,
         .direction = (receiving != 0U) ? NEON_DMA_DIR_PERIPH_TO_MEM : NEON_DMA_DIR_MEM_TO_PERIPH,
-        .peripheral_slot = I2C0_DMA_SLOT,
+        .peripheral_slot = NEON_I2C0_DMA_PERIPHERAL_ID,
     };
 
+    /* TRM §17.4.10 sequence: prepare (IDTR/IDRR.ENABLE=0) -> start DMA1 -> enable I2C DMA request -> trigger START. */
     neon_status_t status = neon_i2c_prepare_dma_transfer(
         &i2c, DEVICE_ADDRESS, direction, (receiving != 0U) ? NULL : (const uint8_t *)&eeprom_offset_word,
         (receiving != 0U) ? 0U : 2U, &request);
@@ -205,6 +207,11 @@ static neon_status_t transfer(uint32_t *data, neon_i2c_dma_direction_t direction
         return status;
     }
     reset_required = 1U;
+
+    status = neon_i2c_enable_dma_request(&i2c, direction);
+    if (status != NEON_OK) {
+        return status;
+    }
 
     status = neon_i2c_trigger_start(&i2c);
     if (status != NEON_OK) {
@@ -250,7 +257,7 @@ static neon_status_t transfer(uint32_t *data, neon_i2c_dma_direction_t direction
 
 /**
  * @brief Wait at least six milliseconds for the EEPROM write cycle.
- * @details Busy delay; SystemCoreClock must match the actual FPGA clock.
+ * @details Busy delay; SystemCoreClock must match the active system clock.
  */
 static void write_delay(void) {
     for (uint32_t ms = 0U; ms < 6U; ++ms) {

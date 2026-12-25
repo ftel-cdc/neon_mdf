@@ -3,7 +3,7 @@
  * @brief UART terminal entry point for UART_ECHO_Polling.
  * @details
  * Initialize the UART console and run UART_ECHO_Polling when r is pressed.
- * Enter starts a new line and prints the fpga:>> prompt.
+ * Enter starts a new line and prints the gt32u2086:>> prompt.
  */
 
 /*==================================================================================================
@@ -26,15 +26,15 @@
  * Press r to run the example; Enter starts a new terminal prompt line.
  */
 int main(void) {
-    printf("\nGT32U2086 UART_ECHO_Polling_FPGA\n");
+    printf("\nGT32U2086 UART_ECHO_Polling\n");
     neon_uart_handle_t *uart = neon_console_get_uart();
     if (uart == NULL) {
         printf("[FAIL] UART0 initialization failed.\n");
         for (;;) { __WFI(); }
     }
 
-    printf("Press r to run UART_ECHO_Polling_FPGA (no Enter).\n");
-    printf("fpga:>> ");
+    printf("Press r to run UART_ECHO_Polling (no Enter).\n");
+    printf("gt32u2086:>> ");
     uint32_t skip_lf = 0U;
     for (;;) {
         uint32_t key = 0U;
@@ -43,14 +43,14 @@ int main(void) {
         if (key == '\n' && skip_lf != 0U) { skip_lf = 0U; continue; }
         skip_lf = key == '\r' ? 1U : 0U;
         if (key == '\r' || key == '\n') {
-            printf("\nfpga:>> ");
+            printf("\ngt32u2086:>> ");
             continue;
         }
         if (key == 'r') {
             printf("r\n");
-            printf("[RUN] UART_ECHO_Polling_FPGA\n");
+            printf("[RUN] UART_ECHO_Polling\n");
             uart_echo_polling_run(uart);
-            printf("fpga:>> ");
+            printf("gt32u2086:>> ");
         }
     }
 }

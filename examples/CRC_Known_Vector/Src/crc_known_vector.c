@@ -15,7 +15,6 @@
 #include <stdio.h>
 
 #include "console/neon_console.h"
-#include "crm/neon_crm.h"
 #include "crc/neon_crc.h"
 #include "uart/neon_uart.h"
 
@@ -175,19 +174,13 @@ void crc_known_vector_run(void) {
            (unsigned int)TEST_CRC_POLYNOMIAL);
     printf("[NOTE] API length counts 32-bit words; every word contributes all 32 bits, MSB first.\n");
 
-    status = neon_crm_peripheral_clock_enable(NEON_CRM_PERIPHERAL_CRC);
+    status = neon_crc_init(TEST_CRC_INSTANCE);
     if (status != NEON_OK) {
-        printf("[ERROR] CRC clock enable failed (Status=%d).\n", (int)status);
-        return;
-    }
-    status = neon_crm_peripheral_reset(NEON_CRM_PERIPHERAL_CRC);
-    if (status != NEON_OK) {
-        printf("[ERROR] CRC reset failed (Status=%d).\n", (int)status);
-        (void)neon_crm_peripheral_clock_disable(NEON_CRM_PERIPHERAL_CRC);
+        printf("[ERROR] CRC init failed (Status=%d).\n", (int)status);
         return;
     }
 
-    printf("[INFO] CRC clock enabled and peripheral reset released.\n");
+    printf("[INFO] CRC initialized.\n");
     printf("\n=================== CRC-8 KNOWN VECTOR TEST MENU ===================\n");
     printf("  [1] ASCII codes in low byte of 9 words\n");
     printf("  [2] Packed 4-byte stream: 00 FF AA 55\n");
@@ -247,10 +240,10 @@ void crc_known_vector_run(void) {
         }
     }
 
-    status = neon_crm_peripheral_clock_disable(NEON_CRM_PERIPHERAL_CRC);
+    status = neon_crc_deinit(TEST_CRC_INSTANCE);
     if (status != NEON_OK) {
-        printf("[ERROR] CRC clock disable failed (Status=%d).\n", (int)status);
+        printf("[ERROR] CRC deinit failed (Status=%d).\n", (int)status);
     } else {
-        printf("[INFO] CRC clock disabled; testcase exited.\n");
+        printf("[INFO] CRC deinitialized; testcase exited.\n");
     }
 }

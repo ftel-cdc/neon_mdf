@@ -2,8 +2,9 @@
  * @file main.c
  * @brief Minimal bare-metal GPIO LED blink example.
  * @details
- * Configures GPIOA pin 0 as an output and toggles it periodically using a
- * Kconfig-controlled busy-wait delay loop.
+ * Configures GPIOB pin 0 (PB0, active-high Group A LED on jumper J15 on
+ * GT32U2086-TEST_0.1, JTAG-safe) as an output and toggles it periodically using
+ * a Kconfig-controlled busy-wait delay loop.
  */
 
 /*==================================================================================================
@@ -17,8 +18,8 @@
 /*==================================================================================================
 *                                        DEFINES AND MACROS
 ==================================================================================================*/
-#define LED_INSTANCE GPIOA
-#define LED_PIN (1U << 0)
+#define LED_INSTANCE GPIOB
+#define LED_PIN NEON_GPIO_PIN_0
 
 /*==================================================================================================
 *                                   PRIVATE FUNCTION PROTOTYPES

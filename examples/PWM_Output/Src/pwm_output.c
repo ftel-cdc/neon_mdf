@@ -76,7 +76,7 @@ void pwm_output_run(neon_uart_handle_t *uart) {
         return;
     }
 
-    printf("[SUCCESS] PWM Initialized & Started successfully on TIM0_CH0.\n");
+    printf("[SUCCESS] PWM Initialized & Started successfully on TIM0_CH0 (PB6, pin 48).\n");
     pwm_output_verify_hardware_readback();
 
     /* Print the menu once at startup */
@@ -110,14 +110,17 @@ void pwm_output_run(neon_uart_handle_t *uart) {
             case '3':
             case '4': {
                 const uint32_t quarter = (uint32_t)(rx_byte - '0');
-                const uint32_t pulse = (TEST_PWM_PERIOD_TICKS * quarter) / 4U;
-                status = neon_pwm_set_pulse(TEST_PWM_INSTANCE, TEST_PWM_CHANNEL, pulse);
+                const uint32_t percent = quarter * 25U;
+                status = neon_pwm_set_duty_percent(TEST_PWM_INSTANCE, TEST_PWM_CHANNEL, percent);
                 if (status == NEON_OK) {
-                    printf("[ACTION] Set Duty Cycle -> %lu%% (pulse=%lu)\n", (unsigned long)(quarter * 25U),
+                    uint32_t pulse = 0U;
+                    (void)neon_pwm_get_pulse(TEST_PWM_INSTANCE, TEST_PWM_CHANNEL, &pulse);
+                    printf("[ACTION] Set Duty Cycle -> %lu%% (pulse=%lu)\n", (unsigned long)percent,
                            (unsigned long)pulse);
                     pwm_output_verify_hardware_readback();
                 } else {
-                    printf("[ERROR] neon_pwm_set_pulse(%lu) failed (Status=%d)\n", (unsigned long)pulse, (int)status);
+                    printf("[ERROR] neon_pwm_set_duty_percent(%lu) failed (Status=%d)\n", (unsigned long)percent,
+                           (int)status);
                 }
                 break;
             }
@@ -176,7 +179,7 @@ static void pwm_output_print_pwm_menu(void) {
     printf("  [1] Set Duty 25%%  (pulse = %lu)\n", (unsigned long)(TEST_PWM_PERIOD_TICKS / 4U));
     printf("  [2] Set Duty 50%%  (pulse = %lu)\n", (unsigned long)(TEST_PWM_PERIOD_TICKS / 2U));
     printf("  [3] Set Duty 75%%  (pulse = %lu)\n", (unsigned long)((TEST_PWM_PERIOD_TICKS * 3U) / 4U));
-    printf("  [4] Set Duty 100%% (pulse = %lu, Force HIGH)\n", (unsigned long)TEST_PWM_PERIOD_TICKS);
+    printf("  [4] Set Duty 100%% (pulse = %lu, Force HIGH)\n", (unsigned long)(TEST_PWM_PERIOD_TICKS + 1U));
     printf("  [s] Stop PWM Output (Check Inactive state)\n");
     printf("  [r] Start/Resume PWM Output\n");
     printf("  [q] Quit Testcase (Stop & DeInit)\n");
@@ -197,7 +200,8 @@ static void pwm_output_verify_hardware_readback(void) {
     bool is_hw_running = (mode_bits == ((uint32_t)NEON_PWM_MODE_0 << TIM_CTRL_CH0_TIMER_MODE_Pos)) ||
                          (mode_bits == ((uint32_t)NEON_PWM_MODE_1 << TIM_CTRL_CH0_TIMER_MODE_Pos));
 
-    uint32_t duty_calc = (raw_chl > 0U) ? ((raw_ccr1 * 100U) / raw_chl) : 0U;
+    uint32_t period_ticks = raw_chl + 1U;
+    uint32_t duty_calc = (period_ticks > 0U) ? ((raw_ccr1 * 100U) / period_ticks) : 0U;
 
     printf("\n[RAW HW REG AUDIT]\n");
     printf("  -> TIM0->CTRL_CH0  = 0x%08lX (HW mode Bit: %s)\n", (unsigned long)raw_ctrl,

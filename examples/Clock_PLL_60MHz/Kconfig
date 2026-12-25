@@ -1,0 +1,21 @@
+menu "GT32U2086 example configuration"
+
+config GT32U2086_EXAMPLE_FIXED_CLOCK_HZ
+    int "Fixed FPGA clock (Hz; 0 uses normal SDK clock setup)"
+    range 0 1000000000
+    default 0
+    help
+        Set 0 to use real-chip CRM clock detection (20 MHz crystal / PLL). Set a non-zero Hz value only for a fixed-clock FPGA bitstream.
+
+endmenu
+
+menu "Clock PLL 60 MHz example"
+
+config CLOCK_PLL_VERIFY_MS
+    int "TIM0 verification window (ms)"
+    range 10 2000
+    default 100
+    help
+        Duration in milliseconds for the TIM0 CH0 clock verification check.
+
+endmenu

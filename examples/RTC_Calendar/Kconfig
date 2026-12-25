@@ -14,9 +14,10 @@ menu "RTC calendar"
 config RTC_CALENDAR_PRESCALER
     int "RTC source divider (source Hz / 100)"
     range 1 67108863
-    default 360
+    default 327
     help
-        Match the actual RTC source. The reference configuration uses 360;
-        verify second timing on the board rather than inferring it from SystemCoreClock.
+        Match the actual RTC source. GT32U2086-TEST_0.1 uses a 32.768 kHz crystal (X2):
+        default 327 enables fractional DLF (11/16, -23 ppm) via neon_rtc_get_default_config().
+        Set another value to override with a raw integer divisor.
 
 endmenu

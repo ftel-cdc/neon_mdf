@@ -6,10 +6,13 @@ it does not need to configure or attach a UART explicitly.
 Enable `CONFIG_NEON_MDF_DRIVER_UART=y`; there is no separate printf flag.
 The first printf call initializes UART0 automatically.
 
-UART0 defaults to **19200 baud, 8N1**. The FPGA uses a fixed **10 MHz** clock,
-following the Test_VP policy. `NEON_PRINTF_FIXED_CLOCK_HZ` applies to both
-startup/device code and the application. UART is enabled in `sdkconfig`.
-Disabling it excludes both the UART backend and console; an application that
+UART0 (`TX=51/PC0, RX=52/PC1`, onboard CH343P USB-UART on `GT32U2086-TEST_0.1`)
+defaults to **19200 baud, 8N1**. The system clock uses the **20 MHz** main crystal
+by default (`NEON_PRINTF_FIXED_CLOCK_HZ=0`); set `-DNEON_PRINTF_FIXED_CLOCK_HZ=<Hz>`
+only for a fixed-clock FPGA bitstream. `NEON_PRINTF_FIXED_CLOCK_HZ` applies to both
+startup/device code and the application. UART and console (`CONFIG_NEON_MDF_CONSOLE`,
+enabled by default when `CONFIG_NEON_MDF_DRIVER_UART=y`) are enabled in `sdkconfig`.
+Disabling UART excludes both the UART backend and console; an application that
 calls printf will then fail to link.
 
 ## Build

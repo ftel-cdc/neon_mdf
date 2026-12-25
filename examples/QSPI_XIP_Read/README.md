@@ -2,27 +2,24 @@
 
 Standalone GT32U2086 firmware that programs a known NOR pattern using indirect Quad commands,
 then verifies it through the **memory-mapped AHB window**. The application itself executes
-from internal Flash. Press `r` at the `fpga:>>` terminal to open its menu.
+from internal Flash. Press `r` at the `gt32u2086:>>` terminal to open its menu.
 
 ## Hardware and test region
 
-Use a NOR connected to **GT32U2086 QSPI CS0** with IO0..IO3, SCK, CS#, compatible supply and
-common ground. The bitstream must route these signals to the NOR. The automatic driver
-route uses the package pins below; verify their connections on the board.
+On `GT32U2086-TEST_0.1`, an onboard **`W25Q80DVSNIG`** (1 MB, 4 KB sectors) is connected to
+**GT32U2086 QSPI CS0** on `PD0..PD5`. The automatic driver route configures the 80-QFN package pins below:
 
-| Signal | GT32U2086 package pin |
-|---|---:|
-| SCK | 68 |
-| CS0 | 72 |
-| IO0 | 71 |
-| IO1 | 70 |
-| IO2 | 69 |
-| IO3 | 64 |
+| Signal | GPIO | GT32U2086 package pin |
+|---|---|---:|
+| `IO3` (`D3`) | `PD0` | 67 |
+| `SCK` | `PD1` | 68 |
+| `IO2` (`D2`) | `PD2` | 69 |
+| `IO1` (`D1`) | `PD3` | 70 |
+| `IO0` (`D0`) | `PD4` | 71 |
+| `CS0` (`SSN`) | `PD5` | 72 |
 
-Supported devices use the W25Q80DV-compatible command/status protocol: JEDEC
+Supported devices use the `W25Q80DV`-compatible command/status protocol: JEDEC
 `EF 40 xx` or `C8 40 xx`, density `12h..18h`. Other IDs are rejected before array writes.
-The NOR is external to GT32U2086 and can be soldered on the board. Its presence and routing
-must be confirmed; a flash used for FPGA configuration may use a different connection.
 
 **Reserve NOR offsets `0x0003C000..0x0003CFFF` exclusively for this example.**
 Every write test erases this entire 4096-byte sector, including when testing only
@@ -52,7 +49,7 @@ CMake rejects `-DNEON_MDF_PROFILE=xip` because the app changes the QSPI configur
 and erases/programs the NOR. Booting/executing firmware from NOR is a separate test.
 See [GT32U2086 build and boot](../../guide/targets/gt32u2086/Overview.md) for UART-download and normal-boot straps.
 
-Open UART0 at **19200 baud, 8N1**, local echo and flow control off. At `fpga:>>`, press
+Open UART0 (`TX=51/PC0, RX=52/PC1`) at **19200 baud, 8N1**, local echo and flow control off. At `gt32u2086:>>`, press
 `r` without Enter to open the example menu. Enter prints a fresh prompt; CR, LF and
 CRLF are supported. After stopping the run, press `r` at the prompt to start again.
 No test executes automatically at boot. Send each command after the preceding result/menu.
@@ -69,7 +66,7 @@ cmake --build --preset GT32U2086
   Setting this value does not change the physical clock.
 - `CONFIG_QSPI_XIP_READ_TEST_OFFSET`: reserved NOR sector, default `0x3C000`.
 - `CONFIG_QSPI_XIP_READ_DIVIDER`: encoding 0..7 for `/2,/4,...,/256`, default 4 (`/32`).
-  Test SCK is `SystemCoreClock / 2^(divider + 1)`; at 10 MHz, `/32` is 312500 Hz.
+  Test SCK is `SystemCoreClock / 2^(divider + 1)`; at 20 MHz, `/32` is 625000 Hz.
 - `CONFIG_QSPI_XIP_READ_MODE_0` / `_MODE_3`: SDR clock mode.
 - `CONFIG_QSPI_XIP_READ_TIMEOUT_POLLS`: QSPI FIFO/completion/abort polling budget.
 - `CONFIG_QSPI_XIP_READ_READY_POLLS`: maximum status/WREN commands per NOR wait.
@@ -83,10 +80,10 @@ NEON QSPI APIs; memory-mapped loads are used only in `QSPI_XIP_Read`.
 Data buffers contain aligned `uint32_t` words, with the low byte first in serial/address
 order. No DMA or peripheral interrupts are used. Abort returns the controller to
 indirect mode and flushes FIFOs. A transport error ends the current run; an abort/cleanup
-failure blocks future runs until FPGA reset. An incomplete transfer never reports PASS.
+failure blocks future runs until GT32U2086 reset. An incomplete transfer never reports PASS.
 
 A successful build or software simulation does not establish physical NOR presence,
-pin routing, signal timing or clock stability. Verify these on the FPGA/NOR hardware.
+pin routing, signal timing or clock stability. Verify these on GT32U2086/NOR hardware.
 
 ## Menu
 
@@ -102,7 +99,7 @@ pin routing, signal timing or clock stability. Verify these on the FPGA/NOR hard
 | `+` | Increase SCK by decreasing divider encoding, down to `/2` |
 | `-` | Decrease SCK by increasing divider encoding, up to `/256` |
 | `h` / `?` | Help |
-| `q` / Ctrl+C | Cancel between complete operations; at the menu return to `fpga:>>` |
+| `q` / Ctrl+C | Cancel between complete operations; at the menu return to `gt32u2086:>>` |
 
 `CONFIG_QSPI_XIP_READ_TRIES` sets the number of captures for `t`, default **100**.
 Clock changes preserve the original expected buffer. SCK logs are calculated from the
@@ -112,14 +109,14 @@ menuconfig value on a new run. Respect the NOR and board clock limits.
 Example sequence:
 
 ```text
-r   open the example from fpga:>>
+r   open the example from gt32u2086:>>
 9   program/verify 2048 fixed-pattern bytes
 t   read and compare the same region 100 times
 +   increase SCK
 r   one mapped read with the same expected pattern
 t   repeat at the new SCK
 -   decrease SCK
-q   return to fpga:>>
+q   return to gt32u2086:>>
 ```
 
 Use `0..9` or `w` before `r`/`t` in each session. Expected data is stored in RAM and is

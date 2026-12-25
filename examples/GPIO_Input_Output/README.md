@@ -1,10 +1,10 @@
 # GPIO_Input_Output
 
-PB5 button controls PB7 output.
+Onboard `KEY1` (`PF2`, pin 28) button controls active-high LED `PB7` (Group A LED, jumper `J15`).
 
 This is an independent GT32U2086 firmware. Its UART terminal waits at boot; press `r` without Enter
-to start the example at the `fpga:>>` prompt.
-Console: UART0, 19200 baud, 8N1. FPGA system clock: 10 MHz by default.
+to start the example at the `gt32u2086:>>` prompt.
+Console: UART0 (`TX=51/PC0, RX=52/PC1`), 19200 baud, 8N1. 20 MHz main crystal by default (set `GT32U2086_EXAMPLE_FIXED_CLOCK_HZ` for a fixed-clock FPGA bitstream).
 
 Source files are in `Src/`, with the terminal entry in `Src/main.c`. Example headers are in `Inc/`.
 
@@ -26,13 +26,13 @@ releases the port. Use the board's UART-download/normal-boot straps as described
 
 ## Run
 
-Connect PB5 to a button to GND and PB7 to an LED through a resistor. A pressed button drives PB7 HIGH. Ctrl+C stops.
+On `GT32U2086-TEST_0.1`, fit LED Group A jumper `J15` and press onboard `KEY1` (`PF2`, pin 28, active-low with external 10k pull-up, configured with `NEON_GPIO_PULL_NONE`). Pressing `KEY1` drives `PB7` HIGH (LED ON). Ctrl+C stops.
 
 When the run function completes or its stop key is pressed, the application returns to its
 UART terminal. Press `r` again to repeat the example. While the run function is active, its own
-menu/data keys apply; `r` only starts a run when the application is at `fpga:>>`.
-At this prompt, Enter starts a new line and prints `fpga:>>` again. CR, LF and CRLF are
+menu/data keys apply; `r` only starts a run when the application is at `gt32u2086:>>`.
+At this prompt, Enter starts a new line and prints `gt32u2086:>>` again. CR, LF and CRLF are
 supported; CRLF produces only one new prompt.
 Configure with `cmake --build --preset GT32U2086 --target menuconfig`, then build again; changes to `sdkconfig` are applied automatically.
-`CONFIG_GT32U2086_EXAMPLE_FIXED_CLOCK_HZ` must match the actual FPGA clock. Timeout values ending in
+Set `CONFIG_GT32U2086_EXAMPLE_FIXED_CLOCK_HZ` to `0` for the 20 MHz crystal/CRM clock, or to the exact fixed clock frequency for an FPGA bitstream. Timeout values ending in
 `_POLLS` are polling budgets, not milliseconds.

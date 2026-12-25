@@ -1,6 +1,6 @@
 /**
  * @file i2c_eeprom.c
- * @brief I2C0 master checks with an AT24C256 EEPROM.
+ * @brief I2C0 master checks with an M24256 / AT24C256 EEPROM.
  * @details
  * I2C0 EEPROM scan, bounded reads and a one-KiB write/read verification test.
  */
@@ -264,10 +264,10 @@ void i2c_eeprom_run(neon_uart_handle_t *uart) {
     printf("[I2C0] Master, target SCL=100 kHz, EEPROM address=%02X.\n", DEVICE_ADDRESS);
     printf("[EEPROM] Capacity=%lu bytes; quick tests use only the beginning of memory.\n",
         (unsigned long)EEPROM_SIZE);
-    printf("[PINS] SDA=PMOD_IO6 SCL=PMOD_IO2; pull-ups, common GND, WP LOW for writes.\n");
+    printf("[PINS] SDA=PA5 (pin 15) SCL=PA6 (pin 16); external pull-ups, common GND, WC/WP LOW for writes.\n");
     printf(" s: scan 00..7F | a: write/read 2A 00 at 0000\n");
     printf(" r: read 256 bytes once | t: write/verify first 1 KiB, no restore\n");
-    printf(" q/Ctrl+C: stop a long test or return to fpga:>>\n");
+    printf(" q/Ctrl+C: stop a long test or return to gt32u2086:>>\n");
     printf("[READY] I2C_EEPROM menu, no Enter needed.\n");
     for (;;) {
         uint32_t key = 0U;

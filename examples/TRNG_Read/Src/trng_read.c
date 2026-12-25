@@ -3,7 +3,7 @@
  * @brief Functional smoke testcase for TRNG_Read.
  * @details
  * Verifies pre-init rejection, normal entropy reads, and digital LFSR BIST fallback
- * on FPGA bitstreams without an analog ring-oscillator entropy source.
+ * on platforms without an analog ring-oscillator entropy source.
  */
 
 /*==================================================================================================
@@ -14,7 +14,6 @@
 #include <stdint.h>
 #include <stdio.h>
 
-#include "crm/neon_crm.h"
 #include "trng/neon_trng.h"
 
 /*==================================================================================================
@@ -43,20 +42,8 @@ void trng_read_run(void) {
     uint32_t dummy_val = 0U;
     uint32_t ok_count = 0U;
 
-    /* 1. Verify pre-init read is rejected cleanly before enabling TRNG */
+    /* 1. Verify pre-init read is rejected cleanly before enabling TRNG (CRM clock gated). */
     (void)neon_trng_deinit(TEST_TRNG_INSTANCE);
-    status = neon_crm_peripheral_clock_enable(NEON_CRM_PERIPHERAL_TRNG);
-    if (status != NEON_OK) {
-        printf("[FAIL] TRNG CRM clock enable failed (Status=%d).\n", (int)status);
-        return;
-    }
-    status = neon_crm_peripheral_reset(NEON_CRM_PERIPHERAL_TRNG);
-    if (status != NEON_OK) {
-        printf("[FAIL] TRNG CRM reset failed (Status=%d).\n", (int)status);
-        (void)neon_crm_peripheral_clock_disable(NEON_CRM_PERIPHERAL_TRNG);
-        return;
-    }
-    print_trng_registers("RESET");
 
     status = neon_trng_get_random_number(TEST_TRNG_INSTANCE, &dummy_val, 10U);
     printf("[TRNG] Pre-init read status=%d (expected NEON_ERROR=%d).\n", (int)status, (int)NEON_ERROR);
@@ -70,7 +57,6 @@ void trng_read_run(void) {
     status = neon_trng_init(TEST_TRNG_INSTANCE);
     if (status != NEON_OK) {
         printf("[FAIL] neon_trng_init failed (Status=%d).\n", (int)status);
-        (void)neon_crm_peripheral_clock_disable(NEON_CRM_PERIPHERAL_TRNG);
         return;
     }
     print_trng_registers("INIT");
@@ -87,7 +73,7 @@ void trng_read_run(void) {
                (unsigned long)samples[i]);
     }
 
-    /* 3. If normal RO mode timed out (FPGA without analog RO), run HAL digital LFSR BIST */
+    /* 3. If normal RO mode timed out (e.g. FPGA without analog RO), run HAL digital LFSR BIST */
     if (ok_count == 0U) {
         uint32_t error_bits = 0U;
         uint32_t bist_sample = 0U;
@@ -97,7 +83,8 @@ void trng_read_run(void) {
         if (bist_status == NEON_OK) {
             printf("[TRNG BIST] PASS (ERROR_BITS=0x%02lX, DAT=0x%08lX).\n", (unsigned long)error_bits,
                    (unsigned long)bist_sample);
-            printf("[RESULT] PASS (BIST Path) - Driver handled missing analog RO cleanly and digital LFSR BIST passed.\n");
+            printf("[RESULT] PASS (BIST Path) - Driver handled missing analog RO cleanly "
+                   "and digital LFSR BIST passed.\n");
         } else {
             printf("[TRNG BIST] FAIL (Status=%d, ERROR_BITS=0x%02lX).\n", (int)bist_status, (unsigned long)error_bits);
             printf("[RESULT] FAIL - TRNG BIST failed.\n");
@@ -105,7 +92,8 @@ void trng_read_run(void) {
     } else if (ok_count == TRNG_READ_SAMPLE_COUNT) {
         printf("[RESULT] PASS - Read all %u random words successfully.\n", (unsigned int)TRNG_READ_SAMPLE_COUNT);
     } else {
-        printf("[RESULT] FAIL - Partial read (%lu/%u).\n", (unsigned long)ok_count, (unsigned int)TRNG_READ_SAMPLE_COUNT);
+        printf("[RESULT] FAIL - Partial read (%lu/%u).\n", (unsigned long)ok_count,
+               (unsigned int)TRNG_READ_SAMPLE_COUNT);
     }
 
     (void)neon_trng_deinit(TEST_TRNG_INSTANCE);

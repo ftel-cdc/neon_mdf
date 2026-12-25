@@ -12,7 +12,6 @@
 
 #include <stdio.h>
 
-#include "crm/neon_crm.h"
 #include "dma/neon_dma.h"
 #include "sdkconfig.h"
 
@@ -92,7 +91,7 @@ void uart_dma_run(neon_uart_handle_t *uart) {
         };
 
         if (receiving == 0U) {
-            printf("[FPGA -> PC] DMA TX 64: <");
+            printf("[GT32U2086 -> PC] DMA TX 64: <");
         }
         if (neon_uart_wait_tx_complete(uart, CONFIG_UART_DMA_TIMEOUT_POLLS) != NEON_OK) {
             break;
@@ -101,7 +100,17 @@ void uart_dma_run(neon_uart_handle_t *uart) {
             break;
         }
 
-        neon_status_t status = neon_uart_set_dma(uart, direction, (uint16_t)count);
+        neon_uart_dma_config_t uart_dma_start = {
+            .mode = NEON_UART_DMA_SINGLE,
+            .burst_length = NEON_UART_DMA_BURST_2,
+            .count = count,
+        };
+        neon_uart_dma_config_t uart_dma_stop = {
+            .mode = NEON_UART_DMA_SINGLE,
+            .burst_length = NEON_UART_DMA_BURST_2,
+            .count = 0U,
+        };
+        neon_status_t status = neon_uart_configure_dma(uart, direction, &uart_dma_start);
         if (status == NEON_OK) {
             status = neon_dma_start_transfer(DMA0, &transfer);
         }
@@ -110,7 +119,7 @@ void uart_dma_run(neon_uart_handle_t *uart) {
         if (status == NEON_OK) {
             /* Arm RX before printing READY; CPU does not read RBR during DMA. */
             if (receiving != 0U) {
-                printf("[READY] PC -> FPGA: send 0123456789ABCDEF, no Enter.\n");
+                printf("[READY] PC -> GT32U2086: send 0123456789ABCDEF, no Enter.\n");
             }
             do {
                 ++work;
@@ -130,13 +139,12 @@ void uart_dma_run(neon_uart_handle_t *uart) {
             }
         }
 
-        neon_status_t stopped = neon_uart_set_dma(uart, direction, 0U);
+        neon_status_t stopped = neon_uart_configure_dma(uart, direction, &uart_dma_stop);
         if (status != NEON_OK) {
-            (void)neon_dma_park_channel(DMA0, 0U);
-        }
-        if (neon_crm_peripheral_reset(NEON_CRM_PERIPHERAL_DMA0) != NEON_OK) {
-            printf("[FAIL] DMA0 reset failed.\n");
-            break;
+            if (neon_dma_stop_channel(DMA0, 0U, CONFIG_UART_DMA_TIMEOUT_POLLS) != NEON_OK) {
+                printf("[FAIL] DMA0 channel 0 stop failed.\n");
+                break;
+            }
         }
         if (neon_uart_wait_tx_complete(uart, CONFIG_UART_DMA_TIMEOUT_POLLS) != NEON_OK) {
             break;
@@ -151,7 +159,7 @@ void uart_dma_run(neon_uart_handle_t *uart) {
         }
         if (receiving != 0U) {
             uint32_t matches = 1U;
-            printf("[PC -> FPGA] RX16: ");
+            printf("[PC -> GT32U2086] RX16: ");
             for (uint32_t i = 0U; i < 16U; ++i) {
                 printf("%c", (int)(rx[i] & 0xFFU));
                 if (rx[i] != pattern[i]) {

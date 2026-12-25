@@ -1,13 +1,13 @@
 /**
-     * @file aes_known_vector.c
-     * @brief AES-128 ECB encryption and decryption known-answer checks.
-     * @details
-     * Run from the standalone application UART terminal.
-     */
+ * @file aes_known_vector.c
+ * @brief AES-128 ECB encryption and decryption known-answer checks.
+ * @details
+ * Run from the standalone application UART terminal.
+ */
 
 /*==================================================================================================
-    *                                          INCLUDE FILES
-    ==================================================================================================*/
+*                                          INCLUDE FILES
+==================================================================================================*/
 #include "aes_known_vector.h"
 
 #include <stdbool.h>
@@ -15,14 +15,13 @@
 #include <stdio.h>
 
 #include "aes/neon_aes.h"
-#include "crm/neon_crm.h"
 
 #define TEST_AES_INSTANCE AES
 #define AES_TEST_TIMEOUT_POLLS 1000000U
 
 /*==================================================================================================
-    *                                         GLOBAL FUNCTIONS
-    ==================================================================================================*/
+*                                         GLOBAL FUNCTIONS
+==================================================================================================*/
 
 /* FIPS 197 Appendix C.1 AES-128 vector, represented low register word first. */
 static const uint32_t test_key[4] = {
@@ -61,10 +60,10 @@ static void print_block(const char *label, const uint32_t words[4]) {
 
 static bool process_known_block(const char *label, uint32_t direction, const uint32_t input[4],
                                 const uint32_t expected[4]) {
-    const neon_aes_config_t config = {
-        .mode = NEON_AES_MODE_ECB,
-        .direction = direction,
-    };
+    neon_aes_config_t config;
+    neon_aes_get_default_config(&config);
+    config.mode = NEON_AES_MODE_ECB;
+    config.direction = direction;
     uint32_t output[4] = {0U, 0U, 0U, 0U};
     bool initialized = false;
     bool passed = false;
@@ -112,45 +111,18 @@ cleanup:
 
 void aes_known_vector_run(void) {
     bool passed = true;
-    neon_status_t status;
 
     printf("\n=== AES-128 ECB Known-Answer Test ===\n");
     print_block("Key      ", test_key);
     printf("[AES] Single AES engine; ECB one-block test; timeout=%lu polls per operation.\n",
            (unsigned long)AES_TEST_TIMEOUT_POLLS);
 
-    status = neon_crm_peripheral_clock_enable(NEON_CRM_PERIPHERAL_AES);
-    if (status != NEON_OK) {
-        printf("[AES][FAIL] CRM clock enable status=%d\n", (int)status);
-        return;
-    }
-
-    status = neon_crm_peripheral_reset(NEON_CRM_PERIPHERAL_AES);
-    if (status != NEON_OK) {
-        printf("[AES][FAIL] CRM reset status=%d\n", (int)status);
-        (void)neon_crm_peripheral_clock_disable(NEON_CRM_PERIPHERAL_AES);
-        return;
-    }
-
-    printf("[AES] CRM clock and reset setup complete.\n");
     if (!process_known_block("Encrypt known plaintext", NEON_AES_DIRECTION_ENCRYPT, test_plaintext,
                              expected_ciphertext)) {
         passed = false;
     }
     if (!process_known_block("Decrypt known ciphertext", NEON_AES_DIRECTION_DECRYPT, expected_ciphertext,
                              test_plaintext)) {
-        passed = false;
-    }
-
-    /* Reset the singleton before clock gating, including after a timeout. */
-    status = neon_crm_peripheral_reset(NEON_CRM_PERIPHERAL_AES);
-    if (status != NEON_OK) {
-        printf("[AES][FAIL] final CRM reset status=%d\n", (int)status);
-        passed = false;
-    }
-    status = neon_crm_peripheral_clock_disable(NEON_CRM_PERIPHERAL_AES);
-    if (status != NEON_OK) {
-        printf("[AES][FAIL] CRM clock disable status=%d\n", (int)status);
         passed = false;
     }
 

@@ -3,7 +3,7 @@
  * @brief UART terminal entry point for QSPI_Flash_Read_Write.
  * @details
  * Initialize the UART console and run QSPI_Flash_Read_Write when r is pressed.
- * Enter starts a new line and prints the fpga:>> prompt.
+ * Enter starts a new line and prints the gt32u2086:>> prompt.
  */
 
 /*==================================================================================================
@@ -34,7 +34,7 @@ int main(void) {
     }
 
     printf("Press r to run QSPI_Flash_Read_Write (no Enter).\n");
-    printf("fpga:>> ");
+    printf("gt32u2086:>> ");
     uint32_t skip_lf = 0U;
     for (;;) {
         uint32_t key = 0U;
@@ -43,14 +43,14 @@ int main(void) {
         if (key == '\n' && skip_lf != 0U) { skip_lf = 0U; continue; }
         skip_lf = key == '\r' ? 1U : 0U;
         if (key == '\r' || key == '\n') {
-            printf("\nfpga:>> ");
+            printf("\ngt32u2086:>> ");
             continue;
         }
         if (key == 'r') {
             printf("r\n");
             printf("[RUN] QSPI_Flash_Read_Write\n");
             qspi_flash_read_write_run(uart);
-            printf("fpga:>> ");
+            printf("gt32u2086:>> ");
         }
     }
 }

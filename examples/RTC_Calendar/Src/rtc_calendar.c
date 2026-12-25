@@ -26,11 +26,11 @@
 #endif
 
 /*
- * GT32U2086 CRM Spec v3.3 Section 3.7: RTC core clock operates at 36 kHz.
- * DTI RTC UG Section 5: Divisor = 36,000 Hz / 100 Hz = 360.
+ * GT32U2086-TEST_0.1 uses an external 32.768 kHz crystal (X2) for RTC.
+ * Default divisor = floor(32768 / 100) = 327 with fractional DLF = 11/16 (-23 ppm).
  */
 #ifndef CONFIG_RTC_CALENDAR_PRESCALER
-#define CONFIG_RTC_CALENDAR_PRESCALER 360U
+#define CONFIG_RTC_CALENDAR_PRESCALER NEON_RTC_DEFAULT_PRESCALER
 #endif
 
 #define TEST_RTC_INSTANCE RTC
@@ -97,8 +97,11 @@ static bool wait_for_date(const neon_rtc_date_t *expected, neon_rtc_date_t *actu
 
 static void print_hardware_registers(void) {
     const uint32_t cpsr = TEST_RTC_INSTANCE->CPSR;
-    printf("[RTC REG] CPSR=0x%08lX (EN=%s DIV=%lu) RTIME=0x%08lX RDATE=0x%08lX\n", (unsigned long)cpsr,
-           ((cpsr & (1UL << 31)) != 0U) ? "ON" : "OFF", (unsigned long)(cpsr & 0x03FFFFFFU),
+    printf("[RTC REG] CPSR=0x%08lX (EN=%s DIV=%lu DLF=%s/%lu) RTIME=0x%08lX RDATE=0x%08lX\n", (unsigned long)cpsr,
+           ((cpsr & RTC_CPSR_RTC_EN_Msk) != 0U) ? "ON" : "OFF",
+           (unsigned long)((cpsr & RTC_CPSR_DIV_Msk) >> RTC_CPSR_DIV_Pos),
+           ((cpsr & RTC_CPSR_DLF_EN_Msk) != 0U) ? "ON" : "OFF",
+           (unsigned long)((cpsr & RTC_CPSR_DLF_VALUE_Msk) >> RTC_CPSR_DLF_VALUE_Pos),
            (unsigned long)TEST_RTC_INSTANCE->RTIME, (unsigned long)TEST_RTC_INSTANCE->RDATE);
 }
 
@@ -187,9 +190,10 @@ static void run_basic_readback_test(void) {
     printf("  Expected: %04lu-%02lu-%02lu %02lu:%02lu:%02lu\n", (unsigned long)expected_date.year,
            (unsigned long)expected_date.month, (unsigned long)expected_date.date, (unsigned long)expected_time.hour,
            (unsigned long)expected_time.minute, (unsigned long)expected_time.second);
-    printf("  Actual  : %04lu-%02lu-%02lu %02lu:%02lu:%02lu (weekday %lu)\n", (unsigned long)actual_date.year,
+    printf("  Actual  : %04lu-%02lu-%02lu %02lu:%02lu:%02lu.%02lu (weekday %lu)\n", (unsigned long)actual_date.year,
            (unsigned long)actual_date.month, (unsigned long)actual_date.date, (unsigned long)actual_time.hour,
-           (unsigned long)actual_time.minute, (unsigned long)actual_time.second, (unsigned long)actual_date.day);
+           (unsigned long)actual_time.minute, (unsigned long)actual_time.second, (unsigned long)actual_time.hundredths,
+           (unsigned long)actual_date.day);
 
     if (date_equal(&actual_date, &expected_date) && time_equal(&actual_time, &expected_time)) {
         printf("[PASS] Date and time readback matched.\n");
@@ -216,8 +220,8 @@ static void run_live_tracking_test(void) {
             print_hardware_registers();
             return;
         }
-        printf("  [%lu/5] %02lu:%02lu:%02lu\n", (unsigned long)(i + 1U), (unsigned long)actual.hour,
-               (unsigned long)actual.minute, (unsigned long)actual.second);
+        printf("  [%lu/5] %02lu:%02lu:%02lu.%02lu\n", (unsigned long)(i + 1U), (unsigned long)actual.hour,
+               (unsigned long)actual.minute, (unsigned long)actual.second, (unsigned long)actual.hundredths);
         previous = actual;
     }
     printf("[PASS] RTC advanced through five consecutive second values.\n");
@@ -332,10 +336,7 @@ static void print_rtc_menu(void) {
 void rtc_calendar_run(void) {
     neon_status_t status;
     neon_uart_handle_t *uart = neon_console_get_uart();
-    neon_rtc_config_t rtc_config = {
-        .clock_frequency_hz = 0U,
-        .prescaler = (uint32_t)CONFIG_RTC_CALENDAR_PRESCALER,
-    };
+    neon_rtc_config_t rtc_config;
     uint32_t reset_asserted = 1U;
     bool running = true;
 
@@ -344,23 +345,23 @@ void rtc_calendar_run(void) {
         return;
     }
 
-    status = neon_crm_peripheral_clock_enable(NEON_CRM_PERIPHERAL_RTC);
-    if (status != NEON_OK) {
-        printf("[ERROR] RTC CRM clock enable failed (Status=%d).\n", (int)status);
-        return;
+    neon_rtc_get_default_config(&rtc_config);
+    if ((uint32_t)CONFIG_RTC_CALENDAR_PRESCALER != NEON_RTC_DEFAULT_PRESCALER) {
+        /* Custom Kconfig prescaler override: use explicit raw integer divisor. */
+        rtc_config.clock_frequency_hz = 0U;
+        rtc_config.prescaler = (uint32_t)CONFIG_RTC_CALENDAR_PRESCALER;
+        rtc_config.dlf_enable = 0U;
+        rtc_config.dlf_value = 0U;
     }
-    printf("[RTC] CRM clock OK.\n");
 
     status = neon_crm_peripheral_reset(NEON_CRM_PERIPHERAL_RTC);
     if (status != NEON_OK) {
         printf("[ERROR] RTC CRM reset failed (Status=%d).\n", (int)status);
-        (void)neon_crm_peripheral_clock_disable(NEON_CRM_PERIPHERAL_RTC);
         return;
     }
     status = neon_crm_is_peripheral_reset_asserted(NEON_CRM_PERIPHERAL_RTC, &reset_asserted);
     if (status != NEON_OK) {
         printf("[ERROR] RTC CRM reset status read failed (Status=%d).\n", (int)status);
-        (void)neon_crm_peripheral_clock_disable(NEON_CRM_PERIPHERAL_RTC);
         return;
     }
     printf("[RTC] CRM reset OK (SW_RST_N_1=0x%08lX, asserted=%u).\n", (unsigned long)CRM->SW_RST_N_1,
@@ -377,10 +378,10 @@ void rtc_calendar_run(void) {
     status = neon_rtc_init(TEST_RTC_INSTANCE, &rtc_config);
     if (status != NEON_OK) {
         printf("[ERROR] neon_rtc_init failed (Status=%d).\n", (int)status);
-        (void)neon_crm_peripheral_clock_disable(NEON_CRM_PERIPHERAL_RTC);
         return;
     }
-    printf("[RTC] Init OK (DIV=%lu).\n", (unsigned long)rtc_config.prescaler);
+    printf("[RTC] Init OK (DIV=%lu, DLF=%s %lu/16).\n", (unsigned long)rtc_config.prescaler,
+           (rtc_config.dlf_enable != 0U) ? "ON" : "OFF", (unsigned long)rtc_config.dlf_value);
     print_hardware_registers();
 
     while (running) {
@@ -427,5 +428,4 @@ void rtc_calendar_run(void) {
     } else {
         printf("[ERROR] neon_rtc_deinit failed (Status=%d).\n", (int)status);
     }
-    (void)neon_crm_peripheral_clock_disable(NEON_CRM_PERIPHERAL_RTC);
 }

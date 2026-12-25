@@ -13,7 +13,6 @@
 #include <stdio.h>
 
 #include "sdkconfig.h"
-#include "crm/neon_crm.h"
 #include "gpio/neon_gpio.h"
 #include "tim/neon_tim.h"
 
@@ -66,26 +65,20 @@ void TIM1_IRQHandler(void) {
 
 /** @copydoc tim_periodic_interrupt_run */
 void tim_periodic_interrupt_run(neon_uart_handle_t *uart) {
-    /* GT32U2086 FPGA feeds TIM1 from the system clock. */
+    /* GT32U2086 feeds TIM1 from the system clock. */
     if (SystemCoreClock < 1000U || (SystemCoreClock % 1000U) != 0U) {
         printf("[ERROR] Timer clock must support a 1 kHz counter.\n");
         return;
     }
 
     uint32_t saved_primask = __get_PRIMASK();
-    neon_status_t status = neon_gpio_clock_enable(GPIOB);
-    if (status != NEON_OK) {
-        printf("[ERROR] GPIO clock status=%lu\n", (unsigned long)status);
-        return;
-    }
-
     neon_gpio_config_t gpio_config;
     neon_gpio_get_default_config(&gpio_config);
     gpio_config.pin = NEON_GPIO_PIN_7;
     gpio_config.mode = NEON_GPIO_MODE_OUTPUT;
     gpio_config.speed = NEON_GPIO_SPEED_HIGH;
     gpio_config.slew_rate = NEON_GPIO_SLEW_FAST;
-    status = neon_gpio_init(GPIOB, &gpio_config);
+    neon_status_t status = neon_gpio_init(GPIOB, &gpio_config);
     if (status != NEON_OK) {
         printf("[ERROR] Timer GPIO init status=%lu\n", (unsigned long)status);
         return;
@@ -93,11 +86,6 @@ void tim_periodic_interrupt_run(neon_uart_handle_t *uart) {
 
     NVIC_DisableIRQ(TIM1_IRQn);
     NVIC_ClearPendingIRQ(TIM1_IRQn);
-    /* Reserve TIM1 for this testcase. Reset affects both CH0 and CH1 and
-   * clears the read-only counter so a previous run cannot leave its phase. */
-    neon_crm_peripheral_clock_enable(NEON_CRM_PERIPHERAL_TIMER1);
-    neon_crm_peripheral_reset(NEON_CRM_PERIPHERAL_TIMER1);
-    neon_tim_deinit(TIM1, NEON_TIM_CHANNEL_1);
     g_tim_periodic_ticks = 0U;
     tim_periodic_irq_fault = 0U;
 
@@ -125,8 +113,6 @@ void tim_periodic_interrupt_run(neon_uart_handle_t *uart) {
         printf("[ERROR] Timer start status=%lu\n", (unsigned long)status);
         goto cleanup;
     }
-    /* The reference FPGA loads CNT from CHL only while the channel is running. */
-    neon_tim_set_auto_reload(TIM1, NEON_TIM_CHANNEL_0, tim_config.auto_reload);
     NVIC_ClearPendingIRQ(TIM1_IRQn);
     NVIC_EnableIRQ(TIM1_IRQn);
     /* BootROM v5 enters the app with PRIMASK=1. Unmask only after setup. */
@@ -135,7 +121,7 @@ void tim_periodic_interrupt_run(neon_uart_handle_t *uart) {
     uint32_t last_count = 0U;
     for (;;) {
         if (tim_periodic_irq_fault != 0U) {
-            printf("[ERROR] TIM1 UPDATE stayed active; IRQ disabled. Check the timer clock/bitstream.\n");
+            printf("[ERROR] TIM1 UPDATE stayed active; IRQ disabled. Check the timer clock configuration.\n");
             break;
         }
         uint32_t count = g_tim_periodic_ticks;

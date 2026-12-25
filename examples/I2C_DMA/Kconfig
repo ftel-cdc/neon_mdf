@@ -12,9 +12,9 @@ endmenu
 menu "I2C DMA example"
 
 config I2C_DMA_ADDRESS
-    hex "AT24C256 7-bit device address"
+    hex "M24256 / AT24C256 7-bit device address"
     range 0x50 0x57
-    default 0x57
+    default 0x50
 
 config I2C_DMA_TIMEOUT_POLLS
     int "Polling budget per I2C/DMA transfer"
@@ -22,6 +22,6 @@ config I2C_DMA_TIMEOUT_POLLS
     default 1000000
     help
         Polling iterations, not milliseconds. Used for transfer completion
-        and STOP cleanup. An incomplete DMA command requires an FPGA reset.
+        and STOP cleanup. An incomplete DMA command requires a GT32U2086 reset.
 
 endmenu

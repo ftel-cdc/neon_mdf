@@ -1,21 +1,21 @@
 # I2C_EEPROM
 
-Independent GT32U2086 firmware for I2C0 master communication with an AT24C256/AT24C256C EEPROM.
-Boot opens the UART terminal at `fpga:>>`. Press `r` without Enter to open the I2C menu.
-Console: UART0, 19200 baud, 8N1. Default FPGA clock: 10 MHz; target SCL: 100 kHz.
+Independent GT32U2086 firmware for I2C0 master communication with the onboard `M24256-BRMN6TP` (or compatible `AT24C256`) EEPROM.
+Boot opens the UART terminal at `gt32u2086:>>`. Press `r` without Enter to open the I2C menu.
+Console: UART0 (`TX=51/PC0, RX=52/PC1`), 19200 baud, 8N1. 20 MHz main crystal by default (set `GT32U2086_EXAMPLE_FIXED_CLOCK_HZ` for a fixed-clock FPGA bitstream); target SCL: 100 kHz.
 
-## Wiring
+## Wiring (`GT32U2086-TEST_0.1`)
 
-| FPGA signal | EEPROM signal |
+| GT32U2086 signal | EEPROM (`M24256-BRMN6TP`) signal |
 |---|---|
-| PMOD_IO6 / package pin 18 | SDA, pin 5 |
-| PMOD_IO2 / package pin 19 | SCL, pin 6 |
-| Board GND | GND, pin 4 |
-| Board-compatible supply | VCC, pin 8 |
+| `PA5` / package pin 15 (`I2C0_SDA`) | `SDA`, pin 5 (2k pull-up) |
+| `PA6` / package pin 16 (`I2C0_SCL`) | `SCL`, pin 6 (2k pull-up) |
+| Board GND | `VSS`, pin 4 (`E0..E2 = 0`, `WC = 0`) |
+| 3.3 V (`VDDH`) | `VCC`, pin 8 |
 
-The bitstream must route PMOD_IO6/IO2 to I2C0. SDA/SCL need external pull-ups to the IO supply.
-A0/A1/A2 all HIGH select the default address `0x57`; these pins select addresses `0x50..0x57`. Keep WP LOW
-for writes. This example assumes a 32 KiB AT24C256 with a 16-bit memory address and 64-byte pages.
+On `GT32U2086-TEST_0.1`, the onboard `M24256-BRMN6TP` is pre-wired with 2 kOhm pull-ups on `PA5`/`PA6`,
+`E0..E2 = 0` (7-bit address **`0x50`**), and `WC = 0` (writes enabled). External EEPROMs with `E0..E2`/`A0..A2`
+straps select `0x50..0x57`. This example assumes a 32 KiB EEPROM with a 16-bit memory address and 64-byte pages.
 
 ## Build and load
 
@@ -34,7 +34,7 @@ Open the serial monitor after the loader releases the port, with local echo and 
 
 ## Menu
 
-Press `r` at `fpga:>>`, then choose one key:
+Press `r` at `gt32u2086:>>`, then choose one key:
 
 | Key | Operation |
 |---|---|
@@ -42,7 +42,7 @@ Press `r` at `fpga:>>`, then choose one key:
 | `a` | Write `2A 00` at EEPROM offset `0000`, wait 6 ms, read and compare |
 | `r` | Read `0000..00FF` once in four 64-byte blocks, dump 16 bytes per row, return to the menu |
 | `t` | Overwrite and verify the first 1 KiB (`0000..03FF`) with a PRNG pattern |
-| `q` / Ctrl+C | Stop a long operation after its current block; at the menu, return to `fpga:>>` |
+| `q` / Ctrl+C | Stop a long operation after its current block; at the menu, return to `gt32u2086:>>` |
 
 `a` overwrites EEPROM bytes `0000..0001`. **`t` overwrites bytes `0000..03FF` and does not restore
 old contents.** Stopping `t` leaves the bytes already written in place. Neither operation runs
@@ -51,7 +51,7 @@ only its beginning.
 
 Scan uses one-byte reads and includes reserved addresses. A scan can advance a device's pointer
 or trigger read side effects. ACK identifies an address response and does not identify EEPROM
-model/capacity. Read/write tests always use `CONFIG_I2C_EEPROM_ADDRESS`, default `0x57`.
+model/capacity. Read/write tests always use `CONFIG_I2C_EEPROM_ADDRESS`, default `0x50`.
 The configured address is not changed by scanning.
 
 A successful two-byte test prints:
@@ -78,7 +78,7 @@ UART output keep these examples quick to run.
 ## Configuration and implementation
 
 Open `cmake --build --preset GT32U2086 --target menuconfig`, save, then configure/build again.
-`CONFIG_GT32U2086_EXAMPLE_FIXED_CLOCK_HZ` must match the actual FPGA clock. Set the EEPROM address
+Set `CONFIG_GT32U2086_EXAMPLE_FIXED_CLOCK_HZ` to `0` for the 20 MHz crystal/CRM clock, or to the exact fixed clock frequency for an FPGA bitstream. Set the EEPROM address
 with `CONFIG_I2C_EEPROM_ADDRESS`; `CONFIG_I2C_EEPROM_TIMEOUT_POLLS` is an iteration budget,
 not milliseconds. The driver default calculates standard-mode 100 kHz timing from the
 current GT32U2086 clock; the example does not duplicate the timing calculation.
@@ -103,4 +103,4 @@ SysTick runs from the core clock without interrupts for the EEPROM write delay a
 The example requires SysTick to be unused at entry and restores its disabled configuration on exit.
 
 Build/software verification does not establish physical ACKs, clock timing or pin routing.
-Run the image with the connected EEPROM to check these on the FPGA.
+Run the image with the connected EEPROM to check these on GT32U2086 hardware.

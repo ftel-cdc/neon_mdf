@@ -106,7 +106,8 @@ void uart_rx_interrupt_run(neon_uart_handle_t *uart) {
 
     NVIC_ClearPendingIRQ(USART0_IRQn);
     NVIC_EnableIRQ(USART0_IRQn);
-    neon_irq_restore(saved_irq);
+    /* BootROM v5 enters the app with PRIMASK=1; unmask global IRQs after setup. */
+    __enable_irq();
     printf("[READY] UART RX interrupt. Type to echo; Ctrl+C returns.\n");
 
     while (g_stop_requested == 0U || g_rx_count != 0U) {
@@ -127,8 +128,8 @@ void uart_rx_interrupt_run(neon_uart_handle_t *uart) {
             continue;
         }
         int display = (value >= 0x20U && value <= 0x7EU) ? (int)value : '.';
-        printf("[PC -> FPGA] '%c' (0x%02X)\n", display, (unsigned int)value);
-        printf("[FPGA -> PC]  ");
+        printf("[PC -> GT32U2086] '%c' (0x%02X)\n", display, (unsigned int)value);
+        printf("[GT32U2086 -> PC] ");
         if (neon_uart_transmit(uart, (const uint8_t *)&value, 1U, TX_TIMEOUT) != NEON_OK) {
             printf("<TX FAIL>");
         }
@@ -136,7 +137,7 @@ void uart_rx_interrupt_run(neon_uart_handle_t *uart) {
     }
 
     NVIC_DisableIRQ(USART0_IRQn);
-    (void)neon_uart_disable_interrupt(uart, NEON_UART_INTERRUPT_RX_READY);
+    (void)neon_uart_disable_interrupt(uart, NEON_UART_INTERRUPT_RX_READY | NEON_UART_INTERRUPT_AUTO_CLEAR);
     g_active_uart_handle = NULL;
     (void)neon_uart_wait_tx_complete(uart, TX_TIMEOUT);
     (void)neon_uart_set_config(uart, &saved_config);

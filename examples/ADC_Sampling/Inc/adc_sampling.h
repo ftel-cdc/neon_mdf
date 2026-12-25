@@ -3,8 +3,8 @@
  * @brief ADC sampling testcase entry point.
  */
 
-#ifndef FPGA_TERMINAL_ADC_SAMPLING_H
-#define FPGA_TERMINAL_ADC_SAMPLING_H
+#ifndef GT32U2086_EXAMPLE_ADC_SAMPLING_H
+#define GT32U2086_EXAMPLE_ADC_SAMPLING_H
 
 #ifdef __cplusplus
 extern "C" {
@@ -22,4 +22,4 @@ void adc_sampling_run(void);
 }
 #endif
 
-#endif /* FPGA_TERMINAL_ADC_SAMPLING_H */
+#endif /* GT32U2086_EXAMPLE_ADC_SAMPLING_H */

@@ -93,7 +93,7 @@ static neon_status_t nor_transfer(const neon_qspi_command_t *command, uint32_t *
             (unsigned long)command->instruction, (unsigned long)status);
         if (neon_qspi_abort(QSPI_APB, TRANSFER_POLLS) != NEON_OK) {
             recovery_required = 1U;
-            printf("[FAIL] QSPI abort failed; reset the FPGA before another run.\n");
+            printf("[FAIL] QSPI abort failed; reset GT32U2086 before another run.\n");
         }
     }
     return status;
@@ -484,7 +484,7 @@ static void print_help(void) {
     printf("\n i: JEDEC/status | s: Single | d: Dual read | q: Quad read/write\n");
     printf(" 0..4: random, 5..9: fixed; each group uses 128/256/512/1024/2048 bytes\n");
     printf(" w: repeat write/test | r: read/verify last write | a: all 10 levels\n");
-    printf(" h/?: help | x/Ctrl+C: stop or return to fpga:>>\n");
+    printf(" h/?: help | x/Ctrl+C: stop or return to gt32u2086:>>\n");
     printf(" [WRITE] commands erase all 4096 bytes at %08lX; no restore.\n", (unsigned long)TEST_OFFSET);
     printf(" [MODE] 0=Single 02/03, 1=Single write 02 + Dual read 3B, 2=Quad 32/6B.\n");
 }
@@ -496,7 +496,7 @@ static void print_help(void) {
 /** @copydoc qspi_flash_read_write_run */
 void qspi_flash_read_write_run(neon_uart_handle_t *uart) {
     if (recovery_required != 0U) {
-        printf("[FAIL] QSPI recovery required; reset the FPGA before another run.\n");
+        printf("[FAIL] QSPI recovery required; reset GT32U2086 before another run.\n");
         return;
     }
     last_size = 0U;

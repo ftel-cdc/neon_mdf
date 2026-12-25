@@ -1,0 +1,28 @@
+menu "GT32U2086 example configuration"
+
+config GT32U2086_EXAMPLE_FIXED_CLOCK_HZ
+    int "Fixed FPGA clock (Hz; 0 uses normal SDK clock setup)"
+    range 0 1000000000
+    default 0
+    help
+        Set 0 to use real-chip CRM clock detection (20 MHz crystal / PLL). Set a non-zero Hz value only for a fixed-clock FPGA bitstream.
+
+endmenu
+
+menu "Standby wake-up example"
+
+config STANDBY_WAKEUP_TIM0_DELAY_MS
+    int "TIM0 Standby wake-up delay (ms)"
+    range 200 10000
+    default 2000
+    help
+        Delay before TIM0 CH0 generates an UPDATE interrupt to wake the CPU from Standby.
+
+config STANDBY_WAKEUP_RTC_DELAY_SEC
+    int "RTC alarm Standby wake-up delay (seconds)"
+    range 2 30
+    default 3
+    help
+        Delay in seconds before RTC Alarm 0 fires to wake the CPU from Standby.
+
+endmenu

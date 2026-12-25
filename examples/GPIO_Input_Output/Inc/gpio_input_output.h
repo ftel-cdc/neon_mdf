@@ -24,7 +24,7 @@ extern "C" {
  * @brief Gpio input output run.
  * @param[in,out] uart Initialized UART handle; ownership remains with the caller.
  * @details
- * PB5 active-low button controls PB7. Use UART0 for Ctrl+C.
+ * Onboard KEY1 (PF2, active-low) controls PB7 LED. Use UART0 for Ctrl+C.
  */
 void gpio_input_output_run(neon_uart_handle_t *uart);
 

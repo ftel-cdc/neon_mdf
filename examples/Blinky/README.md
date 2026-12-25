@@ -5,7 +5,7 @@ Minimal bare-metal GPIO toggle example for NEON-MDF.
 ## What It Demonstrates
 
 - Initializing a GPIO output pin via `neon_gpio_init()` (which enables the CRM peripheral clock automatically).
-- Toggling `GPIOA` pin 0 in a busy-wait loop configured by `CONFIG_BLINKY_DELAY_LOOPS`.
+- Toggling `GPIOB` pin 0 (`PB0`, Group A active-high LED on jumper `J15` of `GT32U2086-TEST_0.1`, JTAG-safe) in a busy-wait loop configured by `CONFIG_BLINKY_DELAY_LOOPS`.
 
 ## Build & Flash
 

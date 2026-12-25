@@ -183,7 +183,7 @@ static void peripheral_queue_start_run(void) {
 
 static void peripheral_queue_stop_run(void) {
     NVIC_DisableIRQ(USART0_IRQn);
-    (void)neon_uart_disable_interrupt(g_uart, NEON_UART_INTERRUPT_ALL);
+    (void)neon_uart_disable_interrupt(g_uart, NEON_UART_INTERRUPT_ALL | NEON_UART_INTERRUPT_AUTO_CLEAR);
     /* The producer suspends scheduling around its check/send, so it cannot
      * retain an unfinished send across this transition and queue reset. */
     g_running = 0U;

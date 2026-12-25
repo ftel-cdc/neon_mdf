@@ -3,8 +3,8 @@
 SPI0 master DMA TX/RX checks using 32 bytes of W5500 socket 0 TX SRAM.
 
 This is an independent GT32U2086 firmware. Its UART terminal waits at boot; press `r` without Enter
-to start the example at the `fpga:>>` prompt.
-Console: UART0, 19200 baud, 8N1. FPGA system clock: 10 MHz by default.
+to start the example at the `gt32u2086:>>` prompt.
+Console: UART0 (`TX=51/PC0, RX=52/PC1`), 19200 baud, 8N1. 20 MHz main crystal by default (set `GT32U2086_EXAMPLE_FIXED_CLOCK_HZ` for a fixed-clock FPGA bitstream).
 
 Source files are in `Src/`, with the terminal entry in `Src/main.c`. Example headers are in `Inc/`.
 
@@ -26,25 +26,26 @@ releases the port. Use the board's UART-download/normal-boot straps as described
 
 ## Run
 
-Connect W5500 to the SPI0 PMOD route used by the FPGA bitstream:
+Connect W5500 to GT32U2086 SPI0 pins (`PC4..PC7` on 80-QFN Base/Testchip):
 
-| FPGA pin | W5500 signal |
+| GT32U2086 pin | W5500 signal |
 |---|---|
-| PMOD_IO5 | SCK |
-| PMOD_IO4 | MOSI |
-| PMOD_IO1 | MISO |
-| PMOD_IO0 | SCSn / CS |
-| GND | GND |
+| `PC4` (pin 60) | `SCK` |
+| `PC5` (pin 61) | `MISO` |
+| `PC6` (pin 62) | `MOSI` |
+| `PC7` (pin 63) | `SCSn` / `CS` |
+| `GND` | `GND` |
 
-Power the module according to its board requirements and release RSTn. The FPGA bitstream must
-route these pins to SPI0. No Ethernet cable or IP configuration is required. Use this example
+Power the module according to its board requirements and release `RSTn`. The SPI driver configures
+the SPI0 pin mux automatically (remove Group B LED jumper `J19` if `PC4..PC7` LEDs load the bus).
+No Ethernet cable or IP configuration is required. Use this example
 with socket 0 closed and its TX buffer allocated; the power-on default allocation is sufficient.
 The test overwrites bytes 0..31 in socket 0 TX SRAM and leaves the pattern there.
 
-Press `r` at `fpga:>>`. Each run does the following:
+Press `r` at `gt32u2086:>>`. Each run does the following:
 
 1. Configure mode 3, MSB first, hardware SS0, requested SCK 1 MHz and the driver default B2B
-   pause of 10 SCK periods. Allow a conservative power-on wait of at least 560 ms.
+   pause (0 SCK periods by default). Allow a conservative power-on wait of at least 560 ms.
 2. Read `VERSIONR` using polling. Stop unless its low byte is `04`.
 3. Write `00 01 ... 1F` using DMA TX, then read by polling and compare all 32 bytes.
 4. Fill the receive buffer with `A5`, then read the same SRAM using DMA RX. A separate DMA TX
@@ -60,7 +61,7 @@ Example successful output, with iteration counts omitted:
 [DMA RX] Read 32 bytes; DMA TX sends dummy words to generate SCK.
 [DMA RX] Compare: 32/32 matched [PASS]
 [SPI DMA] TX and RX [PASS]
-fpga:>>
+gt32u2086:>>
 ```
 
 Data mismatches report the first bad byte, its expected value and its received value. A failed
@@ -84,19 +85,19 @@ final-frame guard before CS is released. A second guard allows CS release timing
 
 SPI/DMA errors stop the current run. If a DMAC command has not retired, the example disables
 SPI DMA requests, parks its two channels and retains the static buffers and SPI configuration.
-It refuses another run until the FPGA is reset. Parking is not an acknowledged abort, so the
+It refuses another run until GT32U2086 is reset. Parking is not an acknowledged abort, so the
 example does not reset DMA0 or reuse buffers after an incomplete command.
 
 When the run function completes or its stop key is pressed, the application returns to its
 UART terminal. Press `r` again to repeat the example. While the run function is active, its own
-menu/data keys apply; `r` only starts a run when the application is at `fpga:>>`.
-At this prompt, Enter starts a new line and prints `fpga:>>` again. CR, LF and CRLF are
+menu/data keys apply; `r` only starts a run when the application is at `gt32u2086:>>`.
+At this prompt, Enter starts a new line and prints `gt32u2086:>>` again. CR, LF and CRLF are
 supported; CRLF produces only one new prompt.
 Configure with `cmake --build --preset GT32U2086 --target menuconfig`, then build again; changes to `sdkconfig` are applied automatically.
-`CONFIG_GT32U2086_EXAMPLE_FIXED_CLOCK_HZ` must match the actual FPGA clock. Timeout values ending in
+Set `CONFIG_GT32U2086_EXAMPLE_FIXED_CLOCK_HZ` to `0` for the 20 MHz crystal/CRM clock, or to the exact fixed clock frequency for an FPGA bitstream. Timeout values ending in
 `_POLLS` are polling budgets, not milliseconds.
 
 `CONFIG_SPI_DMA_SCK_HZ` selects the requested SCK; the divider rounds the actual frequency down.
 `CONFIG_SPI_DMA_TIMEOUT_POLLS` bounds SPI/DMA waits. B2B uses the SPI driver default.
 A successful build or software simulation does not verify the physical DMA request routing,
-MISO signal, CS timing or peripheral behavior; test the image on the FPGA and W5500.
+MISO signal, CS timing or peripheral behavior; test the image on GT32U2086 hardware and W5500.

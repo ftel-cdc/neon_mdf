@@ -1,26 +1,25 @@
 # I2C_DMA
 
-Independent GT32U2086 firmware for I2C0 DMA communication with an AT24C256/AT24C256C EEPROM.
+Independent GT32U2086 firmware for I2C0 DMA communication with the onboard `M24256-BRMN6TP` (or compatible `AT24C256`) EEPROM.
 
 This is an independent GT32U2086 firmware. Its UART terminal waits at boot; press `r` without Enter
-to start the example at the `fpga:>>` prompt.
-Console: UART0, 19200 baud, 8N1. Default FPGA clock: 10 MHz; target SCL: 100 kHz.
+to start the example at the `gt32u2086:>>` prompt.
+Console: UART0 (`TX=51/PC0, RX=52/PC1`), 19200 baud, 8N1. 20 MHz main crystal by default (set `GT32U2086_EXAMPLE_FIXED_CLOCK_HZ` for a fixed-clock FPGA bitstream); target SCL: 100 kHz.
 
 Source files are in `Src/`, with the terminal entry in `Src/main.c`. Example headers are in `Inc/`.
 
-## Wiring
+## Wiring (`GT32U2086-TEST_0.1`)
 
-| FPGA signal | EEPROM signal |
+| GT32U2086 signal | EEPROM (`M24256-BRMN6TP`) signal |
 |---|---|
-| PMOD_IO6 / package pin 18 | SDA, pin 5 |
-| PMOD_IO2 / package pin 19 | SCL, pin 6 |
-| Board GND | GND, pin 4 |
-| Board-compatible supply | VCC, pin 8 |
+| `PA5` / package pin 15 (`I2C0_SDA`) | `SDA`, pin 5 (2k pull-up) |
+| `PA6` / package pin 16 (`I2C0_SCL`) | `SCL`, pin 6 (2k pull-up) |
+| Board GND | `VSS`, pin 4 (`E0..E2 = 0`, `WC = 0`) |
+| 3.3 V (`VDDH`) | `VCC`, pin 8 |
 
-SDA/SCL require external pull-ups to the IO supply. Keep WP LOW for writes.
-A0/A1/A2 all HIGH select the default 7-bit address `0x57`; other combinations select `0x50..0x57`.
-Set `CONFIG_I2C_DMA_ADDRESS` to match the device. The bitstream must route these pins to I2C0
-and connect I2C0 TX/RX requests to **DMA1, peripheral slot 4**.
+On `GT32U2086-TEST_0.1`, the onboard `M24256-BRMN6TP` is wired with 2 kOhm pull-ups on `PA5`/`PA6`,
+`E0..E2 = 0` (default 7-bit address **`0x50`**), and `WC = 0` (writes enabled). Set `CONFIG_I2C_DMA_ADDRESS`
+for other `0x50..0x57` EEPROMs. I2C0 TX/RX DMA uses **DMA1, peripheral selector `3` (`NEON_I2C0_DMA_PERIPHERAL_ID`)**.
 
 ## Build and load
 
@@ -40,7 +39,7 @@ releases the port. Use the board's UART-download/normal-boot straps as described
 
 ## Run
 
-Press `r` at `fpga:>>` to run one test:
+Press `r` at `gt32u2086:>>` to run one test:
 
 1. Send EEPROM offset `00 00`, then write the 16-byte pattern `00 01 ... 0F` using TX DMA.
 2. Wait at least 6 ms for the EEPROM write cycle.
@@ -56,29 +55,30 @@ A successful run ends with:
 [DMA TX] 16 bytes sent; EEPROM write delay complete.
 [DMA RX] 00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F
 [VERIFY] 16/16 bytes matched [PASS]
-fpga:>>
+gt32u2086:>>
 ```
 
-DMA1 channel 0 moves TX data and channel 1 moves RX data in SINGLE mode. Each aligned RAM word
-holds one I2C byte in bits `[7:0]`; 16 wire bytes require 64 DMA memory bytes. The two EEPROM
-address bytes are queued by the CPU before TX DMA is enabled. The HAL configures the peripheral,
-pins and DMA requests; the example programs address/count/direction and START directly because
-the HAL has no DMA transaction START API. I2C events are polled without an interrupt handler.
+DMA1 channel 0 moves TX data and channel 1 moves RX data in SINGLE mode (`NEON_I2C0_DMA_PERIPHERAL_ID = 3`). Each aligned RAM word
+holds one I2C byte in bits `[7:0]`; 16 wire bytes require 64 DMA memory bytes. Per TRM §17.4.10, each
+transfer calls `neon_i2c_prepare_dma_transfer()` (flushing FIFOs, preloading the two EEPROM address bytes
+on TX, and leaving `IDTR`/`IDRR.ENABLE=0`), starts the DMA1 channel with `neon_dma_start_transfer()`,
+arms the I2C DMA request via `neon_i2c_enable_dma_request()`, and triggers START via `neon_i2c_trigger_start()`.
+I2C events are polled without an interrupt handler.
 Success requires DMAC completion, peripheral DMA completion, I2C byte-count completion and STOP.
 
 Timeouts and NACKs print the failed stage and I2C status registers. Check the EEPROM address,
-pull-ups, WP and bitstream routing. If a DMA command or bus cleanup remains incomplete, the example
-retains its buffers and requires an FPGA reset before another run; disabling a DMA channel does
+pull-ups, WC/WP, and wiring. If a DMA command or bus cleanup remains incomplete, the example
+retains its buffers and requires a GT32U2086 reset before another run; disabling a DMA channel does
 not acknowledge cancellation of outstanding bus accesses.
 
 When the run function completes, the application returns to its UART terminal.
 Press `r` again to repeat the example. This is a bounded one-shot test with no inner menu.
-At this prompt, Enter starts a new line and prints `fpga:>>` again. CR, LF and CRLF are
+At this prompt, Enter starts a new line and prints `gt32u2086:>>` again. CR, LF and CRLF are
 supported; CRLF produces only one new prompt.
 Configure with `cmake --build --preset GT32U2086 --target menuconfig`, then build again; changes to `sdkconfig` are applied automatically.
-`CONFIG_GT32U2086_EXAMPLE_FIXED_CLOCK_HZ` must match the actual FPGA clock for I2C timing and the write
-delay to be correct. `CONFIG_I2C_DMA_TIMEOUT_POLLS` is a polling budget, not milliseconds.
+Set `CONFIG_GT32U2086_EXAMPLE_FIXED_CLOCK_HZ` to `0` for the 20 MHz crystal/CRM clock (or the exact fixed clock frequency for an FPGA bitstream) so I2C timing and the write
+delay are accurate. `CONFIG_I2C_DMA_TIMEOUT_POLLS` is a polling budget, not milliseconds.
 Enable both `CONFIG_NEON_MDF_DRIVER_I2C` and `CONFIG_NEON_MDF_DRIVER_DMA`.
 
 Building verifies compilation and image packaging. Physical EEPROM behavior, pin routing and DMA
-handshakes still require testing on the FPGA.
+handshakes still require testing on GT32U2086 hardware.

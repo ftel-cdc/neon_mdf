@@ -2,8 +2,9 @@
  * @file main.c
  * @brief Dual-task FreeRTOS GPIO LED blink example.
  * @details
- * Configures GPIOA pins 0 and 1 as outputs and spawns two periodic FreeRTOS
- * tasks blinking at 200 ms and 500 ms intervals.
+ * Configures GPIOB pins 0 and 1 (PB0 and PB1, active-high Group A LEDs on
+ * jumper J15 on GT32U2086-TEST_0.1, JTAG-safe) as outputs and spawns two
+ * periodic FreeRTOS tasks blinking at 200 ms and 500 ms intervals.
  */
 
 /*==================================================================================================
@@ -19,9 +20,9 @@
 /*==================================================================================================
 *                                        DEFINES AND MACROS
 ==================================================================================================*/
-#define LED_INSTANCE GPIOA
-#define LED0_PIN (1U << 0)
-#define LED1_PIN (1U << 1)
+#define LED_INSTANCE GPIOB
+#define LED0_PIN NEON_GPIO_PIN_0
+#define LED1_PIN NEON_GPIO_PIN_1
 
 /*==================================================================================================
 *                                   PRIVATE FUNCTION PROTOTYPES
