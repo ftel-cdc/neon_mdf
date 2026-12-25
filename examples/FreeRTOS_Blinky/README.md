@@ -13,7 +13,7 @@ Minimal two-task FreeRTOS GPIO toggle example for NEON-MDF.
 ```sh
 cmake --preset GT32U2086
 cmake --build --preset GT32U2086
-cmake -E env NEON_MDF_SERIAL_PORT=/dev/ttyUSB0 NEON_MDF_SERIAL_BAUD=19200 \
+cmake -E env NEON_MDF_SERIAL_PORT=/dev/ttyUSB0 NEON_MDF_SERIAL_BAUD=115200 \
   cmake --build --preset GT32U2086 --target flash
 ```
 

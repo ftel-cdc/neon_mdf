@@ -2,7 +2,9 @@
 #
 # components/driver
 #
+CONFIG_NEON_MDF_DRIVER_FLASH=y
 CONFIG_NEON_MDF_DRIVER_UART=y
+CONFIG_NEON_MDF_CONSOLE=y
 # CONFIG_NEON_MDF_DRIVER_I2C is not set
 # CONFIG_NEON_MDF_DRIVER_CRC is not set
 # CONFIG_NEON_MDF_DRIVER_ADC is not set
@@ -21,6 +23,8 @@ CONFIG_NEON_MDF_DRIVER_TIM=y
 # GT32U2086 example configuration
 #
 CONFIG_GT32U2086_EXAMPLE_FIXED_CLOCK_HZ=0
+# end of GT32U2086 example configuration
+
 #
 # Clock PLL 60 MHz example
 #

@@ -50,7 +50,7 @@ Serial settings (`NEON_MDF_SERIAL_PORT`, `NEON_MDF_SERIAL_BAUD`, `NEON_MDF_MONIT
 
 ## 4. `neon_mdf.py` CLI
 
-`neon-mdf/tools/neon_mdf.py` wraps CMake build, flash, monitor, menuconfig, clean, and ELF size inspection from an application directory (recursively discovering presets from `CMakePresets.json` and its `include` fragments such as `cmake/presets/targets.json`; both programming and monitor baud default to `19200`):
+`neon-mdf/tools/neon_mdf.py` wraps CMake build, flash, monitor, menuconfig, clean, and ELF size inspection from an application directory (recursively discovering presets from `CMakePresets.json` and its `include` fragments such as `cmake/presets/targets.json`; both programming and monitor baud default to `115200`):
 
 ```sh
 # From an application directory (with NEON_MDF_PATH set):

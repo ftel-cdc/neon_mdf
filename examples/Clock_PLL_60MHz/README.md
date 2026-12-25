@@ -4,7 +4,7 @@ System clock switching between 20 MHz HSI crystal bypass and 60 MHz PLL with Fla
 
 This is an independent GT32U2086 firmware. Its UART terminal waits at boot; press `r` without Enter
 to start the example at the `gt32u2086:>>` prompt.
-Console: UART0 (`TX=51/PC0, RX=52/PC1`), 19200 baud, 8N1. 20 MHz main crystal by default (set `GT32U2086_EXAMPLE_FIXED_CLOCK_HZ` for a fixed-clock FPGA bitstream).
+Console: UART0 (`TX=51/PC0, RX=52/PC1`), 115200 baud, 8N1. 20 MHz main crystal by default (set `GT32U2086_EXAMPLE_FIXED_CLOCK_HZ` for a fixed-clock FPGA bitstream).
 
 Source files are in `Src/`, with the terminal entry in `Src/main.c`. Example headers are in `Inc/`.
 
@@ -14,7 +14,7 @@ Source files are in `Src/`, with the terminal entry in `Src/main.c`. Example hea
 cd examples/Clock_PLL_60MHz
 cmake --preset GT32U2086
 cmake --build --preset GT32U2086
-cmake -E env NEON_MDF_SERIAL_PORT=/dev/ttyUSB0 NEON_MDF_SERIAL_BAUD=19200 \
+cmake -E env NEON_MDF_SERIAL_PORT=/dev/ttyUSB0 NEON_MDF_SERIAL_BAUD=115200 \
   cmake --build --preset GT32U2086 --target flash
 ```
 
@@ -27,7 +27,7 @@ releases the port. Use the board's UART-download/normal-boot straps as described
 
 At `gt32u2086:>>`, press `r`:
 
-1. On real silicon (`CONFIG_GT32U2086_EXAMPLE_FIXED_CLOCK_HZ=0`), the example verifies `TIM0` at the 20 MHz baseline, drains UART0 TX (`neon_uart_wait_tx_complete`), calls `neon_crm_configure_system_clock_hz(60000000U)` (which automatically coordinates SRAM-resident Flash timing `SET1`), updates `SystemCoreClockUpdate()`, re-syncs UART0 to 19200 baud via `neon_uart_set_baud_rate()`, and re-verifies `TIM0` at 60 MHz (notice ~3x CPU poll loops over the same 100 ms timer window!).
+1. On real silicon (`CONFIG_GT32U2086_EXAMPLE_FIXED_CLOCK_HZ=0`), the example verifies `TIM0` at the 20 MHz baseline, drains UART0 TX (`neon_uart_wait_tx_complete`), calls `neon_crm_configure_system_clock_hz(60000000U)` (which automatically coordinates SRAM-resident Flash timing `SET1`), updates `SystemCoreClockUpdate()`, re-syncs UART0 to 115200 baud via `neon_uart_set_baud_rate()`, and re-verifies `TIM0` at 60 MHz (notice ~3x CPU poll loops over the same 100 ms timer window!).
 2. If `CONFIG_GT32U2086_EXAMPLE_FIXED_CLOCK_HZ` is non-zero (fixed-clock FPGA bitstream), silicon PLL switching is skipped cleanly and only the `TIM0` verification runs.
 
 Interactive menu keys on silicon:

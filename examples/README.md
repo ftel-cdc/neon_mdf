@@ -10,13 +10,13 @@ These applications start running immediately at boot without waiting for the `gt
 
 | Example | Description |
 |---|---|
-| [Printf_Log](Printf_Log/README.md) | First build and continuous UART0 logging via `printf` (19200 baud, 8N1) |
+| [Printf_Log](Printf_Log/README.md) | First build and continuous UART0 logging via `printf` (115200 baud, 8N1) |
 | [Blinky](Blinky/README.md) | Minimal GPIO toggle on JTAG-safe Group A LED `PB0` (`J15`) |
 | [FreeRTOS_Blinky](FreeRTOS_Blinky/README.md) | Two FreeRTOS GPIO tasks on JTAG-safe Group A LEDs `PB0`/`PB1` (`J15`); see [FreeRTOS Port](../guide/FreeRTOSPort.md) |
 
 ## 2. Interactive Peripheral, Power & RTOS Examples
 
-All 23 examples below boot to the `gt32u2086:>>` UART0 prompt (19200 baud, 8N1). Press `r` (without Enter) to execute the example; when it completes or you press its stop key, it returns to `gt32u2086:>>`.
+All 23 examples below boot to the `gt32u2086:>>` UART0 prompt (115200 baud, 8N1). Press `r` (without Enter) to execute the example; when it completes or you press its stop key, it returns to `gt32u2086:>>`.
 
 | Example | Board Pins / Hardware (`GT32U2086-TEST_0.1`) | CMake Target |
 |---|---|---|
@@ -74,14 +74,14 @@ Close any open serial monitor, select boot mode **`100`**, run the `flash` targe
 ```sh
 cmake -E env \
   NEON_MDF_SERIAL_PORT=/dev/ttyUSB0 \
-  NEON_MDF_SERIAL_BAUD=19200 \
+  NEON_MDF_SERIAL_BAUD=115200 \
   cmake --build --preset GT32U2086 --target flash
 ```
 
 Or run build, flash, and monitor with `neon_mdf.py` (after `. neon-mdf/export.sh` from the repo root):
 
 ```sh
-python3 "$NEON_MDF_PATH/tools/neon_mdf.py" -p /dev/ttyUSB0 -b 19200 --monitor-baud 19200 build flash-uart-gt32u2086 monitor
+python3 "$NEON_MDF_PATH/tools/neon_mdf.py" -p /dev/ttyUSB0 -b 115200 --monitor-baud 115200 build flash-uart-gt32u2086 monitor
 ```
 
 Switch boot mode to **`000`** for future resets. At the `gt32u2086:>>` prompt, press `r` (without Enter) to start the example. Enter (CR, LF, or CRLF) reprints the prompt; while an example is active, its own menu keys apply.

@@ -38,7 +38,7 @@ and inside the first 256 KiB; reserve the chosen sector outside existing images/
 cd examples/QSPI_XIP_Read
 cmake --preset GT32U2086
 cmake --build --preset GT32U2086
-cmake -E env NEON_MDF_SERIAL_PORT=/dev/ttyUSB0 NEON_MDF_SERIAL_BAUD=19200 \
+cmake -E env NEON_MDF_SERIAL_PORT=/dev/ttyUSB0 NEON_MDF_SERIAL_BAUD=115200 \
   NEON_MDF_UART_BYTE_GAP_MS=2 NEON_MDF_UART_LOG=full \
   cmake --build --preset GT32U2086 --target flash_uart_gt32u2086
 ```
@@ -49,7 +49,7 @@ CMake rejects `-DNEON_MDF_PROFILE=xip` because the app changes the QSPI configur
 and erases/programs the NOR. Booting/executing firmware from NOR is a separate test.
 See [GT32U2086 build and boot](../../guide/targets/gt32u2086/Overview.md) for UART-download and normal-boot straps.
 
-Open UART0 (`TX=51/PC0, RX=52/PC1`) at **19200 baud, 8N1**, local echo and flow control off. At `gt32u2086:>>`, press
+Open UART0 (`TX=51/PC0, RX=52/PC1`) at **115200 baud, 8N1**, local echo and flow control off. At `gt32u2086:>>`, press
 `r` without Enter to open the example menu. Enter prints a fresh prompt; CR, LF and
 CRLF are supported. After stopping the run, press `r` at the prompt to start again.
 No test executes automatically at boot. Send each command after the preceding result/menu.

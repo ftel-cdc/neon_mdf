@@ -20,7 +20,7 @@ import gt32u2086_image
 from gt32u2086_uart import open_uart
 
 VERSION = "1.0"
-DEFAULT_BAUD = 19200  # GT32U2086 BootROM UART boot speed (Datasheet Ch. 4).
+DEFAULT_BAUD = 115200  # Default UART flash/monitor baud (override via --baud / NEON_MDF_SERIAL_BAUD if ROMCODE differs).
 DONE = 0xFFFFFFFF
 WORD_SIZE = 4
 BOOT_MODES = {

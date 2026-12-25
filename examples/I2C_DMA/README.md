@@ -4,7 +4,7 @@ Independent GT32U2086 firmware for I2C0 DMA communication with the onboard `M242
 
 This is an independent GT32U2086 firmware. Its UART terminal waits at boot; press `r` without Enter
 to start the example at the `gt32u2086:>>` prompt.
-Console: UART0 (`TX=51/PC0, RX=52/PC1`), 19200 baud, 8N1. 20 MHz main crystal by default (set `GT32U2086_EXAMPLE_FIXED_CLOCK_HZ` for a fixed-clock FPGA bitstream); target SCL: 100 kHz.
+Console: UART0 (`TX=51/PC0, RX=52/PC1`), 115200 baud, 8N1. 20 MHz main crystal by default (set `GT32U2086_EXAMPLE_FIXED_CLOCK_HZ` for a fixed-clock FPGA bitstream); target SCL: 100 kHz.
 
 Source files are in `Src/`, with the terminal entry in `Src/main.c`. Example headers are in `Inc/`.
 
@@ -27,7 +27,7 @@ for other `0x50..0x57` EEPROMs. I2C0 TX/RX DMA uses **DMA1, peripheral selector 
 cd examples/I2C_DMA
 cmake --preset GT32U2086
 cmake --build --preset GT32U2086
-cmake -E env NEON_MDF_SERIAL_PORT=/dev/ttyUSB0 NEON_MDF_SERIAL_BAUD=19200 \
+cmake -E env NEON_MDF_SERIAL_PORT=/dev/ttyUSB0 NEON_MDF_SERIAL_BAUD=115200 \
   NEON_MDF_UART_BYTE_GAP_MS=2 NEON_MDF_UART_LOG=full \
   cmake --build --preset GT32U2086 --target flash_uart_gt32u2086
 ```

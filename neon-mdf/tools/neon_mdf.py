@@ -6,7 +6,7 @@ Run from a directory containing CMakePresets.json:
     python3 /path/to/neon-mdf/tools/neon_mdf.py -p /dev/ttyUSB0 build flash monitor
 
 For GT32U2086 UART update, select boot mode 100 and press RESET after the
-loader is ready. Both programming baud and monitor baud default to 19200 and
+loader is ready. Both programming baud and monitor baud default to 115200 and
 can be overridden with -b/--baud and --monitor-baud. Ctrl+C exits the monitor.
 """
 import argparse
@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 TARGET_STATE_FILE = "build/.neon_mdf_target"
-DEFAULT_SERIAL_BAUD = 19200
+DEFAULT_SERIAL_BAUD = 115200
 NON_ELF_SUFFIXES = frozenset({
     ".bin", ".map", ".hex", ".log", ".cmake", ".txt", ".json", ".ninja", ".a", ".o", ".obj",
 })

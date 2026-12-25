@@ -91,11 +91,11 @@ export class NeonMdfState implements vscode.Disposable {
   }
 
   get baudRate(): number {
-    return vscode.workspace.getConfiguration("neonMdf").get("baudRate", 19200);
+    return vscode.workspace.getConfiguration("neonMdf").get("baudRate", 115200);
   }
 
   get flashBaudRate(): number {
-    return vscode.workspace.getConfiguration("neonMdf").get("gt32u2086FlashBaudRate", 19200);
+    return vscode.workspace.getConfiguration("neonMdf").get("gt32u2086FlashBaudRate", 115200);
   }
 
   get uartByteGapMs(): number {

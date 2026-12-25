@@ -105,14 +105,14 @@
       "properties": {
         "neonMdf.baudRate": {
           "type": "integer",
-          "default": 19200,
+          "default": 115200,
           "description": "Application UART/Serial Monitor baud; independent of programming baud.",
           "minimum": 1
         },
         "neonMdf.gt32u2086FlashBaudRate": {
           "type": "integer",
           "minimum": 1,
-          "default": 19200,
+          "default": 115200,
           "description": "GT32U2086 UART programming baud rate; must match the board ROMCODE. Passed when the CMake target runs; does not change the chip baud rate."
         },
         "neonMdf.gt32u2086UartByteGapMs": {

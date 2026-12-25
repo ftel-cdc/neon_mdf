@@ -69,18 +69,18 @@ cmake --build --preset GT32U2086
 
 ```sh
 # Flash via generic CMake target (select boot mode 100, then press RESET when prompted)
-cmake -E env NEON_MDF_SERIAL_PORT=/dev/ttyUSB0 NEON_MDF_SERIAL_BAUD=19200 \
+cmake -E env NEON_MDF_SERIAL_PORT=/dev/ttyUSB0 NEON_MDF_SERIAL_BAUD=115200 \
   cmake --build --preset GT32U2086 --target flash
 
 # Open serial monitor (Ctrl+C to exit)
-cmake -E env NEON_MDF_SERIAL_PORT=/dev/ttyUSB0 NEON_MDF_MONITOR_BAUD=19200 \
+cmake -E env NEON_MDF_SERIAL_PORT=/dev/ttyUSB0 NEON_MDF_MONITOR_BAUD=115200 \
   cmake --build --preset GT32U2086 --target monitor
 ```
 
 Legacy aliases `flash_uart_gt32u2086` and `serial_monitor` remain available. Or run build, flash, and monitor via `neon_mdf.py` (after sourcing `neon-mdf/export.sh`):
 
 ```sh
-python3 "$NEON_MDF_PATH/tools/neon_mdf.py" -p /dev/ttyUSB0 -b 19200 build flash-uart-gt32u2086 monitor
+python3 "$NEON_MDF_PATH/tools/neon_mdf.py" -p /dev/ttyUSB0 -b 115200 build flash-uart-gt32u2086 monitor
 ```
 
 Available `neon_mdf.py` actions: `build`, `flash-uart-gt32u2086`, `monitor`, `menuconfig`, and `set-target` (plus `--version` and `--monitor-baud`).

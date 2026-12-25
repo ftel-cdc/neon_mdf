@@ -8,7 +8,7 @@ to start the example at the `gt32u2086:>>` prompt.
 The first `r` is received before RTOS initialization. After flashing through UART0,
 open the serial monitor and press Enter to redisplay the prompt, then `r`. Startup
 logs show peripheral initialization, scheduler startup and terminal task entry.
-Console: UART0 (`TX=51/PC0, RX=52/PC1`), 19200 baud, 8N1. 20 MHz main crystal by default (set `GT32U2086_EXAMPLE_FIXED_CLOCK_HZ` for a fixed-clock FPGA bitstream).
+Console: UART0 (`TX=51/PC0, RX=52/PC1`), 115200 baud, 8N1. 20 MHz main crystal by default (set `GT32U2086_EXAMPLE_FIXED_CLOCK_HZ` for a fixed-clock FPGA bitstream).
 
 Source files are in `Src/`, with the terminal entry in `Src/main.c`. Example headers are in `Inc/`.
 
@@ -33,7 +33,7 @@ events and returns to the terminal loop. Polling and ISR never consume RX togeth
 
 ## Hardware
 
-- Connect the board's UART0 console to a serial terminal at 19200 baud, 8N1.
+- Connect the board's UART0 console to a serial terminal at 115200 baud, 8N1.
 - Observe `PB7` (Group A active-high LED on jumper `J15` of `GT32U2086-TEST_0.1`, or logic analyzer).
   `1`/`0` mean electrical high/low.
 - PB7 is configured as a GPIO output, initially low. Starting or stopping a run also sets it low.
@@ -80,7 +80,7 @@ returning to `main()` through `vTaskEndScheduler()`.
 cd examples/FreeRTOS_Peripheral_Queue
 cmake --preset GT32U2086
 cmake --build --preset GT32U2086
-cmake -E env NEON_MDF_SERIAL_PORT=/dev/ttyUSB0 NEON_MDF_SERIAL_BAUD=19200 \
+cmake -E env NEON_MDF_SERIAL_PORT=/dev/ttyUSB0 NEON_MDF_SERIAL_BAUD=115200 \
   NEON_MDF_UART_BYTE_GAP_MS=2 NEON_MDF_UART_LOG=full \
   cmake --build --preset GT32U2086 --target flash_uart_gt32u2086
 ```

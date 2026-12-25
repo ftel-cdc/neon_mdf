@@ -14,7 +14,7 @@
 /*==================================================================================================
 *                                        DEFINES AND MACROS
 ==================================================================================================*/
-#define NEON_CONSOLE_DEFAULT_BAUD_RATE 19200U
+#define NEON_CONSOLE_DEFAULT_BAUD_RATE 115200U
 #define NEON_CONSOLE_DEFAULT_TIMEOUT_POLLS 1000000U
 
 #ifdef __cplusplus

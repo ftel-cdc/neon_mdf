@@ -6,7 +6,7 @@ Enabling `CONFIG_NEON_MDF_DRIVER_UART=y` automatically compiles both the UART dr
 
 ## 1. Quick Usage
 
-Include `<stdio.h>` and call `printf()`. On first output, the console lazily initializes `NEON_UART0` at **19200 baud, 8N1** (`NEON_CONSOLE_DEFAULT_BAUD_RATE`) using `SystemCoreClock`:
+Include `<stdio.h>` and call `printf()`. On first output, the console lazily initializes `NEON_UART0` at **115200 baud, 8N1** (`NEON_CONSOLE_DEFAULT_BAUD_RATE`) using `SystemCoreClock`:
 
 ```c
 #include <stdio.h>
@@ -77,12 +77,12 @@ printf / puts / putchar  →  vprintf (word-safe formatter)  →  _write(1|2, bu
 See [examples/Printf_Log](../examples/Printf_Log/README.md) for a minimal working project. View logs using the `monitor` (or `serial_monitor`) CMake target, `neon_mdf.py monitor`, the VS Code Serial Monitor, or `pyserial`:
 
 ```sh
-cmake -E env NEON_MDF_SERIAL_PORT=/dev/ttyUSB0 NEON_MDF_MONITOR_BAUD=19200 \
+cmake -E env NEON_MDF_SERIAL_PORT=/dev/ttyUSB0 NEON_MDF_MONITOR_BAUD=115200 \
   cmake --build --preset GT32U2086 --target monitor
 ```
 
 Or with `pyserial` miniterm (`Ctrl+]` to exit):
 
 ```sh
-python3 -m serial.tools.miniterm /dev/ttyUSB0 19200
+python3 -m serial.tools.miniterm /dev/ttyUSB0 115200
 ```

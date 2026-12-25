@@ -65,7 +65,7 @@ UART, I2C, SPI, QSPI, and PWM drivers automatically configure their default SYSC
 
 | Peripheral | Default Package Pins (`AUTO`) | Notes |
 |---|---|---|
-| `UART0` | TX=51 (`PC0`), RX=52 (`PC1`) | Default console (19200 baud, 8N1); BootROM UART update |
+| `UART0` | TX=51 (`PC0`), RX=52 (`PC1`) | Default console (115200 baud, 8N1); BootROM UART update |
 | `UART1` | TX=58 (`PC2`), RX=59 (`PC3`) | |
 | `UART2` | TX=12 (`PA2`), RX=13 (`PA3`) | Shares JTAG `TDO`/`TRSTN`; releases and restores JTAG mux |
 | `UART3` | TX=24 (`PB3`), RX=25 (`PB4`) | |
@@ -102,7 +102,7 @@ The bundled examples default to the onboard hardware on **`GT32U2086-TEST_0.1`**
 |---|---|---|---|
 | Main crystal (`X1`) | `20 MHz` | `XIN` / `XOUT` | HSE input to CRM / PLL (up to 60 MHz) |
 | RTC crystal (`X2`) | `32.768 kHz` | `XIN32` / `XOUT32` | LSE clock for RTC (`prescaler = 327` + fractional `DLF`) |
-| USB–UART bridge | `CH343P` | `UART0` (`PC0` pin 51 TX, `PC1` pin 52 RX) | Used for BootROM mode `100` flashing (19200 baud) and console |
+| USB–UART bridge | `CH343P` | `UART0` (`PC0` pin 51 TX, `PC1` pin 52 RX) | Used for BootROM mode `100` flashing (115200 baud) and console |
 | I2C EEPROM | `M24256` (`@ 0x50`) | `I2C0` (`PA5` pin 15 SDA, `PA6` pin 16 SCL) | `E0..E2 = 0`, `WC = 0` |
 | QSPI NOR Flash | `W25Q80DV` (1 MB) | `QSPI` (`PD0..PD5`, pins 67–72) | Used by `QSPI_Flash_Read_Write`, `QSPI_XIP_Read`, boot modes `101`/`111` |
 | User buttons | `KEY1`, `KEY2` | `KEY1 = PF2` (pin 28), `KEY2 = PF3` (pin 29) | Active-low with external 10 kΩ pull-ups (`PULL_NONE`; `GPIOF` has no IRQ) |

@@ -26,7 +26,7 @@ See [Boot and Flashing](targets/gt32u2086/BootAndFlashing.md) for image details.
 
 ## 2. UART Logs and Runtime Diagnostics
 
-- Open the serial monitor at the application baud rate (19200, 8N1 by default) via `cmake --build --preset GT32U2086 --target monitor` (or `serial_monitor`), or pass `--monitor` directly to `gt32u2086_flash.py` so early boot output is not lost.
+- Open the serial monitor at the application baud rate (115200, 8N1 by default) via `cmake --build --preset GT32U2086 --target monitor` (or `serial_monitor`), or pass `--monitor` directly to `gt32u2086_flash.py` so early boot output is not lost.
 - If no output appears:
   1. Check `CONFIG_NEON_MDF_DRIVER_UART=y` in `sdkconfig` and verify your board clock setting (`CONFIG_GT32U2086_EXAMPLE_FIXED_CLOCK_HZ`, `NEON_PRINTF_FIXED_CLOCK_HZ`, or `NEON_APP_FIXED_CLOCK_HZ`).
   2. Verify TX/RX crossover, GND, logic voltage, and monitor baud.

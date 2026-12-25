@@ -66,7 +66,7 @@ python3 neon-mdf/tools/gt32u2086_flash.py --image /path/to/app_image.bin --check
 
 ### Flash via CMake
 
-Serial port and baud are passed at **execution time** (not stored in CMake cache). Programming baud defaults to **`19200`** (GT32U2086 BootROM UART boot speed per Datasheet Ch. 4) and can be overridden via `NEON_MDF_SERIAL_BAUD`:
+Serial port and baud are passed at **execution time** (not stored in CMake cache). Programming baud defaults to **`115200`** and can be overridden via `NEON_MDF_SERIAL_BAUD` (for example `19200` if your board ROMCODE uses 19200):
 
 ```sh
 # From an application directory such as examples/Printf_Log/
@@ -84,7 +84,7 @@ On Windows PowerShell/CMD, enter the command on one line with `COMx` (e.g., `NEO
 
 ### Flash and Monitor via `neon_mdf.py` CLI or Direct Tool
 
-Using `neon_mdf.py` from the application directory (runs `build`, `flash`, and `monitor` sequentially; baud defaults to `19200`, legacy `flash-uart-gt32u2086` remains supported, and `clean`/`size` actions are also available):
+Using `neon_mdf.py` from the application directory (runs `build`, `flash`, and `monitor` sequentially; baud defaults to `115200`, legacy `flash-uart-gt32u2086` remains supported, and `clean`/`size` actions are also available):
 
 ```sh
 python3 "$NEON_MDF_PATH/tools/neon_mdf.py" -p /dev/ttyUSB0 build flash monitor
@@ -93,7 +93,7 @@ python3 "$NEON_MDF_PATH/tools/neon_mdf.py" -p /dev/ttyUSB0 build flash monitor
 To override programming or monitor baud explicitly:
 
 ```sh
-python3 "$NEON_MDF_PATH/tools/neon_mdf.py" -p /dev/ttyUSB0 -b 19200 --monitor-baud 19200 build flash monitor
+python3 "$NEON_MDF_PATH/tools/neon_mdf.py" -p /dev/ttyUSB0 -b 115200 --monitor-baud 115200 build flash monitor
 ```
 
 To keep the serial port open seamlessly across BootROM handoff so early boot logs are not missed, pass `--monitor` directly to `gt32u2086_flash.py`:
@@ -110,7 +110,7 @@ python3 neon-mdf/tools/gt32u2086_flash.py \
 ```sh
 cmake -E env \
   NEON_MDF_SERIAL_PORT=/dev/ttyUSB0 \
-  NEON_MDF_MONITOR_BAUD=19200 \
+  NEON_MDF_MONITOR_BAUD=115200 \
   cmake --build --preset GT32U2086 --target monitor
 ```
 
@@ -121,8 +121,8 @@ cmake -E env \
 | Environment Variable | `gt32u2086_flash.py` Flag | Default | Purpose |
 |---|---|---|---|
 | `NEON_MDF_SERIAL_PORT` | `--port` | — | Serial device (`/dev/ttyUSB0`, `COM3`, `/dev/cu.usbserial-*`) |
-| `NEON_MDF_SERIAL_BAUD` | `--baud` | `19200` | ROMCODE UART baud rate (Datasheet Ch. 4 default; override if board ROMCODE differs) |
-| `NEON_MDF_MONITOR_BAUD` | `--monitor-baud` | `19200` | Application UART monitor baud rate |
+| `NEON_MDF_SERIAL_BAUD` | `--baud` | `115200` | ROMCODE UART baud rate (default; override e.g. to `19200` if board ROMCODE differs) |
+| `NEON_MDF_MONITOR_BAUD` | `--monitor-baud` | `115200` | Application UART monitor baud rate |
 | `NEON_MDF_UART_BYTE_GAP_MS` | `--byte-gap-ms` | `2` | Inter-byte delay in ms within each 4-byte response (`0` sends full word at once; revert to `2` if retries occur) |
 | `NEON_MDF_UART_LOG` | `--log-mode` | `full` | `full` logs every RX/TX word; `progress` shows percentage only |
 
@@ -138,7 +138,7 @@ Additional direct CLI options on `gt32u2086_flash.py`: `--version`, `--list-boot
 
 | Symptom | What to Check |
 |---|---|
-| Missing port error | Pass `NEON_MDF_SERIAL_PORT` (or `-p` to `neon_mdf.py`); override `NEON_MDF_SERIAL_BAUD` if ROMCODE differs from `19200` |
+| Missing port error | Pass `NEON_MDF_SERIAL_PORT` (or `-p` to `neon_mdf.py`); override `NEON_MDF_SERIAL_BAUD` if ROMCODE differs from `115200` |
 | Cannot open serial port | Verify device path, permissions (`dialout` group on Linux), and close other serial monitors |
 | Waiting after RESET, no `[RX]` | Confirm boot mode `100`, TX/RX crossover and GND, ROMCODE baud rate, and reset pulse |
 | Repeated `[RETRY]` messages | Check signal integrity/baud and keep `NEON_MDF_UART_BYTE_GAP_MS=2` |

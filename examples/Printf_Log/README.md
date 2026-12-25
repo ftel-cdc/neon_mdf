@@ -7,7 +7,7 @@ Enable `CONFIG_NEON_MDF_DRIVER_UART=y`; there is no separate printf flag.
 The first printf call initializes UART0 automatically.
 
 UART0 (`TX=51/PC0, RX=52/PC1`, onboard CH343P USB-UART on `GT32U2086-TEST_0.1`)
-defaults to **19200 baud, 8N1**. The system clock uses the **20 MHz** main crystal
+defaults to **115200 baud, 8N1**. The system clock uses the **20 MHz** main crystal
 by default (`NEON_PRINTF_FIXED_CLOCK_HZ=0`); set `-DNEON_PRINTF_FIXED_CLOCK_HZ=<Hz>`
 only for a fixed-clock FPGA bitstream. `NEON_PRINTF_FIXED_CLOCK_HZ` applies to both
 startup/device code and the application. UART and console (`CONFIG_NEON_MDF_CONSOLE`,
@@ -44,16 +44,16 @@ cmake --preset GT32U2086 -DNEON_PRINTF_FIXED_CLOCK_HZ=0
 ```
 
 Choose one clock configuration for the board and rebuild. The console defaults
-to 19200 baud. The optional AttachUART API described in the guide allows a
+to 115200 baud. The optional AttachUART API described in the guide allows a
 different UART or baud rate.
 
 ## View logs
 
 Connect UART0 TX to USB-UART RX and share GND. Check routing and voltage against
-the board map. Open the extension's Serial Monitor at 19200 baud or run:
+the board map. Open the extension's Serial Monitor at 115200 baud or run:
 
 ```sh
-python3 -m serial.tools.miniterm /dev/ttyUSB0 19200
+python3 -m serial.tools.miniterm /dev/ttyUSB0 115200
 ```
 
 Reset the board after opening the monitor. Expected output with the default

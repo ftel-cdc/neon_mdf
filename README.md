@@ -67,7 +67,7 @@ This builds `build/GT32U2086/printf_log_image.bin` (128-byte BootROM header + pa
 
 ### 4. Flash and Monitor over UART
 
-On `GT32U2086-TEST_0.1`, connect the onboard `CH343P` USB–UART port (`UART0` pins 51/52) — or connect external adapter TX → board RX, adapter RX → board TX, and common GND — and close other serial monitors. Replace `/dev/ttyUSB0` with your port (`COM3` on Windows, `/dev/cu.usbserial-*` on macOS). Programming and monitor baud both default to **`19200`** (override via `NEON_MDF_SERIAL_BAUD` / `NEON_MDF_MONITOR_BAUD`).
+On `GT32U2086-TEST_0.1`, connect the onboard `CH343P` USB–UART port (`UART0` pins 51/52) — or connect external adapter TX → board RX, adapter RX → board TX, and common GND — and close other serial monitors. Replace `/dev/ttyUSB0` with your port (`COM3` on Windows, `/dev/cu.usbserial-*` on macOS). Programming and monitor baud both default to **`115200`** (override via `NEON_MDF_SERIAL_BAUD` / `NEON_MDF_MONITOR_BAUD`).
 
 Run on one line from `examples/Printf_Log/`:
 

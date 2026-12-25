@@ -2,7 +2,7 @@
 
 Independent GT32U2086 firmware for I2C0 master communication with the onboard `M24256-BRMN6TP` (or compatible `AT24C256`) EEPROM.
 Boot opens the UART terminal at `gt32u2086:>>`. Press `r` without Enter to open the I2C menu.
-Console: UART0 (`TX=51/PC0, RX=52/PC1`), 19200 baud, 8N1. 20 MHz main crystal by default (set `GT32U2086_EXAMPLE_FIXED_CLOCK_HZ` for a fixed-clock FPGA bitstream); target SCL: 100 kHz.
+Console: UART0 (`TX=51/PC0, RX=52/PC1`), 115200 baud, 8N1. 20 MHz main crystal by default (set `GT32U2086_EXAMPLE_FIXED_CLOCK_HZ` for a fixed-clock FPGA bitstream); target SCL: 100 kHz.
 
 ## Wiring (`GT32U2086-TEST_0.1`)
 
@@ -23,7 +23,7 @@ straps select `0x50..0x57`. This example assumes a 32 KiB EEPROM with a 16-bit m
 cd examples/I2C_EEPROM
 cmake --preset GT32U2086
 cmake --build --preset GT32U2086
-cmake -E env NEON_MDF_SERIAL_PORT=/dev/ttyUSB0 NEON_MDF_SERIAL_BAUD=19200 \
+cmake -E env NEON_MDF_SERIAL_PORT=/dev/ttyUSB0 NEON_MDF_SERIAL_BAUD=115200 \
   NEON_MDF_UART_BYTE_GAP_MS=2 NEON_MDF_UART_LOG=full \
   cmake --build --preset GT32U2086 --target flash_uart_gt32u2086
 ```

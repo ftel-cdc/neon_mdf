@@ -40,7 +40,7 @@ Install the generated `neon-mdf-tools-<version>.vsix` via **Install from VSIX...
 1. Select your board's UART port under **Device → Serial Port** (`neonMdf.selectPort`).
 2. Run **Build** (`neonMdf.build`) to build the active target preset. Normal builds reuse an existing CMake build directory (only reconfiguring when unconfigured or when Build Type, Profile, or SDK Path changed; Ninja automatically tracks `sdkconfig`, `Kconfig`, and YAML changes).
 3. Run **Clean / Reconfigure** (`neonMdf.cleanReconfigure`) when you need a full `cmake --preset <target> --fresh` reconfigure; user cache options — including `CMAKE_BUILD_TYPE`, `NEON_MDF_PROFILE`, `NEON_MDF_SECURE_BOOT`, `NEON_MDF_SIGNING_KEY`, and `Python3_EXECUTABLE` — are preserved automatically.
-4. Run **Flash** (`neonMdf.flash`) to build and execute the generic CMake `flash` target using your selected port, `neonMdf.gt32u2086FlashBaudRate` (default `19200`), and `neonMdf.gt32u2086UartByteGapMs` (default `2` ms):
+4. Run **Flash** (`neonMdf.flash`) to build and execute the generic CMake `flash` target using your selected port, `neonMdf.gt32u2086FlashBaudRate` (default `115200`), and `neonMdf.gt32u2086UartByteGapMs` (default `2` ms):
    - Select boot mode **`100`** on the board and press **RESET** when the task terminal prints `[WAIT] UART is ready`.
    - Any open Serial Monitor session is released automatically before flashing and restored upon success.
 5. Run **Build + Flash + Log** (`neonMdf.buildFlashMonitor`) to build, flash, and open the Serial Monitor automatically afterward.
@@ -53,9 +53,9 @@ Install the generated `neon-mdf-tools-<version>.vsix` via **Install from VSIX...
 |---|---|---|
 | `neonMdf.buildType` | `"Debug"` | CMake build type (`Debug` or `Release`) |
 | `neonMdf.profile` | `"normal"` | GT32U2086 memory profile (`normal` or `xip`) |
-| `neonMdf.gt32u2086FlashBaudRate` | `19200` | GT32U2086 ROMCODE UART programming baud rate (Datasheet Ch. 4 default) |
+| `neonMdf.gt32u2086FlashBaudRate` | `115200` | GT32U2086 ROMCODE UART programming baud rate (default; override if board ROMCODE differs) |
 | `neonMdf.gt32u2086UartByteGapMs` | `2` | Inter-byte delay in ms within each 4-byte UART flash response (`NEON_MDF_UART_BYTE_GAP_MS`; `0` sends a complete word) |
-| `neonMdf.baudRate` | `19200` | Application UART / Serial Monitor baud rate |
+| `neonMdf.baudRate` | `115200` | Application UART / Serial Monitor baud rate |
 | `neonMdf.sdkPath` | `""` | Optional SDK path override (blank uses automatic detection) |
 | `neonMdf.target` | `"GT32U2086"` | Active target device preset |
 | `neonMdf.transport` | `"uart"` | Programming transport (`uart`) |
