@@ -73,21 +73,9 @@ function(neon_mdf_process_kconfig APP_DIR)
   endif()
 
   # Functions have their own scope; expose CONFIG_* to neon-mdf/CMakeLists.txt.
-  execute_process(
-    COMMAND ${NEON_MDF_PYTHON3} -c "
-import re
-names = []
-with open('${_cmake_out}') as f:
-    for line in f:
-        m = re.match(r'set\\((CONFIG_[A-Za-z0-9_]+)', line)
-        if m:
-            names.append(m.group(1))
-print(';'.join(names))
-"
-    OUTPUT_VARIABLE _config_names
-    OUTPUT_STRIP_TRAILING_WHITESPACE
-  )
-  foreach(_name ${_config_names})
-    set(${_name} ${${_name}} PARENT_SCOPE)
+  file(STRINGS "${_cmake_out}" _config_lines REGEX "^set\\(CONFIG_[A-Za-z0-9_]+")
+  foreach(_line IN LISTS _config_lines)
+    string(REGEX REPLACE "^set\\((CONFIG_[A-Za-z0-9_]+).*" "\\1" _name "${_line}")
+    set(${_name} "${${_name}}" PARENT_SCOPE)
   endforeach()
 endfunction()

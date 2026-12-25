@@ -12,14 +12,88 @@ import yaml
 from . import model
 
 
+_VALID_ACCESS = ("ro", "wo", "rw")
+_VALID_REGISTER_SIZES = (8, 16, 32)
+_VALID_MODIFIED_WRITE = (
+    "",
+    "oneToClear",
+    "oneToSet",
+    "oneToToggle",
+    "zeroToClear",
+    "zeroToSet",
+    "zeroToToggle",
+    "clear",
+    "set",
+    "modify",
+)
+
+
 class DeviceDescriptionError(ValueError):
     pass
 
 
 def _require(d: dict, key: str, ctx: str):
     if key not in d:
-        raise DeviceDescriptionError(f"Missing mandatory field '{key}' in... {ctx}")
+        raise DeviceDescriptionError(f"Missing required field '{key}' in {ctx}")
     return d[key]
+
+
+def _validate_access(access, ctx: str, allow_empty: bool = False):
+    if allow_empty and access == "":
+        return ""
+    if access not in _VALID_ACCESS:
+        raise DeviceDescriptionError(
+            f"{ctx}: invalid access '{access}'; expected one of {', '.join(_VALID_ACCESS)}"
+        )
+    return access
+
+
+def _validate_modified_write(value, ctx: str):
+    if value not in _VALID_MODIFIED_WRITE:
+        raise DeviceDescriptionError(
+            f"{ctx}: invalid modified_write '{value}'; expected CMSIS-SVD modifiedWriteValues"
+        )
+    return value
+
+
+def _validate_reset(reset, size: int, ctx: str):
+    if type(reset) is not int or reset < 0 or reset >= (1 << size):
+        raise DeviceDescriptionError(
+            f"{ctx}: reset value {reset!r} does not fit in {size}-bit register"
+        )
+    return reset
+
+
+def _load_fields(raw_fields, reg_size: int, fields_ctx: str):
+    fields = []
+    field_bits = 0
+    field_names = set()
+    for k, fl in enumerate(raw_fields):
+        fctx = f"{fields_ctx}[{k}]"
+        fname = _require(fl, "name", fctx)
+        bit_offset = _require(fl, "bit_offset", fctx)
+        bit_width = _require(fl, "bit_width", fctx)
+        fctx = f"{fields_ctx}[{k}] ({fname})"
+        if fname in field_names:
+            raise DeviceDescriptionError(f"{fields_ctx}: duplicate field '{fname}'")
+        field_names.add(fname)
+        if type(bit_offset) is not int or type(bit_width) is not int or bit_offset < 0 or bit_width <= 0:
+            raise DeviceDescriptionError(f"{fctx}: bit_offset must be >= 0 and bit_width must be > 0")
+        if bit_offset + bit_width > reg_size:
+            raise DeviceDescriptionError(f"{fctx}: bitfield exceeds {reg_size}-bit register width")
+        fld_mask = ((1 << bit_width) - 1) << bit_offset
+        if field_bits & fld_mask:
+            raise DeviceDescriptionError(f"{fctx}: bitfield overlaps a preceding field")
+        field_bits |= fld_mask
+        fields.append(model.Field(
+            name=fname,
+            bit_offset=bit_offset,
+            bit_width=bit_width,
+            description=fl.get("description", ""),
+            access=_validate_access(fl.get("access", ""), fctx, allow_empty=True),
+            modified_write=_validate_modified_write(fl.get("modified_write", ""), fctx),
+        ))
+    return fields
 
 
 def load_device(path: str, profile: str = "normal") -> model.Device:
@@ -61,7 +135,7 @@ def load_device(path: str, profile: str = "normal") -> model.Device:
         base = _require(p, "base", ctx)
         if base in seen_periph_base:
             raise DeviceDescriptionError(
-                f"Peripheral '{name}duplicate base address 0x{base:08X} with '{seen_periph_base[base]}'"
+                f"Peripheral '{name}' has duplicate base address 0x{base:08X} (already used by '{seen_periph_base[base]}')"
             )
         seen_periph_base[base] = name
 
@@ -71,47 +145,28 @@ def load_device(path: str, profile: str = "normal") -> model.Device:
             rctx = f"{ctx}.registers[{j}]"
             rname = _require(r, "name", rctx)
             offset = _require(r, "offset", rctx)
+            if type(offset) is not int or offset < 0 or (offset % 4) != 0:
+                raise DeviceDescriptionError(
+                    f"Peripheral '{name}': register '{rname}' offset 0x{offset:X} must be a non-negative 4-byte aligned integer"
+                    if isinstance(offset, int) else
+                    f"Peripheral '{name}': register '{rname}' offset {offset!r} must be a 4-byte aligned integer"
+                )
             if offset in seen_offsets:
                 raise DeviceDescriptionError(
-                    f"Peripheral '{name}': register '{rname}duplicate offset 0x{offset:X} with '{seen_offsets[offset]}'"
+                    f"Peripheral '{name}': register '{rname}' duplicates offset 0x{offset:X} (already used by '{seen_offsets[offset]}')"
                 )
             seen_offsets[offset] = rname
-            def load_fields(raw_fields, fields_ctx):
-                fields = [
-                    model.Field(
-                        name=_require(fl, "name", f"{fields_ctx}[{k}]"),
-                        bit_offset=_require(fl, "bit_offset", f"{fields_ctx}[{k}]"),
-                        bit_width=_require(fl, "bit_width", f"{fields_ctx}[{k}]"),
-                        description=fl.get("description", ""),
-                    )
-                    for k, fl in enumerate(raw_fields)
-                ]
-                field_bits = 0
-                field_names = set()
-                for k, fld in enumerate(fields):
-                    fctx = f"{fields_ctx}[{k}] ({fld.name})"
-                    if fld.name in field_names:
-                        raise DeviceDescriptionError(
-                            f"{fields_ctx}: field '{fld.name}' declared duplicate"
-                        )
-                    field_names.add(fld.name)
-                    if fld.bit_offset < 0 or fld.bit_width <= 0:
-                        raise DeviceDescriptionError(
-                            f"{fctx}: bit_offset right >= 0 and bit_width right > 0"
-                        )
-                    if fld.bit_offset + fld.bit_width > r.get("size", 32):
-                        raise DeviceDescriptionError(
-                            f"{fctx}: bitfield exceeds register width {r.get('size', 32)} bit"
-                        )
-                    fld_mask = ((1 << fld.bit_width) - 1) << fld.bit_offset
-                    if field_bits & fld_mask:
-                        raise DeviceDescriptionError(
-                            f"{fctx}: bitfield overlaps with preceding field"
-                        )
-                    field_bits |= fld_mask
-                return fields
 
-            fields_ = load_fields(r.get("fields", []), f"{rctx}.fields")
+            reg_size = r.get("size", 32)
+            if reg_size not in _VALID_REGISTER_SIZES:
+                raise DeviceDescriptionError(
+                    f"{rctx} ({rname}): invalid register size {reg_size!r}; expected one of {_VALID_REGISTER_SIZES}"
+                )
+            reg_access = _validate_access(r.get("access", "rw"), f"{rctx} ({rname})")
+            reg_reset = _validate_reset(r.get("reset", 0), reg_size, f"{rctx} ({rname})")
+            reg_mod_write = _validate_modified_write(r.get("modified_write", ""), f"{rctx} ({rname})")
+            fields_ = _load_fields(r.get("fields", []), reg_size, f"{rctx}.fields")
+
             aliases = []
             alias_names = set()
             for k, alias in enumerate(r.get("aliases", [])):
@@ -119,25 +174,32 @@ def load_device(path: str, profile: str = "normal") -> model.Device:
                 alias_name = _require(alias, "name", actx)
                 if alias_name in alias_names:
                     raise DeviceDescriptionError(
-                        f"{rctx}: register alias '{alias_name}' declared duplicate"
+                        f"{rctx}: duplicate register alias '{alias_name}'"
                     )
                 alias_names.add(alias_name)
+                alias_access = _validate_access(alias.get("access", reg_access), f"{actx} ({alias_name})")
+                alias_reset = _validate_reset(alias.get("reset", reg_reset), reg_size, f"{actx} ({alias_name})")
+                alias_mod_write = _validate_modified_write(
+                    alias.get("modified_write", reg_mod_write), f"{actx} ({alias_name})"
+                )
                 aliases.append(model.RegisterAlias(
                     name=alias_name,
-                    access=alias.get("access", r.get("access", "rw")),
-                    reset=alias.get("reset", r.get("reset", 0)),
+                    access=alias_access,
+                    reset=alias_reset,
                     description=alias.get("description", ""),
-                    fields=load_fields(alias.get("fields", []), f"{actx}.fields"),
+                    fields=_load_fields(alias.get("fields", []), reg_size, f"{actx}.fields"),
+                    modified_write=alias_mod_write,
                 ))
             registers.append(model.Register(
                 name=rname,
                 offset=offset,
-                size=r.get("size", 32),
-                access=r.get("access", "rw"),
-                reset=r.get("reset", 0),
+                size=reg_size,
+                access=reg_access,
+                reset=reg_reset,
                 description=r.get("description", ""),
                 fields=fields_,
                 aliases=aliases,
+                modified_write=reg_mod_write,
             ))
         registers.sort(key=lambda r: r.offset)
         peripherals.append(model.Peripheral(
@@ -155,20 +217,23 @@ def load_device(path: str, profile: str = "normal") -> model.Device:
         name = _require(irq, "name", ctx)
         if number in seen_irq_numbers:
             raise DeviceDescriptionError(
-                f"IRQ number {number} duplicate between '{name}\" And... \" '{seen_irq_numbers[number]}'"
+                f"Duplicate IRQ number {number} between '{name}' and '{seen_irq_numbers[number]}'"
             )
         seen_irq_numbers[number] = name
-        interrupts.append(model.Interrupt(number=number, name=name, description=irq.get("description", "")))
+        interrupts.append(model.Interrupt(
+            number=number,
+            name=name,
+            description=irq.get("description", ""),
+            peripheral=irq.get("peripheral", ""),
+        ))
     interrupts.sort(key=lambda i: i.number)
 
     num_irq = cpu.extra.get("num_irq")
     if num_irq is not None and interrupts and interrupts[-1].number >= num_irq:
         raise DeviceDescriptionError(
-            f"interrupts have number={interrupts[-1].number} >= cpu.num_irq={num_irq}"
+            f"Interrupt number {interrupts[-1].number} exceeds cpu.num_irq={num_irq}"
         )
 
-    if "privice_parram" in raw:
-        raise DeviceDescriptionError("privice_parram is no longer supported; use profile_param")
     profiles = _load_profiles(raw, memory)
     if profile not in profiles:
         raise DeviceDescriptionError(f"Unknown profile '{profile}'; supported: {', '.join(profiles)}")
@@ -277,7 +342,7 @@ def _check_no_overlap(regions):
     for a, b in zip(sorted_regions, sorted_regions[1:]):
         if a.address + a.size > b.address:
             raise DeviceDescriptionError(
-                f"Memory region '{a.name}' (0x{a.address:08X}+0x{a.size:X}) overlapping. '{b.name}' (0x{b.address:08X})"
+                f"Memory region '{a.name}' (0x{a.address:08X}+0x{a.size:X}) overlaps '{b.name}' (0x{b.address:08X})"
             )
 
 
@@ -304,8 +369,6 @@ def _check_shared_type_register_layout(peripherals):
         for other in group[1:]:
             if _register_signature(other.registers) != first_sig:
                 raise DeviceDescriptionError(
-                    f"Peripheral '{other.name}\" And... \" '{first.name}' same type='{type_name}' "
-                    f"but register layout is different - must be identical (jointly used YAML "
-                    f"anchor, see how UART0..UART4 uses &uart_regs) because the whole group creates 1 "
-                    f"struct C."
+                    f"Peripherals '{other.name}' and '{first.name}' share type='{type_name}' "
+                    f"but have different register layouts; share a YAML anchor so they match the single C struct."
                 )

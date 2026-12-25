@@ -28,7 +28,6 @@ function(neon_mdf_add_freertos TARGET_NAME CONFIG_DIR)
   target_include_directories(freertos_config SYSTEM INTERFACE ${CONFIG_DIR})
   target_compile_definitions(freertos_config INTERFACE projCOVERAGE_TEST=0)
   target_link_libraries(freertos_config INTERFACE ${NEON_MDF_DEVICE_TARGET})
-  target_include_directories(freertos_config INTERFACE ${NEON_MDF_PATH}/components/driver)
 
   set(FREERTOS_PORT ${_freertos_port} CACHE STRING "" FORCE)
   set(FREERTOS_HEAP 4 CACHE STRING "" FORCE)

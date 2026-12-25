@@ -279,31 +279,196 @@ peripherals:
     description: |
       AES-128 - ADVANCED ENCRYPTION STANDARD
       AES : 0x40000000 - 0x4000FFFF (64 KB)
-      Reference: GT32U2086_AES_Specification_v1.0.pdf
+      Reference: GT32U2086 TRM v1.0 Chapter 6
     registers:
-      - {name: VERSION,           offset: 0x000, size: 32, access: ro, reset: 0x00000001, description: "AES IP version register"}
-      - {name: CTRL,              offset: 0x004, size: 32, access: rw, reset: 0x00000000, description: "AES control register"}
-      - {name: STATUS,            offset: 0x008, size: 32, access: ro, reset: 0x00000001, description: "AES status register"}
-      - {name: KEY0,              offset: 0x040, size: 32, access: rw, reset: 0x00000000, description: "AES key bits [31:0]"}
-      - {name: KEY1,              offset: 0x044, size: 32, access: rw, reset: 0x00000000, description: "AES key bits [63:32]"}
-      - {name: KEY2,              offset: 0x048, size: 32, access: rw, reset: 0x00000000, description: "AES key bits [95:64]"}
-      - {name: KEY3,              offset: 0x04C, size: 32, access: rw, reset: 0x00000000, description: "AES key bits [127:96]"}
-      - {name: IV0,               offset: 0x080, size: 32, access: rw, reset: 0x00000000, description: "Initial vector bits [31:0]"}
-      - {name: IV1,               offset: 0x084, size: 32, access: rw, reset: 0x00000000, description: "Initial vector bits [63:32]"}
-      - {name: IV2,               offset: 0x088, size: 32, access: rw, reset: 0x00000000, description: "Initial vector bits [95:64]"}
-      - {name: IV3,               offset: 0x08C, size: 32, access: rw, reset: 0x00000000, description: "Initial vector bits [127:96]"}
-      - {name: DIN0,              offset: 0x0C0, size: 32, access: wo, reset: 0x00000000, description: "Input data bits [31:0]"}
-      - {name: DIN1,              offset: 0x0C4, size: 32, access: wo, reset: 0x00000000, description: "Input data bits [63:32]"}
-      - {name: DIN2,              offset: 0x0C8, size: 32, access: wo, reset: 0x00000000, description: "Input data bits [95:64]"}
-      - {name: DIN3,              offset: 0x0CC, size: 32, access: wo, reset: 0x00000000, description: "Input data bits [127:96]"}
-      - {name: DOUT0,             offset: 0x100, size: 32, access: ro, reset: 0x00000000, description: "Output data bits [31:0]"}
-      - {name: DOUT1,             offset: 0x104, size: 32, access: ro, reset: 0x00000000, description: "Output data bits [63:32]"}
-      - {name: DOUT2,             offset: 0x108, size: 32, access: ro, reset: 0x00000000, description: "Output data bits [95:64]"}
-      - {name: DOUT3,             offset: 0x10C, size: 32, access: ro, reset: 0x00000000, description: "Output data bits [127:96]"}
-      - {name: CTR0,              offset: 0x140, size: 32, access: rw, reset: 0x00000000, description: "Counter bits [31:0] / CFB segment length"}
-      - {name: CTR1,              offset: 0x144, size: 32, access: rw, reset: 0x00000000, description: "Counter bits [63:32]"}
-      - {name: CTR2,              offset: 0x148, size: 32, access: rw, reset: 0x00000000, description: "Counter bits [95:64]"}
-      - {name: CTR3,              offset: 0x14C, size: 32, access: rw, reset: 0x00000000, description: "Counter bits [127:96]"}
+      - name: VERSION
+        offset: 0x000
+        size: 32
+        access: ro
+        reset: 0x00000001
+        description: "AES IP version register"
+        fields:
+          - {name: VERSION, bit_offset: 0, bit_width: 32, description: "AES module revision number"}
+      - name: CTRL
+        offset: 0x004
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "AES control register"
+        fields:
+          - {name: CIPHER_EN,   bit_offset: 0, bit_width: 1, description: "Start encryption (self-clearing)"}
+          - {name: DECIPHER_EN, bit_offset: 1, bit_width: 1, description: "Start decryption (self-clearing)"}
+          - {name: CHAIN_EN,    bit_offset: 2, bit_width: 1, description: "Chained operation enable: 0=load IV/CTR, 1=continue internal state"}
+          - {name: MODE,        bit_offset: 3, bit_width: 3, description: "Mode: 000=ECB, 001=CBC, 010=CFB, 011=OFB, 100=CTR"}
+      - name: STATUS
+        offset: 0x008
+        size: 32
+        access: ro
+        reset: 0x00000001
+        description: "AES status register"
+        fields:
+          - {name: READY,    bit_offset: 0, bit_width: 1, description: "Module ready: 0=processing, 1=idle or complete"}
+          - {name: DONE_INT, bit_offset: 1, bit_width: 1, description: "Operation complete interrupt status"}
+      - name: KEY0
+        offset: 0x040
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "AES key bits [31:0]"
+        fields:
+          - {name: KEY_WORD0, bit_offset: 0, bit_width: 32, description: "Key word 0 (bits [31:0])"}
+      - name: KEY1
+        offset: 0x044
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "AES key bits [63:32]"
+        fields:
+          - {name: KEY_WORD1, bit_offset: 0, bit_width: 32, description: "Key word 1 (bits [63:32])"}
+      - name: KEY2
+        offset: 0x048
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "AES key bits [95:64]"
+        fields:
+          - {name: KEY_WORD2, bit_offset: 0, bit_width: 32, description: "Key word 2 (bits [95:64])"}
+      - name: KEY3
+        offset: 0x04C
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "AES key bits [127:96]"
+        fields:
+          - {name: KEY_WORD3, bit_offset: 0, bit_width: 32, description: "Key word 3 (bits [127:96])"}
+      - name: IV0
+        offset: 0x080
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "Initial vector bits [31:0]"
+        fields:
+          - {name: IV_WORD0, bit_offset: 0, bit_width: 32, description: "Initialization vector word 0 (bits [31:0])"}
+      - name: IV1
+        offset: 0x084
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "Initial vector bits [63:32]"
+        fields:
+          - {name: IV_WORD1, bit_offset: 0, bit_width: 32, description: "Initialization vector word 1 (bits [63:32])"}
+      - name: IV2
+        offset: 0x088
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "Initial vector bits [95:64]"
+        fields:
+          - {name: IV_WORD2, bit_offset: 0, bit_width: 32, description: "Initialization vector word 2 (bits [95:64])"}
+      - name: IV3
+        offset: 0x08C
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "Initial vector bits [127:96]"
+        fields:
+          - {name: IV_WORD3, bit_offset: 0, bit_width: 32, description: "Initialization vector word 3 (bits [127:96])"}
+      - name: DIN0
+        offset: 0x0C0
+        size: 32
+        access: wo
+        reset: 0x00000000
+        description: "Input data bits [31:0]"
+        fields:
+          - {name: DIN_WORD0, bit_offset: 0, bit_width: 32, description: "Input data word 0 (bits [31:0])"}
+      - name: DIN1
+        offset: 0x0C4
+        size: 32
+        access: wo
+        reset: 0x00000000
+        description: "Input data bits [63:32]"
+        fields:
+          - {name: DIN_WORD1, bit_offset: 0, bit_width: 32, description: "Input data word 1 (bits [63:32])"}
+      - name: DIN2
+        offset: 0x0C8
+        size: 32
+        access: wo
+        reset: 0x00000000
+        description: "Input data bits [95:64]"
+        fields:
+          - {name: DIN_WORD2, bit_offset: 0, bit_width: 32, description: "Input data word 2 (bits [95:64])"}
+      - name: DIN3
+        offset: 0x0CC
+        size: 32
+        access: wo
+        reset: 0x00000000
+        description: "Input data bits [127:96]"
+        fields:
+          - {name: DIN_WORD3, bit_offset: 0, bit_width: 32, description: "Input data word 3 (bits [127:96])"}
+      - name: DOUT0
+        offset: 0x100
+        size: 32
+        access: ro
+        reset: 0x00000000
+        description: "Output data bits [31:0]"
+        fields:
+          - {name: DOUT_WORD0, bit_offset: 0, bit_width: 32, description: "Output data word 0 (bits [31:0])"}
+      - name: DOUT1
+        offset: 0x104
+        size: 32
+        access: ro
+        reset: 0x00000000
+        description: "Output data bits [63:32]"
+        fields:
+          - {name: DOUT_WORD1, bit_offset: 0, bit_width: 32, description: "Output data word 1 (bits [63:32])"}
+      - name: DOUT2
+        offset: 0x108
+        size: 32
+        access: ro
+        reset: 0x00000000
+        description: "Output data bits [95:64]"
+        fields:
+          - {name: DOUT_WORD2, bit_offset: 0, bit_width: 32, description: "Output data word 2 (bits [95:64])"}
+      - name: DOUT3
+        offset: 0x10C
+        size: 32
+        access: ro
+        reset: 0x00000000
+        description: "Output data bits [127:96]"
+        fields:
+          - {name: DOUT_WORD3, bit_offset: 0, bit_width: 32, description: "Output data word 3 (bits [127:96])"}
+      - name: CTR0
+        offset: 0x140
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "Counter bits [31:0] / CFB segment length in bits [3:0]"
+        fields:
+          - {name: CTR_WORD0, bit_offset: 0, bit_width: 32, description: "Counter word 0 (CTR mode); bits [3:0] select CFB segment size"}
+      - name: CTR1
+        offset: 0x144
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "Counter bits [63:32]"
+        fields:
+          - {name: CTR_WORD1, bit_offset: 0, bit_width: 32, description: "Counter word 1 (bits [63:32])"}
+      - name: CTR2
+        offset: 0x148
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "Counter bits [95:64]"
+        fields:
+          - {name: CTR_WORD2, bit_offset: 0, bit_width: 32, description: "Counter word 2 (bits [95:64])"}
+      - name: CTR3
+        offset: 0x14C
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "Counter bits [127:96]"
+        fields:
+          - {name: CTR_WORD3, bit_offset: 0, bit_width: 32, description: "Counter word 3 (bits [127:96])"}
 
   - name: QSPI_APB
     base: 0x44000000
@@ -311,35 +476,286 @@ peripherals:
     description: |
       QSPI - QUAD SERIAL PERIPHERAL INTERFACE CONTROLLER
       QSPI_APB : 0x44000000 - 0x4400FFFF (64 KB)
-      Reference: dti_qspi_ug_rev0p0p1.pdf
+      Reference: GT32U2086 TRM v1.0 Chapter 7
     registers:
-      - {name: TX,                offset: 0x000, size: 32, access: rw, reset: 0x00000000, description: "Transmit register"}
-      - {name: CCR,               offset: 0x004, size: 32, access: rw, reset: 0x03A0EC00, description: "Command configuration register"}
-      - {name: DLR,               offset: 0x008, size: 32, access: rw, reset: 0x00000000, description: "Data length register"}
-      - {name: AR,                offset: 0x00C, size: 32, access: rw, reset: 0x00000000, description: "Address register"}
-      - {name: ABR,               offset: 0x010, size: 32, access: rw, reset: 0x00000000, description: "Alternate-byte register"}
-      - {name: SSR,               offset: 0x014, size: 32, access: rw, reset: 0x00000002, description: "Slave select register"}
-      - {name: SMR,               offset: 0x018, size: 32, access: rw, reset: 0x00000000, description: "Polling status mask register"}
-      - {name: SMPR,              offset: 0x01C, size: 32, access: rw, reset: 0x00000000, description: "Polling status match pattern register"}
-      - {name: CFG,               offset: 0x020, size: 32, access: rw, reset: 0x00001C30, description: "QSPI configuration register"}
-      - {name: CAR,               offset: 0x024, size: 32, access: rw, reset: 0x00000000, description: "QSPI abort control register"}
-      - {name: STT,               offset: 0x028, size: 32, access: ro, reset: 0x00000000, description: "QSPI status register"}
-      - {name: IMR,               offset: 0x02C, size: 32, access: rw, reset: 0x00000000, description: "Interrupt mask register"}
-      - {name: RISR,              offset: 0x030, size: 32, access: ro, reset: 0x00000000, description: "Raw interrupt status register"}
-      - {name: MISR,              offset: 0x034, size: 32, access: ro, reset: 0x00000000, description: "Masked interrupt status register"}
-      - {name: ICR,               offset: 0x038, size: 32, access: wo, reset: 0x00000000, description: "Interrupt clear register (W1C)"}
-      - {name: FIFO,              offset: 0x03C, size: 32, access: rw, reset: 0x301FC07F, description: "FIFO programmed level register"}
-      - {name: SCLK,              offset: 0x040, size: 32, access: rw, reset: 0x00000000, description: "QSPI clock divider register"}
-      - {name: TREG0,             offset: 0x044, size: 32, access: rw, reset: 0x00000000, description: "Timing register 0"}
-      - {name: TREG1,             offset: 0x048, size: 32, access: rw, reset: 0x00000000, description: "Timing register 1"}
-      - {name: TREG2,             offset: 0x04C, size: 32, access: rw, reset: 0x00200000, description: "Timing register 2"}
-      - {name: TREG3,             offset: 0x050, size: 32, access: rw, reset: 0x00000001, description: "Timing register 3"}
-      - {name: PHYCFG,            offset: 0x054, size: 32, access: rw, reset: 0x00002800, description: "PHY configuration register"}
-      - {name: PHYFCLK,           offset: 0x058, size: 32, access: rw, reset: 0x00000000, description: "PHY feedback clock control register"}
-      - {name: RX,                offset: 0x05C, size: 32, access: ro, reset: 0x00000000, description: "Receive register"}
-      - {name: PHYSTT,            offset: 0x060, size: 32, access: ro, reset: 0x00000000, description: "PHY status register"}
-      - {name: DMACTRL,           offset: 0x064, size: 32, access: rw, reset: 0x00000000, description: "DMA control register"}
-      - {name: DMASTT,            offset: 0x068, size: 32, access: ro, reset: 0x00000000, description: "DMA status register"}
+      - name: TX
+        offset: 0x000
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "Transmit register"
+        fields:
+          - {name: TX_DATA, bit_offset: 0, bit_width: 32, description: "Transmit data word; first byte sent is in bits [7:0]"}
+      - name: CCR
+        offset: 0x004
+        size: 32
+        access: rw
+        reset: 0x03A0EC00
+        description: "Command configuration register"
+        fields:
+          - {name: INST,      bit_offset: 0,  bit_width: 8, description: "8-bit instruction opcode"}
+          - {name: INST_MODE, bit_offset: 8,  bit_width: 2, description: "Instruction phase width: 00=none, 01=1-line, 10=2-line, 11=4-line"}
+          - {name: ADDR_MODE, bit_offset: 10, bit_width: 2, description: "Address phase width: 00=none, 01=1-line, 10=2-line, 11=4-line"}
+          - {name: ADSIZE,    bit_offset: 12, bit_width: 2, description: "Address size: 00=1B, 01=2B, 10=3B, 11=4B"}
+          - {name: ALT_MODE,  bit_offset: 14, bit_width: 2, description: "Alternate-byte phase width: 00=none, 01=1-line, 10=2-line, 11=4-line"}
+          - {name: ABSIZE,    bit_offset: 16, bit_width: 2, description: "Alternate-byte size: 00=1B, 01=2B, 10=3B, 11=4B"}
+          - {name: DCYC,      bit_offset: 18, bit_width: 5, description: "Dummy-cycle count (0-31)"}
+          - {name: DATA_MODE, bit_offset: 23, bit_width: 2, description: "Data phase width: 00=none, 01=1-line, 10=2-line, 11=4-line"}
+          - {name: RX_EN,     bit_offset: 25, bit_width: 1, description: "Data direction: 0=transmit (TX), 1=receive (RX)"}
+          - {name: SIOO,      bit_offset: 26, bit_width: 1, description: "Send instruction only once: 0=every command, 1=first command only"}
+      - name: DLR
+        offset: 0x008
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "Data length register"
+        fields:
+          - {name: DATA_LEN, bit_offset: 0, bit_width: 32, description: "Number of data bytes minus 1 (0xFFFFFFFF=undefined length)"}
+      - name: AR
+        offset: 0x00C
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "Address register"
+        fields:
+          - {name: ADDR, bit_offset: 0, bit_width: 32, description: "Address sent in the address phase"}
+      - name: ABR
+        offset: 0x010
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "Alternate-byte register"
+        fields:
+          - {name: ALT_BYTE, bit_offset: 0, bit_width: 32, description: "Alternate bytes sent in the alternate-byte phase"}
+      - name: SSR
+        offset: 0x014
+        size: 32
+        access: rw
+        reset: 0x00000002
+        description: "Slave select register"
+        fields:
+          - {name: SS, bit_offset: 0, bit_width: 2, description: "Active-low one-hot slave select vector (keep reset 0b10 for QSSN)"}
+      - name: SMR
+        offset: 0x018
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "Polling status mask register"
+        fields:
+          - {name: STATUS_MASK, bit_offset: 0, bit_width: 16, description: "Mask for received status bits in auto-polling mode"}
+      - name: SMPR
+        offset: 0x01C
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "Polling status match pattern register"
+        fields:
+          - {name: STATUS_MATCH, bit_offset: 0, bit_width: 16, description: "Expected match pattern in auto-polling mode"}
+      - name: CFG
+        offset: 0x020
+        size: 32
+        access: rw
+        reset: 0x00001C30
+        description: "QSPI configuration register"
+        fields:
+          - {name: CPOL,         bit_offset: 0,  bit_width: 1, description: "Clock polarity: 0=idle low, 1=idle high (match CPHA)"}
+          - {name: CPHA,         bit_offset: 1,  bit_width: 1, description: "Clock phase: 0=sample leading edge, 1=sample trailing edge (match CPOL)"}
+          - {name: DDR,          bit_offset: 2,  bit_width: 2, description: "Data rate: 00=SDR all, 01=SDR inst/DDR rest, 11=DDR all"}
+          - {name: FMODE,        bit_offset: 4,  bit_width: 2, description: "Functional mode: 01=indirect, 10=auto-polling, 11=memory-mapped"}
+          - {name: STATUS_MMODE, bit_offset: 6,  bit_width: 1, description: "Polling match mode: 0=AND all bits, 1=OR any bit"}
+          - {name: DMA_EN,       bit_offset: 7,  bit_width: 1, description: "DMA enable in indirect mode"}
+          - {name: TC_EN,        bit_offset: 8,  bit_width: 1, description: "Memory-mapped timeout counter enable"}
+          - {name: WRAP,         bit_offset: 10, bit_width: 3, description: "Wrap size: 000=8B, 001=16B, 010=32B, 011=64B, 1xx=continuous"}
+          - {name: SSHIFT,       bit_offset: 13, bit_width: 1, description: "Sample shift (+0.5 SCK delay; keep 0 in DDR mode)"}
+          - {name: DDR_SSHIFT,   bit_offset: 14, bit_width: 2, description: "DDR receive sample shift in half SCK cycles"}
+          - {name: CSBOUND,      bit_offset: 16, bit_width: 5, description: "Chip-select boundary 2^N bytes in memory-mapped mode (0=off, >=3)"}
+      - name: CAR
+        offset: 0x024
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "QSPI abort control register"
+        fields:
+          - {name: ABORT, bit_offset: 0, bit_width: 1, description: "Abort active sequence and flush FIFOs (self-clearing)"}
+      - name: STT
+        offset: 0x028
+        size: 32
+        access: ro
+        reset: 0x00000000
+        description: "QSPI status register"
+        fields:
+          - {name: BUSY, bit_offset: 0, bit_width: 1, description: "Command sequence active flag"}
+      - name: IMR
+        offset: 0x02C
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "Interrupt mask register (bit 2 reserved; bits [14:3] shifted vs RISR/MISR)"
+        fields:
+          - {name: SMIM,               bit_offset: 0,  bit_width: 1, description: "Status match interrupt mask"}
+          - {name: TCIM,               bit_offset: 1,  bit_width: 1, description: "Transfer complete interrupt mask"}
+          - {name: TXFF_FULL_IM,       bit_offset: 3,  bit_width: 1, description: "TX FIFO full interrupt mask"}
+          - {name: TXFF_EMPTY_IM,      bit_offset: 4,  bit_width: 1, description: "TX FIFO empty interrupt mask"}
+          - {name: RXFF_FULL_IM,       bit_offset: 5,  bit_width: 1, description: "RX FIFO full interrupt mask"}
+          - {name: RXFF_EMPTY_IM,      bit_offset: 6,  bit_width: 1, description: "RX FIFO empty interrupt mask"}
+          - {name: CMDFF_FULL_IM,      bit_offset: 7,  bit_width: 1, description: "Command FIFO full interrupt mask"}
+          - {name: CMDFF_EMPTY_IM,     bit_offset: 8,  bit_width: 1, description: "Command FIFO empty interrupt mask"}
+          - {name: TXFF_PROG_FULL_IM,  bit_offset: 9,  bit_width: 1, description: "TX FIFO programmed full level interrupt mask"}
+          - {name: TXFF_PROG_EMPTY_IM, bit_offset: 10, bit_width: 1, description: "TX FIFO programmed empty level interrupt mask"}
+          - {name: RXFF_PROG_FULL_IM,  bit_offset: 11, bit_width: 1, description: "RX FIFO programmed full level interrupt mask"}
+          - {name: RXFF_PROG_EMPTY_IM, bit_offset: 12, bit_width: 1, description: "RX FIFO programmed empty level interrupt mask"}
+          - {name: CMDFF_PROG_FULL_IM, bit_offset: 13, bit_width: 1, description: "Command FIFO programmed full level interrupt mask"}
+          - {name: CMDFF_PROG_EMPTY_IM, bit_offset: 14, bit_width: 1, description: "Command FIFO programmed empty level interrupt mask"}
+      - name: RISR
+        offset: 0x030
+        size: 32
+        access: ro
+        reset: 0x00000000
+        description: "Raw interrupt status register"
+        fields:
+          - {name: SMRIS,               bit_offset: 0,  bit_width: 1, description: "Status match raw interrupt status"}
+          - {name: TCRIS,               bit_offset: 1,  bit_width: 1, description: "Transfer complete raw interrupt status"}
+          - {name: TXFF_FULL_RIS,       bit_offset: 2,  bit_width: 1, description: "TX FIFO full raw status"}
+          - {name: TXFF_EMPTY_RIS,      bit_offset: 3,  bit_width: 1, description: "TX FIFO empty raw status"}
+          - {name: RXFF_FULL_RIS,       bit_offset: 4,  bit_width: 1, description: "RX FIFO full raw status"}
+          - {name: RXFF_EMPTY_RIS,      bit_offset: 5,  bit_width: 1, description: "RX FIFO empty raw status"}
+          - {name: CMDFF_FULL_RIS,      bit_offset: 6,  bit_width: 1, description: "Command FIFO full raw status"}
+          - {name: CMDFF_EMPTY_RIS,     bit_offset: 7,  bit_width: 1, description: "Command FIFO empty raw status"}
+          - {name: TXFF_PROG_FULL_RIS,  bit_offset: 8,  bit_width: 1, description: "TX FIFO programmed full level raw status"}
+          - {name: TXFF_PROG_EMPTY_RIS, bit_offset: 9,  bit_width: 1, description: "TX FIFO programmed empty level raw status"}
+          - {name: RXFF_PROG_FULL_RIS,  bit_offset: 10, bit_width: 1, description: "RX FIFO programmed full level raw status"}
+          - {name: RXFF_PROG_EMPTY_RIS, bit_offset: 11, bit_width: 1, description: "RX FIFO programmed empty level raw status"}
+          - {name: CMDFF_PROG_FULL_RIS, bit_offset: 12, bit_width: 1, description: "Command FIFO programmed full level raw status"}
+          - {name: CMDFF_PROG_EMPTY_RIS, bit_offset: 13, bit_width: 1, description: "Command FIFO programmed empty level raw status"}
+      - name: MISR
+        offset: 0x034
+        size: 32
+        access: ro
+        reset: 0x00000000
+        description: "Masked interrupt status register"
+        fields:
+          - {name: SMMIS,               bit_offset: 0,  bit_width: 1, description: "Status match masked interrupt status"}
+          - {name: TCMIS,               bit_offset: 1,  bit_width: 1, description: "Transfer complete masked interrupt status"}
+          - {name: TXFF_FULL_MIS,       bit_offset: 2,  bit_width: 1, description: "TX FIFO full masked interrupt status"}
+          - {name: TXFF_EMPTY_MIS,      bit_offset: 3,  bit_width: 1, description: "TX FIFO empty masked interrupt status"}
+          - {name: RXFF_FULL_MIS,       bit_offset: 4,  bit_width: 1, description: "RX FIFO full masked interrupt status"}
+          - {name: RXFF_EMPTY_MIS,      bit_offset: 5,  bit_width: 1, description: "RX FIFO empty masked interrupt status"}
+          - {name: CMDFF_FULL_MIS,      bit_offset: 6,  bit_width: 1, description: "Command FIFO full masked interrupt status"}
+          - {name: CMDFF_EMPTY_MIS,     bit_offset: 7,  bit_width: 1, description: "Command FIFO empty masked interrupt status"}
+          - {name: TXFF_PROG_FULL_MIS,  bit_offset: 8,  bit_width: 1, description: "TX FIFO programmed full level masked status"}
+          - {name: TXFF_PROG_EMPTY_MIS, bit_offset: 9,  bit_width: 1, description: "TX FIFO programmed empty level masked status"}
+          - {name: RXFF_PROG_FULL_MIS,  bit_offset: 10, bit_width: 1, description: "RX FIFO programmed full level masked status"}
+          - {name: RXFF_PROG_EMPTY_MIS, bit_offset: 11, bit_width: 1, description: "RX FIFO programmed empty level masked status"}
+          - {name: CMDFF_PROG_FULL_MIS, bit_offset: 12, bit_width: 1, description: "Command FIFO programmed full level masked status"}
+          - {name: CMDFF_PROG_EMPTY_MIS, bit_offset: 13, bit_width: 1, description: "Command FIFO programmed empty level masked status"}
+      - name: ICR
+        offset: 0x038
+        size: 32
+        access: wo
+        reset: 0x00000000
+        description: "Interrupt clear register (W1C)"
+        fields:
+          - {name: SMIC,   bit_offset: 0, bit_width: 1, description: "Clear SMRIS flag in RISR"}
+          - {name: TCIC,   bit_offset: 1, bit_width: 1, description: "Clear TCRIS flag in RISR"}
+          - {name: DMADIC, bit_offset: 2, bit_width: 1, description: "Clear DMA_TRAN_DONE flag in DMASTT"}
+      - name: FIFO
+        offset: 0x03C
+        size: 32
+        access: rw
+        reset: 0x301FC07F
+        description: "FIFO programmed level register"
+        fields:
+          - {name: TXFF_PROG_FLVL,  bit_offset: 0,  bit_width: 7, description: "TX FIFO programmed full level"}
+          - {name: TXFF_PROG_ELVL,  bit_offset: 7,  bit_width: 7, description: "TX FIFO programmed empty level"}
+          - {name: RXFF_PROG_FLVL,  bit_offset: 14, bit_width: 7, description: "RX FIFO programmed full level"}
+          - {name: RXFF_PROG_ELVL,  bit_offset: 21, bit_width: 7, description: "RX FIFO programmed empty level"}
+          - {name: CMDFF_PROG_FLVL, bit_offset: 28, bit_width: 2, description: "Command FIFO programmed full level"}
+          - {name: CMDFF_PROG_ELVL, bit_offset: 30, bit_width: 2, description: "Command FIFO programmed empty level"}
+      - name: SCLK
+        offset: 0x040
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "QSPI clock divider register"
+        fields:
+          - {name: DIV, bit_offset: 0, bit_width: 3, description: "Serial clock divider: 2^(DIV+1) (0=div2 .. 7=div256)"}
+      - name: TREG0
+        offset: 0x044
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "Timing register 0"
+        fields:
+          - {name: T_SS2CK, bit_offset: 0,  bit_width: 16, description: "Chip-select assertion to first SCK edge delay"}
+          - {name: T_CK2SS, bit_offset: 16, bit_width: 16, description: "Last SCK edge to chip-select release delay"}
+      - name: TREG1
+        offset: 0x048
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "Timing register 1"
+        fields:
+          - {name: T_CMD2CMD,      bit_offset: 0,  bit_width: 16, description: "Minimum delay between two commands"}
+          - {name: T_POLLING_RATE, bit_offset: 16, bit_width: 16, description: "Interval between status reads in auto-polling mode"}
+      - name: TREG2
+        offset: 0x04C
+        size: 32
+        access: rw
+        reset: 0x00200000
+        description: "Timing register 2 (bits [31:16] reserved; keep reset value 0x0020)"
+        fields:
+          - {name: T_TIMEOUT, bit_offset: 0, bit_width: 16, description: "Memory-mapped prefetch chip-select release timeout"}
+      - name: TREG3
+        offset: 0x050
+        size: 32
+        access: rw
+        reset: 0x00000001
+        description: "Reserved timing register 3; keep reset value"
+      - name: PHYCFG
+        offset: 0x054
+        size: 32
+        access: rw
+        reset: 0x00002800
+        description: "Reserved PHY configuration register; keep reset value"
+      - name: PHYFCLK
+        offset: 0x058
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "Reserved PHY feedback clock control register; keep reset value"
+      - name: RX
+        offset: 0x05C
+        size: 32
+        access: ro
+        reset: 0x00000000
+        description: "Receive register"
+        fields:
+          - {name: RX_DATA, bit_offset: 0, bit_width: 32, description: "Received data word; first byte received is in bits [7:0]"}
+      - name: PHYSTT
+        offset: 0x060
+        size: 32
+        access: ro
+        reset: 0x00000000
+        description: "Reserved PHY status register"
+      - name: DMACTRL
+        offset: 0x064
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "DMA control register"
+        fields:
+          - {name: DMA_DIRECTION, bit_offset: 0, bit_width: 1,  description: "DMA direction: 0=transmit (TX), 1=receive (RX)"}
+          - {name: MAX_BURST_LEN, bit_offset: 1, bit_width: 2,  description: "Burst length: 00=2, 01=4, 10=8, 11=16 transfers"}
+          - {name: BURST_MODE,    bit_offset: 3, bit_width: 1,  description: "Burst mode: 0=single transfers, 1=burst transfers"}
+          - {name: TOTAL_BYTES,   bit_offset: 4, bit_width: 28, description: "Total DMA transfer bytes (multiple of 4)"}
+      - name: DMASTT
+        offset: 0x068
+        size: 32
+        access: ro
+        reset: 0x00000000
+        description: "DMA status register"
+        fields:
+          - {name: DMA_TRAN_DONE, bit_offset: 0, bit_width: 1, description: "DMA transfer complete; clear via ICR.DMADIC"}
 
   - name: SYSCSR
     base: 0x44010000
@@ -362,205 +778,365 @@ peripherals:
         size: 32
         access: rw
         reset: 0x00000000
-        description: "IO Mux Register: 16 two-bit fields in bit[31:0]"
+        description: "Left I/O Configuration (selectors 0..15)"
         fields:
-          - {name: MODE, bit_offset: 0, bit_width: 32, description: "Sixteen 2-bit mux fields; field n is located at 2*n"}
+          - {name: GPIOA_0, bit_offset: 10, bit_width: 2, description: "Pin 6 mux: 00=TDI, 01=GPIOA_0, 10=PWM_T4"}
+          - {name: GPIOA_1, bit_offset: 22, bit_width: 2, description: "Pin 11 mux: 00=TSM, 01=GPIOA_1, 10=PWM_T5"}
+          - {name: GPIOA_2, bit_offset: 24, bit_width: 2, description: "Pin 12 mux: 00=TDO, 01=GPIOA_2, 10=TXD_2"}
+          - {name: GPIOA_3, bit_offset: 26, bit_width: 2, description: "Pin 13 mux: 00=TRSTN, 01=GPIOA_3, 10=RXD_2"}
+          - {name: GPIOA_4, bit_offset: 28, bit_width: 2, description: "Pin 14 mux: 00=TCLK, 01=GPIOA_4"}
       - name: BOT_IO_CFG
         offset: 0x014
         size: 32
         access: rw
         reset: 0x00000000
-        description: "IO Mux Register: 16 two-bit fields in bit[31:0]"
+        description: "Bottom I/O Configuration (selectors 0..15)"
         fields:
-          - {name: MODE, bit_offset: 0, bit_width: 32, description: "Sixteen 2-bit mux fields; field n is located at 2*n"}
+          - {name: GPIOB_0, bit_offset: 0,  bit_width: 2, description: "Pin 21 mux: 00=GPIOB_0, 01=MISO_1"}
+          - {name: GPIOB_1, bit_offset: 2,  bit_width: 2, description: "Pin 22 mux: 00=GPIOB_1, 01=MOSI_1"}
+          - {name: GPIOB_2, bit_offset: 4,  bit_width: 2, description: "Pin 23 mux: 00=GPIOB_2, 01=SSN_1"}
+          - {name: GPIOB_3, bit_offset: 6,  bit_width: 2, description: "Pin 24 mux: 00=GPIOB_3, 01=TXD_3"}
+          - {name: GPIOB_4, bit_offset: 8,  bit_width: 2, description: "Pin 25 mux: 00=GPIOB_4, 01=RXD_3"}
+          - {name: GPIOB_5, bit_offset: 10, bit_width: 2, description: "Pin 26 mux: 00=GPIOB_5, 01=TXD_4"}
+          - {name: GPIOE_4, bit_offset: 12, bit_width: 2, description: "Pin 27 mux: 00=GPIOE_4"}
       - name: RIGHT_IO_CFG
         offset: 0x018
         size: 32
         access: rw
         reset: 0x00000000
-        description: "IO Mux Register: 16 two-bit fields in bit[31:0]"
+        description: "Right I/O Configuration (selectors 0..15)"
         fields:
-          - {name: MODE, bit_offset: 0, bit_width: 32, description: "Sixteen 2-bit mux fields; field n is located at 2*n"}
+          - {name: GPIOB_6, bit_offset: 14, bit_width: 2, description: "Pin 48 mux: 00=GPIOB_6, 01=RXD_4, 10=PWM_T0"}
+          - {name: GPIOB_7, bit_offset: 16, bit_width: 2, description: "Pin 49 mux: 00=GPIOB_7, 01=PWM_T1"}
+          - {name: GPIOC_0, bit_offset: 18, bit_width: 2, description: "Pin 51 mux: 00=TXD_0, 01=GPIOC_0"}
+          - {name: GPIOC_1, bit_offset: 20, bit_width: 2, description: "Pin 52 mux: 00=RXD_0, 01=GPIOC_1"}
       - name: TOP_IO_CFG
         offset: 0x01C
         size: 32
         access: rw
         reset: 0x00000000
-        description: "IO Mux Register: 16 two-bit fields in bit[31:0]"
+        description: "Top I/O Configuration (selectors 0..15)"
         fields:
-          - {name: MODE, bit_offset: 0, bit_width: 32, description: "Sixteen 2-bit mux fields; field n is located at 2*n"}
+          - {name: GPIOC_5, bit_offset: 0,  bit_width: 2, description: "Pin 61 mux: 00=GPIOC_5, 01=MISO_0"}
+          - {name: GPIOC_6, bit_offset: 2,  bit_width: 2, description: "Pin 62 mux: 00=GPIOC_6, 01=MOSI_0"}
+          - {name: GPIOC_7, bit_offset: 4,  bit_width: 2, description: "Pin 63 mux: 00=GPIOC_7, 01=SSN_0"}
+          - {name: GPIOD_0, bit_offset: 6,  bit_width: 2, description: "Pin 67 mux: 00=QSD_3, 01=GPIOD_0"}
+          - {name: GPIOD_1, bit_offset: 16, bit_width: 2, description: "Pin 68 mux: 00=QSCK, 01=GPIOD_1"}
+          - {name: GPIOD_2, bit_offset: 18, bit_width: 2, description: "Pin 69 mux: 00=QSD_2, 01=GPIOD_2"}
+          - {name: GPIOD_3, bit_offset: 20, bit_width: 2, description: "Pin 70 mux: 00=QSD_1, 01=GPIOD_3"}
+          - {name: GPIOD_4, bit_offset: 22, bit_width: 2, description: "Pin 71 mux: 00=QSD_0, 01=GPIOD_4"}
+          - {name: GPIOD_5, bit_offset: 24, bit_width: 2, description: "Pin 72 mux: 00=QSSN, 01=GPIOD_5"}
+          - {name: GPIOD_6, bit_offset: 26, bit_width: 2, description: "Pin 73 mux: 00=GPIOD_6, 01=PWM_0"}
+          - {name: GPIOD_7, bit_offset: 28, bit_width: 2, description: "Pin 74 mux: 00=GPIOD_7, 01=PWM_1"}
+          - {name: GPIOE_0, bit_offset: 30, bit_width: 2, description: "Pin 75 mux: 00=PLL_CLK_OUT, 01=GPIOE_0"}
       - name: LEFT_PAD_CTRL0
         offset: 0x020
         size: 32
         access: rw
         reset: 0x00F86C3F
-        description: "Pad Control Register bit[11:0] IE | bit[23:12] PE (active-low pull enable)"
+        description: "Left Pad Input and Pull Enable (IE=input enable, PE=active-low pull enable)"
         fields:
-          - {name: IE, bit_offset: 0, bit_width: 12, description: "Enable the digital input path, one bit per pad"}
-          - {name: PE, bit_offset: 12, bit_width: 12, description: "Pull-cell control active-low: 0=enabled, 1=disabled"}
+          - {name: IE_GPIOA_0, bit_offset: 5,  bit_width: 1, description: "Pin 6 digital input enable"}
+          - {name: IE_GPIOA_1, bit_offset: 11, bit_width: 1, description: "Pin 11 digital input enable"}
+          - {name: PE_GPIOA_0, bit_offset: 17, bit_width: 1, description: "Pin 6 pull disable (active-low: 0=enabled, 1=no pull)"}
+          - {name: PE_GPIOA_1, bit_offset: 23, bit_width: 1, description: "Pin 11 pull disable (active-low: 0=enabled, 1=no pull)"}
       - name: LEFT_PAD_CTRL1
         offset: 0x024
         size: 32
         access: rw
         reset: 0x00FFFFFF
-        description: "Pad Control Register bit[11:0] DS"
+        description: "Left Pad Coarse Drive Selection"
         fields:
-          - {name: DS, bit_offset: 0, bit_width: 12, description: "Coarse drive strength: 0=low, 1=high"}
+          - {name: DS_GPIOA_0, bit_offset: 5,  bit_width: 1, description: "Pin 6 coarse drive: 0=lower, 1=higher"}
+          - {name: DS_GPIOA_1, bit_offset: 11, bit_width: 1, description: "Pin 11 coarse drive: 0=lower, 1=higher"}
       - name: LEFT_PAD_CTRL2
         offset: 0x028
         size: 32
         access: rw
         reset: 0x00000000
-        description: "Pad Control Register bit[11:0] SL | bit[23:12] CS"
+        description: "Left Pad Slew and Schmitt Control"
         fields:
-          - {name: SL, bit_offset: 0, bit_width: 12, description: "Slew rate: 0=slow, 1=fast"}
-          - {name: CS, bit_offset: 12, bit_width: 12, description: "Schmitt trigger: 0=disabled, 1=enabled"}
+          - {name: SL_GPIOA_0, bit_offset: 5,  bit_width: 1, description: "Pin 6 slew rate: 0=slow, 1=fast"}
+          - {name: SL_GPIOA_1, bit_offset: 11, bit_width: 1, description: "Pin 11 slew rate: 0=slow, 1=fast"}
+          - {name: CS_GPIOA_0, bit_offset: 17, bit_width: 1, description: "Pin 6 Schmitt trigger enable"}
+          - {name: CS_GPIOA_1, bit_offset: 23, bit_width: 1, description: "Pin 11 Schmitt trigger enable"}
       - name: LEFT_PAD_CTRL3
         offset: 0x02C
         size: 32
         access: rw
         reset: 0x00000000
-        description: "Pad Control Register bit[11:0] PD | bit[23:12] PU"
+        description: "Left Pad Pull Direction"
         fields:
-          - {name: PD, bit_offset: 0, bit_width: 12, description: "Select pull-down, one bit per pad"}
-          - {name: PU, bit_offset: 12, bit_width: 12, description: "Select pull-up, one bit per pad"}
+          - {name: PD_GPIOA_0, bit_offset: 5,  bit_width: 1, description: "Pin 6 pull-down select (when PE=0)"}
+          - {name: PD_GPIOA_1, bit_offset: 11, bit_width: 1, description: "Pin 11 pull-down select (when PE=0)"}
+          - {name: PU_GPIOA_0, bit_offset: 17, bit_width: 1, description: "Pin 6 pull-up select (when PE=0)"}
+          - {name: PU_GPIOA_1, bit_offset: 23, bit_width: 1, description: "Pin 11 pull-up select (when PE=0)"}
       - name: LEFT_PAD_CTRL4
         offset: 0x030
         size: 32
         access: rw
         reset: 0x00000000
-        description: "Pad Control Register bit[23:0] PDRV (2 bits per pin)"
+        description: "Left Pad Drive Selection (2-bit PDRV per pin)"
         fields:
-          - {name: PDRV, bit_offset: 0, bit_width: 24, description: "2-bit drive-current fields: 00=2mA, 01=4mA, 10=8mA, 11=12mA"}
+          - {name: PDRV_GPIOA_0, bit_offset: 10, bit_width: 2, description: "Pin 6 drive selection (00..11)"}
+          - {name: PDRV_GPIOA_1, bit_offset: 22, bit_width: 2, description: "Pin 11 drive selection (00..11)"}
       - name: BOT_PAD_CTRL0
         offset: 0x034
         size: 32
         access: rw
         reset: 0x00C5007F
-        description: "Pad Control Register bit[11:0] IE | bit[23:12] PE (active-low pull enable)"
+        description: "Bottom Pad Input and Pull Enable (IE=input enable, PE=active-low pull enable)"
         fields:
-          - {name: IE, bit_offset: 0, bit_width: 12, description: "Enable the digital input path, one bit per pad"}
-          - {name: PE, bit_offset: 12, bit_width: 12, description: "Pull-cell control active-low: 0=enabled, 1=disabled"}
+          - {name: IE_GPIOB_0, bit_offset: 0,  bit_width: 1, description: "Pin 21 digital input enable"}
+          - {name: IE_GPIOB_1, bit_offset: 1,  bit_width: 1, description: "Pin 22 digital input enable"}
+          - {name: IE_GPIOB_2, bit_offset: 2,  bit_width: 1, description: "Pin 23 digital input enable"}
+          - {name: IE_GPIOB_3, bit_offset: 3,  bit_width: 1, description: "Pin 24 digital input enable"}
+          - {name: IE_GPIOB_4, bit_offset: 4,  bit_width: 1, description: "Pin 25 digital input enable"}
+          - {name: IE_GPIOB_5, bit_offset: 5,  bit_width: 1, description: "Pin 26 digital input enable"}
+          - {name: IE_GPIOE_4, bit_offset: 6,  bit_width: 1, description: "Pin 27 digital input enable"}
+          - {name: PE_GPIOB_0, bit_offset: 12, bit_width: 1, description: "Pin 21 pull disable (active-low: 0=enabled, 1=no pull)"}
+          - {name: PE_GPIOB_1, bit_offset: 13, bit_width: 1, description: "Pin 22 pull disable (active-low: 0=enabled, 1=no pull)"}
+          - {name: PE_GPIOB_2, bit_offset: 14, bit_width: 1, description: "Pin 23 pull disable (active-low: 0=enabled, 1=no pull)"}
+          - {name: PE_GPIOB_3, bit_offset: 15, bit_width: 1, description: "Pin 24 pull disable (active-low: 0=enabled, 1=no pull)"}
+          - {name: PE_GPIOB_4, bit_offset: 16, bit_width: 1, description: "Pin 25 pull disable (active-low: 0=enabled, 1=no pull)"}
+          - {name: PE_GPIOB_5, bit_offset: 17, bit_width: 1, description: "Pin 26 pull disable (active-low: 0=enabled, 1=no pull)"}
+          - {name: PE_GPIOE_4, bit_offset: 18, bit_width: 1, description: "Pin 27 pull disable (active-low: 0=enabled, 1=no pull)"}
       - name: BOT_PAD_CTRL1
         offset: 0x038
         size: 32
         access: rw
         reset: 0x00FFFFFF
-        description: "Pad Control Register bit[11:0] DS"
+        description: "Bottom Pad Coarse Drive Selection"
         fields:
-          - {name: DS, bit_offset: 0, bit_width: 12, description: "Coarse drive strength: 0=low, 1=high"}
+          - {name: DS_GPIOB_0, bit_offset: 0, bit_width: 1, description: "Pin 21 coarse drive: 0=lower, 1=higher"}
+          - {name: DS_GPIOB_1, bit_offset: 1, bit_width: 1, description: "Pin 22 coarse drive: 0=lower, 1=higher"}
+          - {name: DS_GPIOB_2, bit_offset: 2, bit_width: 1, description: "Pin 23 coarse drive: 0=lower, 1=higher"}
+          - {name: DS_GPIOB_3, bit_offset: 3, bit_width: 1, description: "Pin 24 coarse drive: 0=lower, 1=higher"}
+          - {name: DS_GPIOB_4, bit_offset: 4, bit_width: 1, description: "Pin 25 coarse drive: 0=lower, 1=higher"}
+          - {name: DS_GPIOB_5, bit_offset: 5, bit_width: 1, description: "Pin 26 coarse drive: 0=lower, 1=higher"}
+          - {name: DS_GPIOE_4, bit_offset: 6, bit_width: 1, description: "Pin 27 coarse drive: 0=lower, 1=higher"}
       - name: BOT_PAD_CTRL2
         offset: 0x03C
         size: 32
         access: rw
         reset: 0x00000000
-        description: "Pad Control Register bit[11:0] SL | bit[23:12] CS"
+        description: "Bottom Pad Slew and Schmitt Control"
         fields:
-          - {name: SL, bit_offset: 0, bit_width: 12, description: "Slew rate: 0=slow, 1=fast"}
-          - {name: CS, bit_offset: 12, bit_width: 12, description: "Schmitt trigger: 0=disabled, 1=enabled"}
+          - {name: SL_GPIOB_0, bit_offset: 0,  bit_width: 1, description: "Pin 21 slew rate: 0=slow, 1=fast"}
+          - {name: SL_GPIOB_1, bit_offset: 1,  bit_width: 1, description: "Pin 22 slew rate: 0=slow, 1=fast"}
+          - {name: SL_GPIOB_2, bit_offset: 2,  bit_width: 1, description: "Pin 23 slew rate: 0=slow, 1=fast"}
+          - {name: SL_GPIOB_3, bit_offset: 3,  bit_width: 1, description: "Pin 24 slew rate: 0=slow, 1=fast"}
+          - {name: SL_GPIOB_4, bit_offset: 4,  bit_width: 1, description: "Pin 25 slew rate: 0=slow, 1=fast"}
+          - {name: SL_GPIOB_5, bit_offset: 5,  bit_width: 1, description: "Pin 26 slew rate: 0=slow, 1=fast"}
+          - {name: SL_GPIOE_4, bit_offset: 6,  bit_width: 1, description: "Pin 27 slew rate: 0=slow, 1=fast"}
+          - {name: CS_GPIOB_0, bit_offset: 12, bit_width: 1, description: "Pin 21 Schmitt trigger enable"}
+          - {name: CS_GPIOB_1, bit_offset: 13, bit_width: 1, description: "Pin 22 Schmitt trigger enable"}
+          - {name: CS_GPIOB_2, bit_offset: 14, bit_width: 1, description: "Pin 23 Schmitt trigger enable"}
+          - {name: CS_GPIOB_3, bit_offset: 15, bit_width: 1, description: "Pin 24 Schmitt trigger enable"}
+          - {name: CS_GPIOB_4, bit_offset: 16, bit_width: 1, description: "Pin 25 Schmitt trigger enable"}
+          - {name: CS_GPIOB_5, bit_offset: 17, bit_width: 1, description: "Pin 26 Schmitt trigger enable"}
+          - {name: CS_GPIOE_4, bit_offset: 18, bit_width: 1, description: "Pin 27 Schmitt trigger enable"}
       - name: BOT_PAD_CTRL3
         offset: 0x040
         size: 32
         access: rw
         reset: 0x00000000
-        description: "Pad Control Register bit[11:0] PD | bit[23:12] PU"
+        description: "Bottom Pad Pull Direction"
         fields:
-          - {name: PD, bit_offset: 0, bit_width: 12, description: "Select pull-down, one bit per pad"}
-          - {name: PU, bit_offset: 12, bit_width: 12, description: "Select pull-up, one bit per pad"}
+          - {name: PD_GPIOB_0, bit_offset: 0,  bit_width: 1, description: "Pin 21 pull-down select (when PE=0)"}
+          - {name: PD_GPIOB_1, bit_offset: 1,  bit_width: 1, description: "Pin 22 pull-down select (when PE=0)"}
+          - {name: PD_GPIOB_2, bit_offset: 2,  bit_width: 1, description: "Pin 23 pull-down select (when PE=0)"}
+          - {name: PD_GPIOB_3, bit_offset: 3,  bit_width: 1, description: "Pin 24 pull-down select (when PE=0)"}
+          - {name: PD_GPIOB_4, bit_offset: 4,  bit_width: 1, description: "Pin 25 pull-down select (when PE=0)"}
+          - {name: PD_GPIOB_5, bit_offset: 5,  bit_width: 1, description: "Pin 26 pull-down select (when PE=0)"}
+          - {name: PD_GPIOE_4, bit_offset: 6,  bit_width: 1, description: "Pin 27 pull-down select (when PE=0)"}
+          - {name: PU_GPIOB_0, bit_offset: 12, bit_width: 1, description: "Pin 21 pull-up select (when PE=0)"}
+          - {name: PU_GPIOB_1, bit_offset: 13, bit_width: 1, description: "Pin 22 pull-up select (when PE=0)"}
+          - {name: PU_GPIOB_2, bit_offset: 14, bit_width: 1, description: "Pin 23 pull-up select (when PE=0)"}
+          - {name: PU_GPIOB_3, bit_offset: 15, bit_width: 1, description: "Pin 24 pull-up select (when PE=0)"}
+          - {name: PU_GPIOB_4, bit_offset: 16, bit_width: 1, description: "Pin 25 pull-up select (when PE=0)"}
+          - {name: PU_GPIOB_5, bit_offset: 17, bit_width: 1, description: "Pin 26 pull-up select (when PE=0)"}
+          - {name: PU_GPIOE_4, bit_offset: 18, bit_width: 1, description: "Pin 27 pull-up select (when PE=0)"}
       - name: BOT_PAD_CTRL4
         offset: 0x044
         size: 32
         access: rw
         reset: 0x00000000
-        description: "Pad Control Register bit[23:0] PDRV (2 bits per pin)"
+        description: "Bottom Pad Drive Selection (2-bit PDRV per pin)"
         fields:
-          - {name: PDRV, bit_offset: 0, bit_width: 24, description: "2-bit drive-current fields: 00=2mA, 01=4mA, 10=8mA, 11=12mA"}
+          - {name: PDRV_GPIOB_0, bit_offset: 0,  bit_width: 2, description: "Pin 21 drive selection (00..11)"}
+          - {name: PDRV_GPIOB_1, bit_offset: 2,  bit_width: 2, description: "Pin 22 drive selection (00..11)"}
+          - {name: PDRV_GPIOB_2, bit_offset: 4,  bit_width: 2, description: "Pin 23 drive selection (00..11)"}
+          - {name: PDRV_GPIOB_3, bit_offset: 6,  bit_width: 2, description: "Pin 24 drive selection (00..11)"}
+          - {name: PDRV_GPIOB_4, bit_offset: 8,  bit_width: 2, description: "Pin 25 drive selection (00..11)"}
+          - {name: PDRV_GPIOB_5, bit_offset: 10, bit_width: 2, description: "Pin 26 drive selection (00..11)"}
+          - {name: PDRV_GPIOE_4, bit_offset: 12, bit_width: 2, description: "Pin 27 drive selection (00..11)"}
       - name: RIGHT_PAD_CTRL0
         offset: 0x048
         size: 32
         access: rw
         reset: 0x00F80580
-        description: "Pad Control Register bit[11:0] IE | bit[23:12] PE (active-low pull enable)"
+        description: "Right Pad Input and Pull Enable (IE=input enable, PE=active-low pull enable)"
         fields:
-          - {name: IE, bit_offset: 0, bit_width: 12, description: "Enable the digital input path, one bit per pad"}
-          - {name: PE, bit_offset: 12, bit_width: 12, description: "Pull-cell control active-low: 0=enabled, 1=disabled"}
+          - {name: IE_GPIOB_6, bit_offset: 7,  bit_width: 1, description: "Pin 48 digital input enable"}
+          - {name: IE_GPIOB_7, bit_offset: 8,  bit_width: 1, description: "Pin 49 digital input enable"}
+          - {name: IE_GPIOC_0, bit_offset: 9,  bit_width: 1, description: "Pin 51 digital input enable"}
+          - {name: IE_GPIOC_1, bit_offset: 10, bit_width: 1, description: "Pin 52 digital input enable"}
+          - {name: PE_GPIOB_6, bit_offset: 19, bit_width: 1, description: "Pin 48 pull disable (active-low: 0=enabled, 1=no pull)"}
+          - {name: PE_GPIOB_7, bit_offset: 20, bit_width: 1, description: "Pin 49 pull disable (active-low: 0=enabled, 1=no pull)"}
+          - {name: PE_GPIOC_0, bit_offset: 21, bit_width: 1, description: "Pin 51 pull disable (active-low: 0=enabled, 1=no pull)"}
+          - {name: PE_GPIOC_1, bit_offset: 22, bit_width: 1, description: "Pin 52 pull disable (active-low: 0=enabled, 1=no pull)"}
       - name: RIGHT_PAD_CTRL1
         offset: 0x04C
         size: 32
         access: rw
         reset: 0x00FFFFFF
-        description: "Pad Control Register bit[11:0] DS"
+        description: "Right Pad Coarse Drive Selection"
         fields:
-          - {name: DS, bit_offset: 0, bit_width: 12, description: "Coarse drive strength: 0=low, 1=high"}
+          - {name: DS_GPIOB_6, bit_offset: 7,  bit_width: 1, description: "Pin 48 coarse drive: 0=lower, 1=higher"}
+          - {name: DS_GPIOB_7, bit_offset: 8,  bit_width: 1, description: "Pin 49 coarse drive: 0=lower, 1=higher"}
+          - {name: DS_GPIOC_0, bit_offset: 9,  bit_width: 1, description: "Pin 51 coarse drive: 0=lower, 1=higher"}
+          - {name: DS_GPIOC_1, bit_offset: 10, bit_width: 1, description: "Pin 52 coarse drive: 0=lower, 1=higher"}
       - name: RIGHT_PAD_CTRL2
         offset: 0x050
         size: 32
         access: rw
         reset: 0x00000000
-        description: "Pad Control Register bit[11:0] SL | bit[23:12] CS"
+        description: "Right Pad Slew and Schmitt Control"
         fields:
-          - {name: SL, bit_offset: 0, bit_width: 12, description: "Slew rate: 0=slow, 1=fast"}
-          - {name: CS, bit_offset: 12, bit_width: 12, description: "Schmitt trigger: 0=disabled, 1=enabled"}
+          - {name: SL_GPIOB_6, bit_offset: 7,  bit_width: 1, description: "Pin 48 slew rate: 0=slow, 1=fast"}
+          - {name: SL_GPIOB_7, bit_offset: 8,  bit_width: 1, description: "Pin 49 slew rate: 0=slow, 1=fast"}
+          - {name: SL_GPIOC_0, bit_offset: 9,  bit_width: 1, description: "Pin 51 slew rate: 0=slow, 1=fast"}
+          - {name: SL_GPIOC_1, bit_offset: 10, bit_width: 1, description: "Pin 52 slew rate: 0=slow, 1=fast"}
+          - {name: CS_GPIOB_6, bit_offset: 19, bit_width: 1, description: "Pin 48 Schmitt trigger enable"}
+          - {name: CS_GPIOB_7, bit_offset: 20, bit_width: 1, description: "Pin 49 Schmitt trigger enable"}
+          - {name: CS_GPIOC_0, bit_offset: 21, bit_width: 1, description: "Pin 51 Schmitt trigger enable"}
+          - {name: CS_GPIOC_1, bit_offset: 22, bit_width: 1, description: "Pin 52 Schmitt trigger enable"}
       - name: RIGHT_PAD_CTRL3
         offset: 0x054
         size: 32
         access: rw
         reset: 0x00000000
-        description: "Pad Control Register bit[11:0] PD | bit[23:12] PU"
+        description: "Right Pad Pull Direction"
         fields:
-          - {name: PD, bit_offset: 0, bit_width: 12, description: "Select pull-down, one bit per pad"}
-          - {name: PU, bit_offset: 12, bit_width: 12, description: "Select pull-up, one bit per pad"}
+          - {name: PD_GPIOB_6, bit_offset: 7,  bit_width: 1, description: "Pin 48 pull-down select (when PE=0)"}
+          - {name: PD_GPIOB_7, bit_offset: 8,  bit_width: 1, description: "Pin 49 pull-down select (when PE=0)"}
+          - {name: PD_GPIOC_0, bit_offset: 9,  bit_width: 1, description: "Pin 51 pull-down select (when PE=0)"}
+          - {name: PD_GPIOC_1, bit_offset: 10, bit_width: 1, description: "Pin 52 pull-down select (when PE=0)"}
+          - {name: PU_GPIOB_6, bit_offset: 19, bit_width: 1, description: "Pin 48 pull-up select (when PE=0)"}
+          - {name: PU_GPIOB_7, bit_offset: 20, bit_width: 1, description: "Pin 49 pull-up select (when PE=0)"}
+          - {name: PU_GPIOC_0, bit_offset: 21, bit_width: 1, description: "Pin 51 pull-up select (when PE=0)"}
+          - {name: PU_GPIOC_1, bit_offset: 22, bit_width: 1, description: "Pin 52 pull-up select (when PE=0)"}
       - name: RIGHT_PAD_CTRL4
         offset: 0x058
         size: 32
         access: rw
         reset: 0x00000000
-        description: "Pad Control Register bit[23:0] PDRV (2 bits per pin)"
+        description: "Right Pad Drive Selection (2-bit PDRV per pin)"
         fields:
-          - {name: PDRV, bit_offset: 0, bit_width: 24, description: "2-bit drive-current fields: 00=2mA, 01=4mA, 10=8mA, 11=12mA"}
+          - {name: PDRV_GPIOB_6, bit_offset: 14, bit_width: 2, description: "Pin 48 drive selection (00..11)"}
+          - {name: PDRV_GPIOB_7, bit_offset: 16, bit_width: 2, description: "Pin 49 drive selection (00..11)"}
+          - {name: PDRV_GPIOC_0, bit_offset: 18, bit_width: 2, description: "Pin 51 drive selection (00..11)"}
+          - {name: PDRV_GPIOC_1, bit_offset: 20, bit_width: 2, description: "Pin 52 drive selection (00..11)"}
       - name: TOP_PAD_CTRL0
         offset: 0x05C
         size: 32
         access: rw
         reset: 0x00E16E0F
-        description: "Pad Control Register bit[11:0] IE | bit[23:12] PE (active-low pull enable)"
+        description: "Top Pad Input and Pull Enable (IE=input enable, PE=active-low pull enable)"
         fields:
-          - {name: IE, bit_offset: 0, bit_width: 12, description: "Enable the digital input path, one bit per pad"}
-          - {name: PE, bit_offset: 12, bit_width: 12, description: "Pull-cell control active-low: 0=enabled, 1=disabled"}
+          - {name: IE_GPIOC_5, bit_offset: 0,  bit_width: 1, description: "Pin 61 digital input enable"}
+          - {name: IE_GPIOC_6, bit_offset: 1,  bit_width: 1, description: "Pin 62 digital input enable"}
+          - {name: IE_GPIOC_7, bit_offset: 2,  bit_width: 1, description: "Pin 63 digital input enable"}
+          - {name: IE_GPIOD_0, bit_offset: 3,  bit_width: 1, description: "Pin 67 digital input enable"}
+          - {name: IE_GPIOD_1, bit_offset: 8,  bit_width: 1, description: "Pin 68 digital input enable"}
+          - {name: IE_GPIOD_2, bit_offset: 9,  bit_width: 1, description: "Pin 69 digital input enable"}
+          - {name: IE_GPIOD_3, bit_offset: 10, bit_width: 1, description: "Pin 70 digital input enable"}
+          - {name: IE_GPIOD_4, bit_offset: 11, bit_width: 1, description: "Pin 71 digital input enable"}
+          - {name: PE_GPIOC_5, bit_offset: 12, bit_width: 1, description: "Pin 61 pull disable (active-low: 0=enabled, 1=no pull)"}
+          - {name: PE_GPIOC_6, bit_offset: 13, bit_width: 1, description: "Pin 62 pull disable (active-low: 0=enabled, 1=no pull)"}
+          - {name: PE_GPIOC_7, bit_offset: 14, bit_width: 1, description: "Pin 63 pull disable (active-low: 0=enabled, 1=no pull)"}
+          - {name: PE_GPIOD_0, bit_offset: 15, bit_width: 1, description: "Pin 67 pull disable (active-low: 0=enabled, 1=no pull)"}
+          - {name: PE_GPIOD_1, bit_offset: 20, bit_width: 1, description: "Pin 68 pull disable (active-low: 0=enabled, 1=no pull)"}
+          - {name: PE_GPIOD_2, bit_offset: 21, bit_width: 1, description: "Pin 69 pull disable (active-low: 0=enabled, 1=no pull)"}
+          - {name: PE_GPIOD_3, bit_offset: 22, bit_width: 1, description: "Pin 70 pull disable (active-low: 0=enabled, 1=no pull)"}
+          - {name: PE_GPIOD_4, bit_offset: 23, bit_width: 1, description: "Pin 71 pull disable (active-low: 0=enabled, 1=no pull)"}
       - name: TOP_PAD_CTRL1
         offset: 0x060
         size: 32
         access: rw
         reset: 0x00FFFFFF
-        description: "Pad Control Register bit[11:0] DS"
+        description: "Top Pad Coarse Drive Selection"
         fields:
-          - {name: DS, bit_offset: 0, bit_width: 12, description: "Coarse drive strength: 0=low, 1=high"}
+          - {name: DS_GPIOC_5, bit_offset: 0,  bit_width: 1, description: "Pin 61 coarse drive: 0=lower, 1=higher"}
+          - {name: DS_GPIOC_6, bit_offset: 1,  bit_width: 1, description: "Pin 62 coarse drive: 0=lower, 1=higher"}
+          - {name: DS_GPIOC_7, bit_offset: 2,  bit_width: 1, description: "Pin 63 coarse drive: 0=lower, 1=higher"}
+          - {name: DS_GPIOD_0, bit_offset: 3,  bit_width: 1, description: "Pin 67 coarse drive: 0=lower, 1=higher"}
+          - {name: DS_GPIOD_1, bit_offset: 8,  bit_width: 1, description: "Pin 68 coarse drive: 0=lower, 1=higher"}
+          - {name: DS_GPIOD_2, bit_offset: 9,  bit_width: 1, description: "Pin 69 coarse drive: 0=lower, 1=higher"}
+          - {name: DS_GPIOD_3, bit_offset: 10, bit_width: 1, description: "Pin 70 coarse drive: 0=lower, 1=higher"}
+          - {name: DS_GPIOD_4, bit_offset: 11, bit_width: 1, description: "Pin 71 coarse drive: 0=lower, 1=higher"}
       - name: TOP_PAD_CTRL2
         offset: 0x064
         size: 32
         access: rw
         reset: 0x00000000
-        description: "Pad Control Register bit[11:0] SL | bit[23:12] CS"
+        description: "Top Pad Slew and Schmitt Control"
         fields:
-          - {name: SL, bit_offset: 0, bit_width: 12, description: "Slew rate: 0=slow, 1=fast"}
-          - {name: CS, bit_offset: 12, bit_width: 12, description: "Schmitt trigger: 0=disabled, 1=enabled"}
+          - {name: SL_GPIOC_5, bit_offset: 0,  bit_width: 1, description: "Pin 61 slew rate: 0=slow, 1=fast"}
+          - {name: SL_GPIOC_6, bit_offset: 1,  bit_width: 1, description: "Pin 62 slew rate: 0=slow, 1=fast"}
+          - {name: SL_GPIOC_7, bit_offset: 2,  bit_width: 1, description: "Pin 63 slew rate: 0=slow, 1=fast"}
+          - {name: SL_GPIOD_0, bit_offset: 3,  bit_width: 1, description: "Pin 67 slew rate: 0=slow, 1=fast"}
+          - {name: SL_GPIOD_1, bit_offset: 8,  bit_width: 1, description: "Pin 68 slew rate: 0=slow, 1=fast"}
+          - {name: SL_GPIOD_2, bit_offset: 9,  bit_width: 1, description: "Pin 69 slew rate: 0=slow, 1=fast"}
+          - {name: SL_GPIOD_3, bit_offset: 10, bit_width: 1, description: "Pin 70 slew rate: 0=slow, 1=fast"}
+          - {name: SL_GPIOD_4, bit_offset: 11, bit_width: 1, description: "Pin 71 slew rate: 0=slow, 1=fast"}
+          - {name: CS_GPIOC_5, bit_offset: 12, bit_width: 1, description: "Pin 61 Schmitt trigger enable"}
+          - {name: CS_GPIOC_6, bit_offset: 13, bit_width: 1, description: "Pin 62 Schmitt trigger enable"}
+          - {name: CS_GPIOC_7, bit_offset: 14, bit_width: 1, description: "Pin 63 Schmitt trigger enable"}
+          - {name: CS_GPIOD_0, bit_offset: 15, bit_width: 1, description: "Pin 67 Schmitt trigger enable"}
+          - {name: CS_GPIOD_1, bit_offset: 20, bit_width: 1, description: "Pin 68 Schmitt trigger enable"}
+          - {name: CS_GPIOD_2, bit_offset: 21, bit_width: 1, description: "Pin 69 Schmitt trigger enable"}
+          - {name: CS_GPIOD_3, bit_offset: 22, bit_width: 1, description: "Pin 70 Schmitt trigger enable"}
+          - {name: CS_GPIOD_4, bit_offset: 23, bit_width: 1, description: "Pin 71 Schmitt trigger enable"}
       - name: TOP_PAD_CTRL3
         offset: 0x068
         size: 32
         access: rw
         reset: 0x00000000
-        description: "Pad Control Register bit[11:0] PD | bit[23:12] PU"
+        description: "Top Pad Pull Direction"
         fields:
-          - {name: PD, bit_offset: 0, bit_width: 12, description: "Select pull-down, one bit per pad"}
-          - {name: PU, bit_offset: 12, bit_width: 12, description: "Select pull-up, one bit per pad"}
+          - {name: PD_GPIOC_5, bit_offset: 0,  bit_width: 1, description: "Pin 61 pull-down select (when PE=0)"}
+          - {name: PD_GPIOC_6, bit_offset: 1,  bit_width: 1, description: "Pin 62 pull-down select (when PE=0)"}
+          - {name: PD_GPIOC_7, bit_offset: 2,  bit_width: 1, description: "Pin 63 pull-down select (when PE=0)"}
+          - {name: PD_GPIOD_0, bit_offset: 3,  bit_width: 1, description: "Pin 67 pull-down select (when PE=0)"}
+          - {name: PD_GPIOD_1, bit_offset: 8,  bit_width: 1, description: "Pin 68 pull-down select (when PE=0)"}
+          - {name: PD_GPIOD_2, bit_offset: 9,  bit_width: 1, description: "Pin 69 pull-down select (when PE=0)"}
+          - {name: PD_GPIOD_3, bit_offset: 10, bit_width: 1, description: "Pin 70 pull-down select (when PE=0)"}
+          - {name: PD_GPIOD_4, bit_offset: 11, bit_width: 1, description: "Pin 71 pull-down select (when PE=0)"}
+          - {name: PU_GPIOC_5, bit_offset: 12, bit_width: 1, description: "Pin 61 pull-up select (when PE=0)"}
+          - {name: PU_GPIOC_6, bit_offset: 13, bit_width: 1, description: "Pin 62 pull-up select (when PE=0)"}
+          - {name: PU_GPIOC_7, bit_offset: 14, bit_width: 1, description: "Pin 63 pull-up select (when PE=0)"}
+          - {name: PU_GPIOD_0, bit_offset: 15, bit_width: 1, description: "Pin 67 pull-up select (when PE=0)"}
+          - {name: PU_GPIOD_1, bit_offset: 20, bit_width: 1, description: "Pin 68 pull-up select (when PE=0)"}
+          - {name: PU_GPIOD_2, bit_offset: 21, bit_width: 1, description: "Pin 69 pull-up select (when PE=0)"}
+          - {name: PU_GPIOD_3, bit_offset: 22, bit_width: 1, description: "Pin 70 pull-up select (when PE=0)"}
+          - {name: PU_GPIOD_4, bit_offset: 23, bit_width: 1, description: "Pin 71 pull-up select (when PE=0)"}
       - name: TOP_PAD_CTRL4
         offset: 0x06C
         size: 32
         access: rw
         reset: 0x00000000
-        description: "Pad Control Register bit[23:0] PDRV (2 bits per pin)"
+        description: "Top Pad Drive Selection (2-bit PDRV per pin)"
         fields:
-          - {name: PDRV, bit_offset: 0, bit_width: 24, description: "2-bit drive-current fields: 00=2mA, 01=4mA, 10=8mA, 11=12mA"}
+          - {name: PDRV_GPIOC_5, bit_offset: 0,  bit_width: 2, description: "Pin 61 drive selection (00..11)"}
+          - {name: PDRV_GPIOC_6, bit_offset: 2,  bit_width: 2, description: "Pin 62 drive selection (00..11)"}
+          - {name: PDRV_GPIOC_7, bit_offset: 4,  bit_width: 2, description: "Pin 63 drive selection (00..11)"}
+          - {name: PDRV_GPIOD_0, bit_offset: 6,  bit_width: 2, description: "Pin 67 drive selection (00..11)"}
+          - {name: PDRV_GPIOD_1, bit_offset: 16, bit_width: 2, description: "Pin 68 drive selection (00..11)"}
+          - {name: PDRV_GPIOD_2, bit_offset: 18, bit_width: 2, description: "Pin 69 drive selection (00..11)"}
+          - {name: PDRV_GPIOD_3, bit_offset: 20, bit_width: 2, description: "Pin 70 drive selection (00..11)"}
+          - {name: PDRV_GPIOD_4, bit_offset: 22, bit_width: 2, description: "Pin 71 drive selection (00..11)"}
       - name: STATUS
         offset: 0x070
         size: 32
@@ -591,18 +1167,18 @@ peripherals:
         reset: 0x00003001
         description: "CPU WIC Logic Control bit[0] CPU_DEBUG | bit[2] WICENREQ | bit[3] WICENACK | bit[4] WAKEUP | bit[11:5] WICSENSE | bit[12] SLEEPHOLDREQN | bit[13] SLEEPHOLDACKN | bit[14] SLEEPING | bit[15] SLEEPDEEP | bit[16] TXEV | bit[17] SYSRESETREQ | bit[18] LOCKUP; only bits [0], [2], [12] are RW; remaining named fields are RO"
         fields:
-          - {name: CPU_DEBUG, bit_offset: 0, bit_width: 1, description: "Suppress watchdog reset/interrupt in debug mode"}
-          - {name: WICENREQ, bit_offset: 2, bit_width: 1, description: "Request WIC enable from the CPU"}
-          - {name: WICENACK, bit_offset: 3, bit_width: 1, description: "CPU acknowledgment of the WIC enable request"}
-          - {name: WAKEUP, bit_offset: 4, bit_width: 1, description: "CPU wake-up status"}
-          - {name: WICSENSE, bit_offset: 5, bit_width: 7, description: "WIC wake-up sense lines in bits [11:5]"}
+          - {name: CPU_DEBUG,     bit_offset: 0,  bit_width: 1, description: "Suppress watchdog reset/interrupt in debug mode"}
+          - {name: WICENREQ,      bit_offset: 2,  bit_width: 1, description: "Request WIC enable from the CPU"}
+          - {name: WICENACK,      bit_offset: 3,  bit_width: 1, access: ro, description: "CPU acknowledgment of the WIC enable request"}
+          - {name: WAKEUP,        bit_offset: 4,  bit_width: 1, access: ro, description: "CPU wake-up status"}
+          - {name: WICSENSE,      bit_offset: 5,  bit_width: 7, access: ro, description: "WIC wake-up sense lines in bits [11:5]"}
           - {name: SLEEPHOLDREQN, bit_offset: 12, bit_width: 1, description: "Active-low sleep-state hold request"}
-          - {name: SLEEPHOLDACKN, bit_offset: 13, bit_width: 1, description: "Active-low sleep-state hold acknowledgment"}
-          - {name: SLEEPING, bit_offset: 14, bit_width: 1, description: "CPU is in the idle/sleep state"}
-          - {name: SLEEPDEEP, bit_offset: 15, bit_width: 1, description: "CPU is in the deep-sleep state"}
-          - {name: TXEV, bit_offset: 16, bit_width: 1, description: "Event pulse generated by the SEV instruction"}
-          - {name: SYSRESETREQ, bit_offset: 17, bit_width: 1, description: "System-reset request from the CPU"}
-          - {name: LOCKUP, bit_offset: 18, bit_width: 1, description: "CPU is in the lockup state"}
+          - {name: SLEEPHOLDACKN, bit_offset: 13, bit_width: 1, access: ro, description: "Active-low sleep-state hold acknowledgment"}
+          - {name: SLEEPING,      bit_offset: 14, bit_width: 1, access: ro, description: "CPU is in the idle/sleep state"}
+          - {name: SLEEPDEEP,     bit_offset: 15, bit_width: 1, access: ro, description: "CPU is in the deep-sleep state"}
+          - {name: TXEV,          bit_offset: 16, bit_width: 1, access: ro, description: "Event pulse generated by the SEV instruction"}
+          - {name: SYSRESETREQ,   bit_offset: 17, bit_width: 1, access: ro, description: "System-reset request from the CPU"}
+          - {name: LOCKUP,        bit_offset: 18, bit_width: 1, access: ro, description: "CPU is in the lockup state"}
 
       - name: CPU_SYSTICK
         offset: 0x07C
@@ -640,10 +1216,43 @@ peripherals:
       - {name: TOP_PAD_CTRL5, offset: 0x0B0, size: 32, access: rw, reset: 0x00E1E007, description: "Top pad control group 5 bits[23:0]", fields: [{name: VALUE, bit_offset: 0, bit_width: 24, description: "Raw v11 field"}]}
       - {name: TOP_PAD_CTRL6, offset: 0x0B4, size: 32, access: rw, reset: 0x00000000, description: "Top pad control group 6 bits[23:0]", fields: [{name: VALUE, bit_offset: 0, bit_width: 24, description: "Raw v11 field"}]}
       - {name: TOP_PAD_CTRL7, offset: 0x0B8, size: 32, access: rw, reset: 0x00000000, description: "Top pad control group 7 bits[23:0]", fields: [{name: VALUE, bit_offset: 0, bit_width: 24, description: "Raw v11 field"}]}
-      - {name: LEFT_IO_CFG_EXT, offset: 0x0BC, size: 32, access: rw, reset: 0x00000000, description: "Left mux selectors for die-pad indexes 16..23", fields: [{name: VALUE, bit_offset: 0, bit_width: 16, description: "Eight 2-bit mux selectors"}]}
-      - {name: BOT_IO_CFG_EXT, offset: 0x0C0, size: 32, access: rw, reset: 0x00000000, description: "Bottom mux selectors for die-pad indexes 16..23", fields: [{name: VALUE, bit_offset: 0, bit_width: 16, description: "Eight 2-bit mux selectors"}]}
-      - {name: RIGHT_IO_CFG_EXT, offset: 0x0C4, size: 32, access: rw, reset: 0x00000000, description: "Right mux selectors for die-pad indexes 16..23", fields: [{name: VALUE, bit_offset: 0, bit_width: 16, description: "Eight 2-bit mux selectors"}]}
-      - {name: TOP_IO_CFG_EXT, offset: 0x0C8, size: 32, access: rw, reset: 0x00000000, description: "Top mux selectors for die-pad indexes 16..23", fields: [{name: VALUE, bit_offset: 0, bit_width: 16, description: "Eight 2-bit mux selectors"}]}
+      - name: LEFT_IO_CFG_EXT
+        offset: 0x0BC
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "Left I/O Configuration Extension (selectors 16..23)"
+        fields:
+          - {name: GPIOA_5, bit_offset: 6,  bit_width: 2, description: "Pin 15 mux: 00=GPIOA_5, 01=SDA_0, 10=PWM_T6"}
+          - {name: GPIOA_6, bit_offset: 8,  bit_width: 2, description: "Pin 16 mux: 00=GPIOA_6, 01=SCL_0, 10=PWM_T7"}
+          - {name: GPIOA_7, bit_offset: 10, bit_width: 2, description: "Pin 17 mux: 00=GPIOA_7, 01=SCK_1"}
+      - name: BOT_IO_CFG_EXT
+        offset: 0x0C0
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "Bottom I/O Configuration Extension (selectors 16..23; no package pin, keep reset value)"
+        fields:
+          - {name: VALUE, bit_offset: 0, bit_width: 16, description: "Extension selectors (no package pin; keep reset value)"}
+      - name: RIGHT_IO_CFG_EXT
+        offset: 0x0C4
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "Right I/O Configuration Extension (selectors 16..23)"
+        fields:
+          - {name: GPIOC_2, bit_offset: 6,  bit_width: 2, description: "Pin 58 mux: 00=GPIOC_2, 01=TXD_1"}
+          - {name: GPIOC_3, bit_offset: 8,  bit_width: 2, description: "Pin 59 mux: 00=GPIOC_3, 01=RXD_1"}
+          - {name: GPIOC_4, bit_offset: 10, bit_width: 2, description: "Pin 60 mux: 00=GPIOC_4, 01=SCK_0"}
+      - name: TOP_IO_CFG_EXT
+        offset: 0x0C8
+        size: 32
+        access: rw
+        reset: 0x00000000
+        description: "Top I/O Configuration Extension (selectors 16..23)"
+        fields:
+          - {name: GPIOE_1, bit_offset: 0,  bit_width: 2, description: "Pin 76 mux: 00=GPIOE_1, 01=OSC32_CKFTL"}
+          - {name: GPIOE_2, bit_offset: 10, bit_width: 2, description: "Pin 80 mux: 00=GPIOE_2"}
 
   - name: DMA0
     base: 0x44020000
@@ -657,12 +1266,16 @@ peripherals:
         access: rw
         reset: 0x00000000
         description: "Command source/read address"
+        fields:
+          - {name: ADDR, bit_offset: 0, bit_width: 32, description: "Source address of first item"}
       - name: CH0_CMD_WRITE_ADDR
         offset: 0x004
         size: 32
         access: rw
         reset: 0x00000000
         description: "Command destination/write address"
+        fields:
+          - {name: ADDR, bit_offset: 0, bit_width: 32, description: "Destination address of first item"}
       - name: CH0_CMD_TRANSFER_SIZE
         offset: 0x008
         size: 32
@@ -677,6 +1290,10 @@ peripherals:
         access: rw
         reset: 0x00000000
         description: "Command control word"
+        fields:
+          - {name: CMD_SET_INT,       bit_offset: 0, bit_width: 1,  description: "Enable command completion event in CMD_DONE"}
+          - {name: CMD_LAST,          bit_offset: 1, bit_width: 1,  description: "Last command in sequence (set 1 for single command)"}
+          - {name: NEXT_COMMAND_ADDR, bit_offset: 2, bit_width: 30, description: "Bits [31:2] of next command address (word-aligned)"}
       - name: CH0_READ_CONFIG
         offset: 0x010
         size: 32
@@ -745,6 +1362,13 @@ peripherals:
         access: ro
         reset: 0x00000000
         description: "Restriction status"
+        fields:
+          - {name: SOURCE_FULL_FIFO_BURST_OK, bit_offset: 0, bit_width: 1, description: "Source address permits full-FIFO burst"}
+          - {name: DEST_FULL_FIFO_BURST_OK,   bit_offset: 1, bit_width: 1, description: "Destination address permits full-FIFO burst"}
+          - {name: BOTH_FULL_FIFO_BURST_OK,   bit_offset: 2, bit_width: 1, description: "Both endpoints permit full-FIFO burst"}
+          - {name: RD_MULTI_PENDING_ACTIVE,   bit_offset: 5, bit_width: 1, description: "Read multiple-pending mode active"}
+          - {name: WR_MULTI_PENDING_ACTIVE,   bit_offset: 6, bit_width: 1, description: "Write multiple-pending mode active"}
+          - {name: M2M_ACTIVE,                bit_offset: 8, bit_width: 1, description: "Memory-to-memory configuration active"}
       - name: CH0_READ_OFFSET_STATUS
         offset: 0x030
         size: 32
@@ -763,12 +1387,18 @@ peripherals:
         access: ro
         reset: 0x00000000
         description: "FIFO free/used byte status"
+        fields:
+          - {name: READ_RESERVATION_CAPACITY, bit_offset: 0,  bit_width: 6, description: "Free buffer space in bytes excluding reserved reads"}
+          - {name: WRITE_UNASSIGNED_CAPACITY, bit_offset: 16, bit_width: 6, description: "Received bytes not yet assigned to a write command"}
       - name: CH0_OUTSTANDING_STATUS
         offset: 0x03C
         size: 32
         access: ro
         reset: 0x00000000
         description: "Outstanding transaction status"
+        fields:
+          - {name: AR_ACCEPTED_PENDING, bit_offset: 0, bit_width: 4, description: "Accepted read transactions pending completion"}
+          - {name: AW_ACCEPTED_PENDING, bit_offset: 8, bit_width: 4, description: "Accepted write transactions pending response"}
       - name: CH0_ENABLE
         offset: 0x040
         size: 32
@@ -889,12 +1519,16 @@ peripherals:
         access: rw
         reset: 0x00000000
         description: "Command source/read address"
+        fields:
+          - {name: ADDR, bit_offset: 0, bit_width: 32, description: "Source address of first item"}
       - name: CH1_CMD_WRITE_ADDR
         offset: 0x104
         size: 32
         access: rw
         reset: 0x00000000
         description: "Command destination/write address"
+        fields:
+          - {name: ADDR, bit_offset: 0, bit_width: 32, description: "Destination address of first item"}
       - name: CH1_CMD_TRANSFER_SIZE
         offset: 0x108
         size: 32
@@ -909,6 +1543,10 @@ peripherals:
         access: rw
         reset: 0x00000000
         description: "Command control word"
+        fields:
+          - {name: CMD_SET_INT,       bit_offset: 0, bit_width: 1,  description: "Enable command completion event in CMD_DONE"}
+          - {name: CMD_LAST,          bit_offset: 1, bit_width: 1,  description: "Last command in sequence (set 1 for single command)"}
+          - {name: NEXT_COMMAND_ADDR, bit_offset: 2, bit_width: 30, description: "Bits [31:2] of next command address (word-aligned)"}
       - name: CH1_READ_CONFIG
         offset: 0x110
         size: 32
@@ -977,6 +1615,13 @@ peripherals:
         access: ro
         reset: 0x00000000
         description: "Restriction status"
+        fields:
+          - {name: SOURCE_FULL_FIFO_BURST_OK, bit_offset: 0, bit_width: 1, description: "Source address permits full-FIFO burst"}
+          - {name: DEST_FULL_FIFO_BURST_OK,   bit_offset: 1, bit_width: 1, description: "Destination address permits full-FIFO burst"}
+          - {name: BOTH_FULL_FIFO_BURST_OK,   bit_offset: 2, bit_width: 1, description: "Both endpoints permit full-FIFO burst"}
+          - {name: RD_MULTI_PENDING_ACTIVE,   bit_offset: 5, bit_width: 1, description: "Read multiple-pending mode active"}
+          - {name: WR_MULTI_PENDING_ACTIVE,   bit_offset: 6, bit_width: 1, description: "Write multiple-pending mode active"}
+          - {name: M2M_ACTIVE,                bit_offset: 8, bit_width: 1, description: "Memory-to-memory configuration active"}
       - name: CH1_READ_OFFSET_STATUS
         offset: 0x130
         size: 32
@@ -995,12 +1640,18 @@ peripherals:
         access: ro
         reset: 0x00000000
         description: "FIFO free/used byte status"
+        fields:
+          - {name: READ_RESERVATION_CAPACITY, bit_offset: 0,  bit_width: 6, description: "Free buffer space in bytes excluding reserved reads"}
+          - {name: WRITE_UNASSIGNED_CAPACITY, bit_offset: 16, bit_width: 6, description: "Received bytes not yet assigned to a write command"}
       - name: CH1_OUTSTANDING_STATUS
         offset: 0x13C
         size: 32
         access: ro
         reset: 0x00000000
         description: "Outstanding transaction status"
+        fields:
+          - {name: AR_ACCEPTED_PENDING, bit_offset: 0, bit_width: 4, description: "Accepted read transactions pending completion"}
+          - {name: AW_ACCEPTED_PENDING, bit_offset: 8, bit_width: 4, description: "Accepted write transactions pending response"}
       - name: CH1_ENABLE
         offset: 0x140
         size: 32
@@ -1121,12 +1772,16 @@ peripherals:
         access: rw
         reset: 0x00000000
         description: "Command source/read address"
+        fields:
+          - {name: ADDR, bit_offset: 0, bit_width: 32, description: "Source address of first item"}
       - name: CH2_CMD_WRITE_ADDR
         offset: 0x204
         size: 32
         access: rw
         reset: 0x00000000
         description: "Command destination/write address"
+        fields:
+          - {name: ADDR, bit_offset: 0, bit_width: 32, description: "Destination address of first item"}
       - name: CH2_CMD_TRANSFER_SIZE
         offset: 0x208
         size: 32
@@ -1141,6 +1796,10 @@ peripherals:
         access: rw
         reset: 0x00000000
         description: "Command control word"
+        fields:
+          - {name: CMD_SET_INT,       bit_offset: 0, bit_width: 1,  description: "Enable command completion event in CMD_DONE"}
+          - {name: CMD_LAST,          bit_offset: 1, bit_width: 1,  description: "Last command in sequence (set 1 for single command)"}
+          - {name: NEXT_COMMAND_ADDR, bit_offset: 2, bit_width: 30, description: "Bits [31:2] of next command address (word-aligned)"}
       - name: CH2_READ_CONFIG
         offset: 0x210
         size: 32
@@ -1209,6 +1868,13 @@ peripherals:
         access: ro
         reset: 0x00000000
         description: "Restriction status"
+        fields:
+          - {name: SOURCE_FULL_FIFO_BURST_OK, bit_offset: 0, bit_width: 1, description: "Source address permits full-FIFO burst"}
+          - {name: DEST_FULL_FIFO_BURST_OK,   bit_offset: 1, bit_width: 1, description: "Destination address permits full-FIFO burst"}
+          - {name: BOTH_FULL_FIFO_BURST_OK,   bit_offset: 2, bit_width: 1, description: "Both endpoints permit full-FIFO burst"}
+          - {name: RD_MULTI_PENDING_ACTIVE,   bit_offset: 5, bit_width: 1, description: "Read multiple-pending mode active"}
+          - {name: WR_MULTI_PENDING_ACTIVE,   bit_offset: 6, bit_width: 1, description: "Write multiple-pending mode active"}
+          - {name: M2M_ACTIVE,                bit_offset: 8, bit_width: 1, description: "Memory-to-memory configuration active"}
       - name: CH2_READ_OFFSET_STATUS
         offset: 0x230
         size: 32
@@ -1227,12 +1893,18 @@ peripherals:
         access: ro
         reset: 0x00000000
         description: "FIFO free/used byte status"
+        fields:
+          - {name: READ_RESERVATION_CAPACITY, bit_offset: 0,  bit_width: 6, description: "Free buffer space in bytes excluding reserved reads"}
+          - {name: WRITE_UNASSIGNED_CAPACITY, bit_offset: 16, bit_width: 6, description: "Received bytes not yet assigned to a write command"}
       - name: CH2_OUTSTANDING_STATUS
         offset: 0x23C
         size: 32
         access: ro
         reset: 0x00000000
         description: "Outstanding transaction status"
+        fields:
+          - {name: AR_ACCEPTED_PENDING, bit_offset: 0, bit_width: 4, description: "Accepted read transactions pending completion"}
+          - {name: AW_ACCEPTED_PENDING, bit_offset: 8, bit_width: 4, description: "Accepted write transactions pending response"}
       - name: CH2_ENABLE
         offset: 0x240
         size: 32
@@ -1353,12 +2025,16 @@ peripherals:
         access: rw
         reset: 0x00000000
         description: "Command source/read address"
+        fields:
+          - {name: ADDR, bit_offset: 0, bit_width: 32, description: "Source address of first item"}
       - name: CH3_CMD_WRITE_ADDR
         offset: 0x304
         size: 32
         access: rw
         reset: 0x00000000
         description: "Command destination/write address"
+        fields:
+          - {name: ADDR, bit_offset: 0, bit_width: 32, description: "Destination address of first item"}
       - name: CH3_CMD_TRANSFER_SIZE
         offset: 0x308
         size: 32
@@ -1373,6 +2049,10 @@ peripherals:
         access: rw
         reset: 0x00000000
         description: "Command control word"
+        fields:
+          - {name: CMD_SET_INT,       bit_offset: 0, bit_width: 1,  description: "Enable command completion event in CMD_DONE"}
+          - {name: CMD_LAST,          bit_offset: 1, bit_width: 1,  description: "Last command in sequence (set 1 for single command)"}
+          - {name: NEXT_COMMAND_ADDR, bit_offset: 2, bit_width: 30, description: "Bits [31:2] of next command address (word-aligned)"}
       - name: CH3_READ_CONFIG
         offset: 0x310
         size: 32
@@ -1441,6 +2121,13 @@ peripherals:
         access: ro
         reset: 0x00000000
         description: "Restriction status"
+        fields:
+          - {name: SOURCE_FULL_FIFO_BURST_OK, bit_offset: 0, bit_width: 1, description: "Source address permits full-FIFO burst"}
+          - {name: DEST_FULL_FIFO_BURST_OK,   bit_offset: 1, bit_width: 1, description: "Destination address permits full-FIFO burst"}
+          - {name: BOTH_FULL_FIFO_BURST_OK,   bit_offset: 2, bit_width: 1, description: "Both endpoints permit full-FIFO burst"}
+          - {name: RD_MULTI_PENDING_ACTIVE,   bit_offset: 5, bit_width: 1, description: "Read multiple-pending mode active"}
+          - {name: WR_MULTI_PENDING_ACTIVE,   bit_offset: 6, bit_width: 1, description: "Write multiple-pending mode active"}
+          - {name: M2M_ACTIVE,                bit_offset: 8, bit_width: 1, description: "Memory-to-memory configuration active"}
       - name: CH3_READ_OFFSET_STATUS
         offset: 0x330
         size: 32
@@ -1459,12 +2146,18 @@ peripherals:
         access: ro
         reset: 0x00000000
         description: "FIFO free/used byte status"
+        fields:
+          - {name: READ_RESERVATION_CAPACITY, bit_offset: 0,  bit_width: 6, description: "Free buffer space in bytes excluding reserved reads"}
+          - {name: WRITE_UNASSIGNED_CAPACITY, bit_offset: 16, bit_width: 6, description: "Received bytes not yet assigned to a write command"}
       - name: CH3_OUTSTANDING_STATUS
         offset: 0x33C
         size: 32
         access: ro
         reset: 0x00000000
         description: "Outstanding transaction status"
+        fields:
+          - {name: AR_ACCEPTED_PENDING, bit_offset: 0, bit_width: 4, description: "Accepted read transactions pending completion"}
+          - {name: AW_ACCEPTED_PENDING, bit_offset: 8, bit_width: 4, description: "Accepted write transactions pending response"}
       - name: CH3_ENABLE
         offset: 0x340
         size: 32
@@ -1585,12 +2278,16 @@ peripherals:
         access: rw
         reset: 0x00000000
         description: "Command source/read address"
+        fields:
+          - {name: ADDR, bit_offset: 0, bit_width: 32, description: "Source address of first item"}
       - name: CH4_CMD_WRITE_ADDR
         offset: 0x404
         size: 32
         access: rw
         reset: 0x00000000
         description: "Command destination/write address"
+        fields:
+          - {name: ADDR, bit_offset: 0, bit_width: 32, description: "Destination address of first item"}
       - name: CH4_CMD_TRANSFER_SIZE
         offset: 0x408
         size: 32
@@ -1605,6 +2302,10 @@ peripherals:
         access: rw
         reset: 0x00000000
         description: "Command control word"
+        fields:
+          - {name: CMD_SET_INT,       bit_offset: 0, bit_width: 1,  description: "Enable command completion event in CMD_DONE"}
+          - {name: CMD_LAST,          bit_offset: 1, bit_width: 1,  description: "Last command in sequence (set 1 for single command)"}
+          - {name: NEXT_COMMAND_ADDR, bit_offset: 2, bit_width: 30, description: "Bits [31:2] of next command address (word-aligned)"}
       - name: CH4_READ_CONFIG
         offset: 0x410
         size: 32
@@ -1673,6 +2374,13 @@ peripherals:
         access: ro
         reset: 0x00000000
         description: "Restriction status"
+        fields:
+          - {name: SOURCE_FULL_FIFO_BURST_OK, bit_offset: 0, bit_width: 1, description: "Source address permits full-FIFO burst"}
+          - {name: DEST_FULL_FIFO_BURST_OK,   bit_offset: 1, bit_width: 1, description: "Destination address permits full-FIFO burst"}
+          - {name: BOTH_FULL_FIFO_BURST_OK,   bit_offset: 2, bit_width: 1, description: "Both endpoints permit full-FIFO burst"}
+          - {name: RD_MULTI_PENDING_ACTIVE,   bit_offset: 5, bit_width: 1, description: "Read multiple-pending mode active"}
+          - {name: WR_MULTI_PENDING_ACTIVE,   bit_offset: 6, bit_width: 1, description: "Write multiple-pending mode active"}
+          - {name: M2M_ACTIVE,                bit_offset: 8, bit_width: 1, description: "Memory-to-memory configuration active"}
       - name: CH4_READ_OFFSET_STATUS
         offset: 0x430
         size: 32
@@ -1691,12 +2399,18 @@ peripherals:
         access: ro
         reset: 0x00000000
         description: "FIFO free/used byte status"
+        fields:
+          - {name: READ_RESERVATION_CAPACITY, bit_offset: 0,  bit_width: 6, description: "Free buffer space in bytes excluding reserved reads"}
+          - {name: WRITE_UNASSIGNED_CAPACITY, bit_offset: 16, bit_width: 6, description: "Received bytes not yet assigned to a write command"}
       - name: CH4_OUTSTANDING_STATUS
         offset: 0x43C
         size: 32
         access: ro
         reset: 0x00000000
         description: "Outstanding transaction status"
+        fields:
+          - {name: AR_ACCEPTED_PENDING, bit_offset: 0, bit_width: 4, description: "Accepted read transactions pending completion"}
+          - {name: AW_ACCEPTED_PENDING, bit_offset: 8, bit_width: 4, description: "Accepted write transactions pending response"}
       - name: CH4_ENABLE
         offset: 0x440
         size: 32
@@ -1817,12 +2531,16 @@ peripherals:
         access: rw
         reset: 0x00000000
         description: "Command source/read address"
+        fields:
+          - {name: ADDR, bit_offset: 0, bit_width: 32, description: "Source address of first item"}
       - name: CH5_CMD_WRITE_ADDR
         offset: 0x504
         size: 32
         access: rw
         reset: 0x00000000
         description: "Command destination/write address"
+        fields:
+          - {name: ADDR, bit_offset: 0, bit_width: 32, description: "Destination address of first item"}
       - name: CH5_CMD_TRANSFER_SIZE
         offset: 0x508
         size: 32
@@ -1837,6 +2555,10 @@ peripherals:
         access: rw
         reset: 0x00000000
         description: "Command control word"
+        fields:
+          - {name: CMD_SET_INT,       bit_offset: 0, bit_width: 1,  description: "Enable command completion event in CMD_DONE"}
+          - {name: CMD_LAST,          bit_offset: 1, bit_width: 1,  description: "Last command in sequence (set 1 for single command)"}
+          - {name: NEXT_COMMAND_ADDR, bit_offset: 2, bit_width: 30, description: "Bits [31:2] of next command address (word-aligned)"}
       - name: CH5_READ_CONFIG
         offset: 0x510
         size: 32
@@ -1905,6 +2627,13 @@ peripherals:
         access: ro
         reset: 0x00000000
         description: "Restriction status"
+        fields:
+          - {name: SOURCE_FULL_FIFO_BURST_OK, bit_offset: 0, bit_width: 1, description: "Source address permits full-FIFO burst"}
+          - {name: DEST_FULL_FIFO_BURST_OK,   bit_offset: 1, bit_width: 1, description: "Destination address permits full-FIFO burst"}
+          - {name: BOTH_FULL_FIFO_BURST_OK,   bit_offset: 2, bit_width: 1, description: "Both endpoints permit full-FIFO burst"}
+          - {name: RD_MULTI_PENDING_ACTIVE,   bit_offset: 5, bit_width: 1, description: "Read multiple-pending mode active"}
+          - {name: WR_MULTI_PENDING_ACTIVE,   bit_offset: 6, bit_width: 1, description: "Write multiple-pending mode active"}
+          - {name: M2M_ACTIVE,                bit_offset: 8, bit_width: 1, description: "Memory-to-memory configuration active"}
       - name: CH5_READ_OFFSET_STATUS
         offset: 0x530
         size: 32
@@ -1923,12 +2652,18 @@ peripherals:
         access: ro
         reset: 0x00000000
         description: "FIFO free/used byte status"
+        fields:
+          - {name: READ_RESERVATION_CAPACITY, bit_offset: 0,  bit_width: 6, description: "Free buffer space in bytes excluding reserved reads"}
+          - {name: WRITE_UNASSIGNED_CAPACITY, bit_offset: 16, bit_width: 6, description: "Received bytes not yet assigned to a write command"}
       - name: CH5_OUTSTANDING_STATUS
         offset: 0x53C
         size: 32
         access: ro
         reset: 0x00000000
         description: "Outstanding transaction status"
+        fields:
+          - {name: AR_ACCEPTED_PENDING, bit_offset: 0, bit_width: 4, description: "Accepted read transactions pending completion"}
+          - {name: AW_ACCEPTED_PENDING, bit_offset: 8, bit_width: 4, description: "Accepted write transactions pending response"}
       - name: CH5_ENABLE
         offset: 0x540
         size: 32
@@ -2049,12 +2784,16 @@ peripherals:
         access: rw
         reset: 0x00000000
         description: "Command source/read address"
+        fields:
+          - {name: ADDR, bit_offset: 0, bit_width: 32, description: "Source address of first item"}
       - name: CH6_CMD_WRITE_ADDR
         offset: 0x604
         size: 32
         access: rw
         reset: 0x00000000
         description: "Command destination/write address"
+        fields:
+          - {name: ADDR, bit_offset: 0, bit_width: 32, description: "Destination address of first item"}
       - name: CH6_CMD_TRANSFER_SIZE
         offset: 0x608
         size: 32
@@ -2069,6 +2808,10 @@ peripherals:
         access: rw
         reset: 0x00000000
         description: "Command control word"
+        fields:
+          - {name: CMD_SET_INT,       bit_offset: 0, bit_width: 1,  description: "Enable command completion event in CMD_DONE"}
+          - {name: CMD_LAST,          bit_offset: 1, bit_width: 1,  description: "Last command in sequence (set 1 for single command)"}
+          - {name: NEXT_COMMAND_ADDR, bit_offset: 2, bit_width: 30, description: "Bits [31:2] of next command address (word-aligned)"}
       - name: CH6_READ_CONFIG
         offset: 0x610
         size: 32
@@ -2137,6 +2880,13 @@ peripherals:
         access: ro
         reset: 0x00000000
         description: "Restriction status"
+        fields:
+          - {name: SOURCE_FULL_FIFO_BURST_OK, bit_offset: 0, bit_width: 1, description: "Source address permits full-FIFO burst"}
+          - {name: DEST_FULL_FIFO_BURST_OK,   bit_offset: 1, bit_width: 1, description: "Destination address permits full-FIFO burst"}
+          - {name: BOTH_FULL_FIFO_BURST_OK,   bit_offset: 2, bit_width: 1, description: "Both endpoints permit full-FIFO burst"}
+          - {name: RD_MULTI_PENDING_ACTIVE,   bit_offset: 5, bit_width: 1, description: "Read multiple-pending mode active"}
+          - {name: WR_MULTI_PENDING_ACTIVE,   bit_offset: 6, bit_width: 1, description: "Write multiple-pending mode active"}
+          - {name: M2M_ACTIVE,                bit_offset: 8, bit_width: 1, description: "Memory-to-memory configuration active"}
       - name: CH6_READ_OFFSET_STATUS
         offset: 0x630
         size: 32
@@ -2155,12 +2905,18 @@ peripherals:
         access: ro
         reset: 0x00000000
         description: "FIFO free/used byte status"
+        fields:
+          - {name: READ_RESERVATION_CAPACITY, bit_offset: 0,  bit_width: 6, description: "Free buffer space in bytes excluding reserved reads"}
+          - {name: WRITE_UNASSIGNED_CAPACITY, bit_offset: 16, bit_width: 6, description: "Received bytes not yet assigned to a write command"}
       - name: CH6_OUTSTANDING_STATUS
         offset: 0x63C
         size: 32
         access: ro
         reset: 0x00000000
         description: "Outstanding transaction status"
+        fields:
+          - {name: AR_ACCEPTED_PENDING, bit_offset: 0, bit_width: 4, description: "Accepted read transactions pending completion"}
+          - {name: AW_ACCEPTED_PENDING, bit_offset: 8, bit_width: 4, description: "Accepted write transactions pending response"}
       - name: CH6_ENABLE
         offset: 0x640
         size: 32
@@ -2281,12 +3037,16 @@ peripherals:
         access: rw
         reset: 0x00000000
         description: "Command source/read address"
+        fields:
+          - {name: ADDR, bit_offset: 0, bit_width: 32, description: "Source address of first item"}
       - name: CH7_CMD_WRITE_ADDR
         offset: 0x704
         size: 32
         access: rw
         reset: 0x00000000
         description: "Command destination/write address"
+        fields:
+          - {name: ADDR, bit_offset: 0, bit_width: 32, description: "Destination address of first item"}
       - name: CH7_CMD_TRANSFER_SIZE
         offset: 0x708
         size: 32
@@ -2301,6 +3061,10 @@ peripherals:
         access: rw
         reset: 0x00000000
         description: "Command control word"
+        fields:
+          - {name: CMD_SET_INT,       bit_offset: 0, bit_width: 1,  description: "Enable command completion event in CMD_DONE"}
+          - {name: CMD_LAST,          bit_offset: 1, bit_width: 1,  description: "Last command in sequence (set 1 for single command)"}
+          - {name: NEXT_COMMAND_ADDR, bit_offset: 2, bit_width: 30, description: "Bits [31:2] of next command address (word-aligned)"}
       - name: CH7_READ_CONFIG
         offset: 0x710
         size: 32
@@ -2369,6 +3133,13 @@ peripherals:
         access: ro
         reset: 0x00000000
         description: "Restriction status"
+        fields:
+          - {name: SOURCE_FULL_FIFO_BURST_OK, bit_offset: 0, bit_width: 1, description: "Source address permits full-FIFO burst"}
+          - {name: DEST_FULL_FIFO_BURST_OK,   bit_offset: 1, bit_width: 1, description: "Destination address permits full-FIFO burst"}
+          - {name: BOTH_FULL_FIFO_BURST_OK,   bit_offset: 2, bit_width: 1, description: "Both endpoints permit full-FIFO burst"}
+          - {name: RD_MULTI_PENDING_ACTIVE,   bit_offset: 5, bit_width: 1, description: "Read multiple-pending mode active"}
+          - {name: WR_MULTI_PENDING_ACTIVE,   bit_offset: 6, bit_width: 1, description: "Write multiple-pending mode active"}
+          - {name: M2M_ACTIVE,                bit_offset: 8, bit_width: 1, description: "Memory-to-memory configuration active"}
       - name: CH7_READ_OFFSET_STATUS
         offset: 0x730
         size: 32
@@ -2387,12 +3158,18 @@ peripherals:
         access: ro
         reset: 0x00000000
         description: "FIFO free/used byte status"
+        fields:
+          - {name: READ_RESERVATION_CAPACITY, bit_offset: 0,  bit_width: 6, description: "Free buffer space in bytes excluding reserved reads"}
+          - {name: WRITE_UNASSIGNED_CAPACITY, bit_offset: 16, bit_width: 6, description: "Received bytes not yet assigned to a write command"}
       - name: CH7_OUTSTANDING_STATUS
         offset: 0x73C
         size: 32
         access: ro
         reset: 0x00000000
         description: "Outstanding transaction status"
+        fields:
+          - {name: AR_ACCEPTED_PENDING, bit_offset: 0, bit_width: 4, description: "Accepted read transactions pending completion"}
+          - {name: AW_ACCEPTED_PENDING, bit_offset: 8, bit_width: 4, description: "Accepted write transactions pending response"}
       - name: CH7_ENABLE
         offset: 0x740
         size: 32
@@ -2513,6 +3290,8 @@ peripherals:
         access: ro
         reset: 0x00000000
         description: "Core channel status"
+        fields:
+          - {name: CHANNEL_INTERRUPT_BITMAP, bit_offset: 0, bit_width: 8, description: "Bit n set while channel n has an enabled interrupt event"}
       - name: CORE_JOINT_CONFIG
         offset: 0x1030
         size: 32
@@ -2572,18 +3351,40 @@ peripherals:
         access: ro
         reset: 0x00000001
         description: "Design capability"
+        fields:
+          - {name: NUM_INTERRUPT_DESTINATIONS, bit_offset: 0, bit_width: 4, description: "Number of controller interrupt outputs"}
       - name: CORE_CAPABILITY0
         offset: 0x10F0
         size: 32
         access: ro
         reset: 0x0A602258
         description: "Core capability 0"
+        fields:
+          - {name: CHANNEL_COUNT,            bit_offset: 0,  bit_width: 4, description: "Number of DMA channels"}
+          - {name: FIFO_SIZE_LOG2,           bit_offset: 4,  bit_width: 4, description: "Channel buffer capacity exponent (2^N bytes)"}
+          - {name: WRITE_COMMAND_DEPTH_LOG2, bit_offset: 8,  bit_width: 4, description: "Write command queue depth exponent (2^N)"}
+          - {name: READ_COMMAND_DEPTH,       bit_offset: 12, bit_width: 4, description: "Read command depth encoding"}
+          - {name: ADDRESS_WIDTH,            bit_offset: 16, bit_width: 6, description: "Number of address bits"}
+          - {name: AXI_32BIT_SUPPORTED,      bit_offset: 22, bit_width: 1, description: "32-bit AXI data transactions supported"}
+          - {name: TRANSFER_SIZE_WIDTH,      bit_offset: 24, bit_width: 5, description: "Bit width of command byte-count field"}
       - name: CORE_CAPABILITY1
         offset: 0x10F4
         size: 32
         access: ro
         reset: 0x00000F1F
         description: "Core capability 1"
+        fields:
+          - {name: WATCHDOG,            bit_offset: 0,  bit_width: 1, description: "Channel watchdog capability present"}
+          - {name: AXI_TIMEOUT,         bit_offset: 1,  bit_width: 1, description: "Bus timeout capability present"}
+          - {name: TOKEN_CONTROL,       bit_offset: 2,  bit_width: 1, description: "Token control capability present"}
+          - {name: PRIORITY_CONTROL,    bit_offset: 3,  bit_width: 1, description: "Priority control capability present"}
+          - {name: OUTSTANDING_CONTROL, bit_offset: 4,  bit_width: 1, description: "Outstanding transaction control capability present"}
+          - {name: WAIT_CONTROL,        bit_offset: 5,  bit_width: 1, description: "Wait control capability present"}
+          - {name: INDEPENDENT_MODE,    bit_offset: 8,  bit_width: 1, description: "Independent mode capability present"}
+          - {name: PERIPHERAL_CONTROL,  bit_offset: 9,  bit_width: 1, description: "Peripheral control capability present"}
+          - {name: COMMAND_LIST,        bit_offset: 10, bit_width: 1, description: "Command lists capability present"}
+          - {name: ENDIAN_SWAP,         bit_offset: 11, bit_width: 1, description: "Endian swap capability present"}
+          - {name: CLOCK_DIVIDER,       bit_offset: 12, bit_width: 1, description: "Clock divider capability present"}
 
   - name: DMA1
     base: 0x50020000
@@ -2737,6 +3538,7 @@ peripherals:
         offset: 0x020
         size: 32
         access: rw
+        modified_write: oneToClear
         reset: 0x00000000
         description: "Raw interrupt status bit[0] CRC_DONE; W1C"
         fields:
@@ -3541,7 +4343,7 @@ peripherals:
           - {name: MAX_BURST_LEN, bit_offset: 1, bit_width: 2, description: "Singles per burst: 0=2, 1=4, 2=8, 3=16"}
           - {name: BURST_MODE, bit_offset: 3, bit_width: 1, description: "0=single, 1=burst"}
           - {name: TOTAL_BYTES, bit_offset: 4, bit_width: 16, description: "Number of received UART data bytes"}
-          - {name: TRAN_DONE, bit_offset: 20, bit_width: 1, description: "RX transfer complete; read IIR to acknowledge"}
+          - {name: TRAN_DONE, bit_offset: 20, bit_width: 1, access: ro, description: "RX transfer complete; read IIR to acknowledge"}
       - name: DMA_TX
         offset: 0x048
         size: 32
@@ -3553,7 +4355,7 @@ peripherals:
           - {name: MAX_BURST_LEN, bit_offset: 1, bit_width: 2, description: "Singles per burst: 0=2, 1=4, 2=8, 3=16"}
           - {name: BURST_MODE, bit_offset: 3, bit_width: 1, description: "0=single, 1=burst"}
           - {name: TOTAL_BYTES, bit_offset: 4, bit_width: 16, description: "Number of transmitted UART data bytes"}
-          - {name: TRAN_DONE, bit_offset: 20, bit_width: 1, description: "TX transfer complete; read IIR to acknowledge"}
+          - {name: TRAN_DONE, bit_offset: 20, bit_width: 1, access: ro, description: "TX transfer complete; read IIR to acknowledge"}
 
   - name: UART1
     base: 0x440E0000
@@ -3587,7 +4389,6 @@ peripherals:
         description: "GPIO Output Enable Register bit[7:0] EN"
         fields:
           - {name: EN, bit_offset: 0, bit_width: 8, description: "Output enable for GPIO[7:0]: 0=input, 1=output"}
-          - {name: RESERVED, bit_offset: 8, bit_width: 24, description: "Reserved in bits [31:8]"}
       - name: OUT
         offset: 0x014
         size: 32
@@ -3596,7 +4397,6 @@ peripherals:
         description: "GPIO Output Data Register bit[7:0] OUT"
         fields:
           - {name: OUT, bit_offset: 0, bit_width: 8, description: "Output data for GPIO[7:0]"}
-          - {name: RESERVED, bit_offset: 8, bit_width: 24, description: "Reserved in bits [31:8]"}
       - name: IN
         offset: 0x018
         size: 32
@@ -3605,7 +4405,6 @@ peripherals:
         description: "GPIO Input Data Register bit[7:0] IN"
         fields:
           - {name: IN, bit_offset: 0, bit_width: 8, description: "Input data for GPIO[7:0]"}
-          - {name: RESERVED, bit_offset: 8, bit_width: 24, description: "Reserved in bits [31:8]"}
       - name: CTL
         offset: 0x01C
         size: 32
@@ -3614,16 +4413,15 @@ peripherals:
         description: "GPIO Control Register bit[7:0] SYNC_EN"
         fields:
           - {name: SYNC_EN, bit_offset: 0, bit_width: 8, description: "Enable the input synchronizer for GPIO[7:0]: 0=direct path, 1=through a synchronizing flip-flop"}
-          - {name: RESERVED, bit_offset: 8, bit_width: 24, description: "Reserved in bits [31:8]"}
       - name: RAW_INT
         offset: 0x020
         size: 32
         access: rw
+        modified_write: oneToClear
         reset: 0x00000000
         description: "GPIO Raw Interrupt Status Register bit[7:0] INTR_A; W1C"
         fields:
           - {name: INTR_A, bit_offset: 0, bit_width: 8, description: "Raw GPIO[7:0] interrupt flags; write 1 to clear the corresponding flag"}
-          - {name: RESERVED, bit_offset: 8, bit_width: 24, description: "Reserved in bits [31:8]"}
       - name: INT_STA
         offset: 0x024
         size: 32
@@ -3632,7 +4430,6 @@ peripherals:
         description: "GPIO Interrupt Status Register bit[7:0] INTR_A"
         fields:
           - {name: INTR_A, bit_offset: 0, bit_width: 8, description: "Masked interrupt status for GPIO[7:0]"}
-          - {name: RESERVED, bit_offset: 8, bit_width: 24, description: "Reserved in bits [31:8]"}
       - name: INT_EN
         offset: 0x028
         size: 32
@@ -3641,7 +4438,6 @@ peripherals:
         description: "GPIO Interrupt Enable Register bit[7:0] INTR_A"
         fields:
           - {name: INTR_A, bit_offset: 0, bit_width: 8, description: "Enable interrupts for GPIO[7:0]"}
-          - {name: RESERVED, bit_offset: 8, bit_width: 24, description: "Reserved in bits [31:8]"}
       - name: INT_INJ
         offset: 0x02C
         size: 32
@@ -3650,7 +4446,6 @@ peripherals:
         description: "GPIO Interrupt Injection Register bit[7:0] INTR_A"
         fields:
           - {name: INTR_A, bit_offset: 0, bit_width: 8, description: "Inject interrupts for GPIO[7:0]"}
-          - {name: RESERVED, bit_offset: 8, bit_width: 24, description: "Reserved in bits [31:8]"}
       - name: DATA_ALL
         offset: 0x3FC
         size: 32
@@ -3950,7 +4745,7 @@ peripherals:
           - {name: OD, bit_offset: 0, bit_width: 2, description: "Output divider"}
           - {name: M_DIV, bit_offset: 2, bit_width: 6, description: "M divider"}
           - {name: N_DIV, bit_offset: 8, bit_width: 6, description: "N divider"}
-          - {name: LOCK, bit_offset: 14, bit_width: 1, description: "Hardware lock indication"}
+          - {name: LOCK, bit_offset: 14, bit_width: 1, access: ro, description: "Hardware lock indication"}
       - name: PLL_CTRL
         offset: 0x018
         size: 32
@@ -4155,6 +4950,7 @@ peripherals:
         offset: 0x058
         size: 32
         access: rw
+        modified_write: oneToClear
         reset: 0x00000000
         description: "CRM interrupt register"
         fields:
@@ -4784,7 +5580,7 @@ peripherals:
           - {name: ALARM_MINUTE, bit_offset: 7,  bit_width: 7, description: "Alarm minutes (BCD 00-59)"}
           - {name: ALARM_HOUR,   bit_offset: 14, bit_width: 6, description: "Alarm hours (BCD 00-23)"}
           - {name: ALARM_EN,     bit_offset: 20, bit_width: 1, description: "Alarm channel enable"}
-          - {name: ALARM_ON,     bit_offset: 21, bit_width: 1, description: "Alarm active status (RO)"}
+          - {name: ALARM_ON,     bit_offset: 21, bit_width: 1, access: ro, description: "Alarm active status (RO)"}
       - name: ALAR1_INS1
         offset: 0x01C
         size: 32
@@ -4796,7 +5592,7 @@ peripherals:
           - {name: ALARM_MINUTE, bit_offset: 7,  bit_width: 7, description: "Alarm minutes (BCD 00-59)"}
           - {name: ALARM_HOUR,   bit_offset: 14, bit_width: 6, description: "Alarm hours (BCD 00-23)"}
           - {name: ALARM_EN,     bit_offset: 20, bit_width: 1, description: "Alarm channel enable"}
-          - {name: ALARM_ON,     bit_offset: 21, bit_width: 1, description: "Alarm active status (RO)"}
+          - {name: ALARM_ON,     bit_offset: 21, bit_width: 1, access: ro, description: "Alarm active status (RO)"}
       - name: INTR_INS0
         offset: 0x020
         size: 32
@@ -4879,35 +5675,35 @@ peripherals:
 # Specific Interrupts
 # ----------------------------------------------------------------------------
 interrupts:
-  - {number: 0,  name: DBG_WAKEUP,     description: "Debug Wakeup Interrupt      "}
-  - {number: 1,  name: TIM0,           description: "TIM0 Global Interrupt       "}
-  - {number: 2,  name: RTC,            description: "RTC Interrupt               "}
-  - {number: 3,  name: USART0,         description: "USART0 Global Interrupt     "}
-  - {number: 4,  name: EXTI0_Wakeup,   description: "EXTI0 Wakeup Interrupt      "}
-  - {number: 5,  name: CRM,            description: "CRM Global Interrupt        "}
-  - {number: 6,  name: WDT,            description: "Watchdog Timer Interrupt    "}
-  - {number: 7,  name: AES,            description: "AES Interrupt               "}
-  - {number: 8,  name: QSPI,           description: "QSPI Interrupt              "}
-  - {number: 9,  name: DMA0,           description: "DMA0 Global Interrupt       "}
-  - {number: 10, name: DMA1,           description: "DMA1 Global Interrupt       "}
-  - {number: 11, name: RNG,            description: "RNG (TRNG) Interrupt        "}
-  - {number: 12, name: CRC,            description: "CRC Interrupt               "}
-  - {number: 13, name: TIM1,           description: "TIM1 Global Interrupt       "}
-  - {number: 14, name: PWM0,           description: "PWM0 Interrupt              "}
-  - {number: 15, name: PWM1,           description: "PWM1 Interrupt              "}
-  - {number: 16, name: SPI0,           description: "SPI0 Global Interrupt       "}
-  - {number: 17, name: USART1,         description: "USART1 Global Interrupt     "}
-  - {number: 18, name: SYSCSR,         description: "System CSR Interrupt        "}
-  - {number: 19, name: EXTI0,          description: "EXTI0 Interrupt             "}
-  - {number: 20, name: EXTI1,          description: "EXTI1 Interrupt             "}
-  - {number: 21, name: EXTI2,          description: "EXTI2 Interrupt             "}
-  - {number: 22, name: EXTI3,          description: "EXTI3 Interrupt             "}
-  - {number: 23, name: USART2,         description: "USART2 Global Interrupt     "}
-  - {number: 24, name: USART3,         description: "USART3 Global Interrupt     "}
-  - {number: 25, name: USART4,         description: "USART4 Global Interrupt     "}
-  - {number: 26, name: I2C0,           description: "I2C0 Event Interrupt        "}
-  - {number: 27, name: SPI1,           description: "SPI1 Global Interrupt       "}
-  - {number: 28, name: ADC0,           description: "ADC Interrupt               "}
-  - {number: 29, name: TIM2_3,         description: "TIM2 & TIM3 Shared Interrupt"}
-  - {number: 30, name: TIM4_5,         description: "TIM4 & TIM5 Shared Interrupt"}
-  - {number: 31, name: TIM6_7,         description: "TIM6 & TIM7 Shared Interrupt"}
+  - {number: 0,  name: DBG_WAKEUP,     peripheral: SYSCSR,   description: "Debug Wakeup Interrupt      "}
+  - {number: 1,  name: TIM0,           peripheral: TIM0,     description: "TIM0 Global Interrupt       "}
+  - {number: 2,  name: RTC,            peripheral: RTC,      description: "RTC Interrupt               "}
+  - {number: 3,  name: USART0,         peripheral: UART0,    description: "USART0 Global Interrupt     "}
+  - {number: 4,  name: EXTI0_Wakeup,   peripheral: GPIOA,    description: "EXTI0 Wakeup Interrupt      "}
+  - {number: 5,  name: CRM,            peripheral: CRM,      description: "CRM Global Interrupt        "}
+  - {number: 6,  name: WDT,            peripheral: WDT,      description: "Watchdog Timer Interrupt    "}
+  - {number: 7,  name: AES,            peripheral: AES,      description: "AES Interrupt               "}
+  - {number: 8,  name: QSPI,           peripheral: QSPI_APB, description: "QSPI Interrupt              "}
+  - {number: 9,  name: DMA0,           peripheral: DMA0,     description: "DMA0 Global Interrupt       "}
+  - {number: 10, name: DMA1,           peripheral: DMA1,     description: "DMA1 Global Interrupt       "}
+  - {number: 11, name: RNG,            peripheral: RNG,      description: "RNG (TRNG) Interrupt        "}
+  - {number: 12, name: CRC,            peripheral: CRC,      description: "CRC Interrupt               "}
+  - {number: 13, name: TIM1,           peripheral: TIM1,     description: "TIM1 Global Interrupt       "}
+  - {number: 14, name: PWM0,           peripheral: PWM0,     description: "PWM0 Interrupt              "}
+  - {number: 15, name: PWM1,           peripheral: PWM1,     description: "PWM1 Interrupt              "}
+  - {number: 16, name: SPI0,           peripheral: SPI0,     description: "SPI0 Global Interrupt       "}
+  - {number: 17, name: USART1,         peripheral: UART1,    description: "USART1 Global Interrupt     "}
+  - {number: 18, name: SYSCSR,         peripheral: SYSCSR,   description: "System CSR Interrupt        "}
+  - {number: 19, name: EXTI0,          peripheral: GPIOA,    description: "EXTI0 Interrupt             "}
+  - {number: 20, name: EXTI1,          peripheral: GPIOB,    description: "EXTI1 Interrupt             "}
+  - {number: 21, name: EXTI2,          peripheral: GPIOC,    description: "EXTI2 Interrupt             "}
+  - {number: 22, name: EXTI3,          peripheral: GPIOD,    description: "EXTI3 Interrupt             "}
+  - {number: 23, name: USART2,         peripheral: UART2,    description: "USART2 Global Interrupt     "}
+  - {number: 24, name: USART3,         peripheral: UART3,    description: "USART3 Global Interrupt     "}
+  - {number: 25, name: USART4,         peripheral: UART4,    description: "USART4 Global Interrupt     "}
+  - {number: 26, name: I2C0,           peripheral: I2C0,     description: "I2C0 Event Interrupt        "}
+  - {number: 27, name: SPI1,           peripheral: SPI1,     description: "SPI1 Global Interrupt       "}
+  - {number: 28, name: ADC0,           peripheral: ADC,      description: "ADC Interrupt               "}
+  - {number: 29, name: TIM2_3,         peripheral: TIM2,     description: "TIM2 & TIM3 Shared Interrupt"}
+  - {number: 30, name: TIM4_5,         peripheral: TIM4,     description: "TIM4 & TIM5 Shared Interrupt"}
+  - {number: 31, name: TIM6_7,         peripheral: TIM6,     description: "TIM6 & TIM7 Shared Interrupt"}

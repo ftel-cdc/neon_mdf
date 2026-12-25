@@ -116,7 +116,7 @@ typedef enum
 /*
  * AES-128 - ADVANCED ENCRYPTION STANDARD
  * AES : 0x40000000 - 0x4000FFFF (64 KB)
- * Reference: GT32U2086_AES_Specification_v1.0.pdf
+ * Reference: GT32U2086 TRM v1.0 Chapter 6
  */
 typedef struct {
   __I  uint32_t VERSION;          /*!< offset 0x00, AES IP version register                        */
@@ -143,7 +143,7 @@ typedef struct {
   __I  uint32_t DOUT2;            /*!< offset 0x108, Output data bits [95:64]                      */
   __I  uint32_t DOUT3;            /*!< offset 0x10C, Output data bits [127:96]                     */
   __IO uint32_t RESERVED4[12];
-  __IO uint32_t CTR0;             /*!< offset 0x140, Counter bits [31:0] / CFB segment length      */
+  __IO uint32_t CTR0;             /*!< offset 0x140, Counter bits [31:0] / CFB segment length in bits [3:0] */
   __IO uint32_t CTR1;             /*!< offset 0x144, Counter bits [63:32]                          */
   __IO uint32_t CTR2;             /*!< offset 0x148, Counter bits [95:64]                          */
   __IO uint32_t CTR3;             /*!< offset 0x14C, Counter bits [127:96]                         */
@@ -152,7 +152,7 @@ typedef struct {
 /*
  * QSPI - QUAD SERIAL PERIPHERAL INTERFACE CONTROLLER
  * QSPI_APB : 0x44000000 - 0x4400FFFF (64 KB)
- * Reference: dti_qspi_ug_rev0p0p1.pdf
+ * Reference: GT32U2086 TRM v1.0 Chapter 7
  */
 typedef struct {
   __IO uint32_t TX;               /*!< offset 0x00, Transmit register                              */
@@ -166,7 +166,7 @@ typedef struct {
   __IO uint32_t CFG;              /*!< offset 0x20, QSPI configuration register                    */
   __IO uint32_t CAR;              /*!< offset 0x24, QSPI abort control register                    */
   __I  uint32_t STT;              /*!< offset 0x28, QSPI status register                           */
-  __IO uint32_t IMR;              /*!< offset 0x2C, Interrupt mask register                        */
+  __IO uint32_t IMR;              /*!< offset 0x2C, Interrupt mask register (bit 2 reserved; bits [14:3] shifted vs RISR/MISR) */
   __I  uint32_t RISR;             /*!< offset 0x30, Raw interrupt status register                  */
   __I  uint32_t MISR;             /*!< offset 0x34, Masked interrupt status register               */
   __O  uint32_t ICR;              /*!< offset 0x38, Interrupt clear register (W1C)                 */
@@ -174,12 +174,12 @@ typedef struct {
   __IO uint32_t SCLK;             /*!< offset 0x40, QSPI clock divider register                    */
   __IO uint32_t TREG0;            /*!< offset 0x44, Timing register 0                              */
   __IO uint32_t TREG1;            /*!< offset 0x48, Timing register 1                              */
-  __IO uint32_t TREG2;            /*!< offset 0x4C, Timing register 2                              */
-  __IO uint32_t TREG3;            /*!< offset 0x50, Timing register 3                              */
-  __IO uint32_t PHYCFG;           /*!< offset 0x54, PHY configuration register                     */
-  __IO uint32_t PHYFCLK;          /*!< offset 0x58, PHY feedback clock control register            */
+  __IO uint32_t TREG2;            /*!< offset 0x4C, Timing register 2 (bits [31:16] reserved; keep reset value 0x0020) */
+  __IO uint32_t TREG3;            /*!< offset 0x50, Reserved timing register 3; keep reset value   */
+  __IO uint32_t PHYCFG;           /*!< offset 0x54, Reserved PHY configuration register; keep reset value */
+  __IO uint32_t PHYFCLK;          /*!< offset 0x58, Reserved PHY feedback clock control register; keep reset value */
   __I  uint32_t RX;               /*!< offset 0x5C, Receive register                               */
-  __I  uint32_t PHYSTT;           /*!< offset 0x60, PHY status register                            */
+  __I  uint32_t PHYSTT;           /*!< offset 0x60, Reserved PHY status register                   */
   __IO uint32_t DMACTRL;          /*!< offset 0x64, DMA control register                           */
   __I  uint32_t DMASTT;           /*!< offset 0x68, DMA status register                            */
 } QSPI_TypeDef;
@@ -192,30 +192,30 @@ typedef struct {
 typedef struct {
   __I  uint32_t VERSION;          /*!< offset 0x00, SYSCSR Version bit[15:0] MINOR | bit[31:16] MAJOR */
   __IO uint32_t RESERVED0[3];
-  __IO uint32_t LEFT_IO_CFG;      /*!< offset 0x10, IO Mux Register: 16 two-bit fields in bit[31:0] */
-  __IO uint32_t BOT_IO_CFG;       /*!< offset 0x14, IO Mux Register: 16 two-bit fields in bit[31:0] */
-  __IO uint32_t RIGHT_IO_CFG;     /*!< offset 0x18, IO Mux Register: 16 two-bit fields in bit[31:0] */
-  __IO uint32_t TOP_IO_CFG;       /*!< offset 0x1C, IO Mux Register: 16 two-bit fields in bit[31:0] */
-  __IO uint32_t LEFT_PAD_CTRL0;   /*!< offset 0x20, Pad Control Register bit[11:0] IE | bit[23:12] PE (active-low pull enable) */
-  __IO uint32_t LEFT_PAD_CTRL1;   /*!< offset 0x24, Pad Control Register bit[11:0] DS              */
-  __IO uint32_t LEFT_PAD_CTRL2;   /*!< offset 0x28, Pad Control Register bit[11:0] SL | bit[23:12] CS */
-  __IO uint32_t LEFT_PAD_CTRL3;   /*!< offset 0x2C, Pad Control Register bit[11:0] PD | bit[23:12] PU */
-  __IO uint32_t LEFT_PAD_CTRL4;   /*!< offset 0x30, Pad Control Register bit[23:0] PDRV (2 bits per pin) */
-  __IO uint32_t BOT_PAD_CTRL0;    /*!< offset 0x34, Pad Control Register bit[11:0] IE | bit[23:12] PE (active-low pull enable) */
-  __IO uint32_t BOT_PAD_CTRL1;    /*!< offset 0x38, Pad Control Register bit[11:0] DS              */
-  __IO uint32_t BOT_PAD_CTRL2;    /*!< offset 0x3C, Pad Control Register bit[11:0] SL | bit[23:12] CS */
-  __IO uint32_t BOT_PAD_CTRL3;    /*!< offset 0x40, Pad Control Register bit[11:0] PD | bit[23:12] PU */
-  __IO uint32_t BOT_PAD_CTRL4;    /*!< offset 0x44, Pad Control Register bit[23:0] PDRV (2 bits per pin) */
-  __IO uint32_t RIGHT_PAD_CTRL0;  /*!< offset 0x48, Pad Control Register bit[11:0] IE | bit[23:12] PE (active-low pull enable) */
-  __IO uint32_t RIGHT_PAD_CTRL1;  /*!< offset 0x4C, Pad Control Register bit[11:0] DS              */
-  __IO uint32_t RIGHT_PAD_CTRL2;  /*!< offset 0x50, Pad Control Register bit[11:0] SL | bit[23:12] CS */
-  __IO uint32_t RIGHT_PAD_CTRL3;  /*!< offset 0x54, Pad Control Register bit[11:0] PD | bit[23:12] PU */
-  __IO uint32_t RIGHT_PAD_CTRL4;  /*!< offset 0x58, Pad Control Register bit[23:0] PDRV (2 bits per pin) */
-  __IO uint32_t TOP_PAD_CTRL0;    /*!< offset 0x5C, Pad Control Register bit[11:0] IE | bit[23:12] PE (active-low pull enable) */
-  __IO uint32_t TOP_PAD_CTRL1;    /*!< offset 0x60, Pad Control Register bit[11:0] DS              */
-  __IO uint32_t TOP_PAD_CTRL2;    /*!< offset 0x64, Pad Control Register bit[11:0] SL | bit[23:12] CS */
-  __IO uint32_t TOP_PAD_CTRL3;    /*!< offset 0x68, Pad Control Register bit[11:0] PD | bit[23:12] PU */
-  __IO uint32_t TOP_PAD_CTRL4;    /*!< offset 0x6C, Pad Control Register bit[23:0] PDRV (2 bits per pin) */
+  __IO uint32_t LEFT_IO_CFG;      /*!< offset 0x10, Left I/O Configuration (selectors 0..15)       */
+  __IO uint32_t BOT_IO_CFG;       /*!< offset 0x14, Bottom I/O Configuration (selectors 0..15)     */
+  __IO uint32_t RIGHT_IO_CFG;     /*!< offset 0x18, Right I/O Configuration (selectors 0..15)      */
+  __IO uint32_t TOP_IO_CFG;       /*!< offset 0x1C, Top I/O Configuration (selectors 0..15)        */
+  __IO uint32_t LEFT_PAD_CTRL0;   /*!< offset 0x20, Left Pad Input and Pull Enable (IE=input enable, PE=active-low pull enable) */
+  __IO uint32_t LEFT_PAD_CTRL1;   /*!< offset 0x24, Left Pad Coarse Drive Selection                */
+  __IO uint32_t LEFT_PAD_CTRL2;   /*!< offset 0x28, Left Pad Slew and Schmitt Control              */
+  __IO uint32_t LEFT_PAD_CTRL3;   /*!< offset 0x2C, Left Pad Pull Direction                        */
+  __IO uint32_t LEFT_PAD_CTRL4;   /*!< offset 0x30, Left Pad Drive Selection (2-bit PDRV per pin)  */
+  __IO uint32_t BOT_PAD_CTRL0;    /*!< offset 0x34, Bottom Pad Input and Pull Enable (IE=input enable, PE=active-low pull enable) */
+  __IO uint32_t BOT_PAD_CTRL1;    /*!< offset 0x38, Bottom Pad Coarse Drive Selection              */
+  __IO uint32_t BOT_PAD_CTRL2;    /*!< offset 0x3C, Bottom Pad Slew and Schmitt Control            */
+  __IO uint32_t BOT_PAD_CTRL3;    /*!< offset 0x40, Bottom Pad Pull Direction                      */
+  __IO uint32_t BOT_PAD_CTRL4;    /*!< offset 0x44, Bottom Pad Drive Selection (2-bit PDRV per pin) */
+  __IO uint32_t RIGHT_PAD_CTRL0;  /*!< offset 0x48, Right Pad Input and Pull Enable (IE=input enable, PE=active-low pull enable) */
+  __IO uint32_t RIGHT_PAD_CTRL1;  /*!< offset 0x4C, Right Pad Coarse Drive Selection               */
+  __IO uint32_t RIGHT_PAD_CTRL2;  /*!< offset 0x50, Right Pad Slew and Schmitt Control             */
+  __IO uint32_t RIGHT_PAD_CTRL3;  /*!< offset 0x54, Right Pad Pull Direction                       */
+  __IO uint32_t RIGHT_PAD_CTRL4;  /*!< offset 0x58, Right Pad Drive Selection (2-bit PDRV per pin) */
+  __IO uint32_t TOP_PAD_CTRL0;    /*!< offset 0x5C, Top Pad Input and Pull Enable (IE=input enable, PE=active-low pull enable) */
+  __IO uint32_t TOP_PAD_CTRL1;    /*!< offset 0x60, Top Pad Coarse Drive Selection                 */
+  __IO uint32_t TOP_PAD_CTRL2;    /*!< offset 0x64, Top Pad Slew and Schmitt Control               */
+  __IO uint32_t TOP_PAD_CTRL3;    /*!< offset 0x68, Top Pad Pull Direction                         */
+  __IO uint32_t TOP_PAD_CTRL4;    /*!< offset 0x6C, Top Pad Drive Selection (2-bit PDRV per pin)   */
   __I  uint32_t STATUS;           /*!< offset 0x70, SYSCSR Status: BOOT[0], MODE_0[1], MODE_1[2], TEST_MODE[3], TEST_MODE_SEL[4] */
   __IO uint32_t SYS_CTRL;         /*!< offset 0x74, System Control: sw_reset_req bit[0] SW_RESET_REQ | bit[4] SW_GLOBAL_RST_REQ | bit[8] JTAGMUX_SEL | bit[12] JTAGMUX_BLOCK */
   __IO uint32_t CPU_CTRL;         /*!< offset 0x78, CPU WIC Logic Control bit[0] CPU_DEBUG | bit[2] WICENREQ | bit[3] WICENACK | bit[4] WAKEUP | bit[11:5] WICSENSE | bit[12] SLEEPHOLDREQN | bit[13] SLEEPHOLDACKN | bit[14] SLEEPING | bit[15] SLEEPDEEP | bit[16] TXEV | bit[17] SYSRESETREQ | bit[18] LOCKUP; only bits [0], [2], [12] are RW; remaining named fields are RO */
@@ -235,10 +235,10 @@ typedef struct {
   __IO uint32_t TOP_PAD_CTRL5;    /*!< offset 0xB0, Top pad control group 5 bits[23:0]             */
   __IO uint32_t TOP_PAD_CTRL6;    /*!< offset 0xB4, Top pad control group 6 bits[23:0]             */
   __IO uint32_t TOP_PAD_CTRL7;    /*!< offset 0xB8, Top pad control group 7 bits[23:0]             */
-  __IO uint32_t LEFT_IO_CFG_EXT;  /*!< offset 0xBC, Left mux selectors for die-pad indexes 16..23  */
-  __IO uint32_t BOT_IO_CFG_EXT;   /*!< offset 0xC0, Bottom mux selectors for die-pad indexes 16..23 */
-  __IO uint32_t RIGHT_IO_CFG_EXT; /*!< offset 0xC4, Right mux selectors for die-pad indexes 16..23 */
-  __IO uint32_t TOP_IO_CFG_EXT;   /*!< offset 0xC8, Top mux selectors for die-pad indexes 16..23   */
+  __IO uint32_t LEFT_IO_CFG_EXT;  /*!< offset 0xBC, Left I/O Configuration Extension (selectors 16..23) */
+  __IO uint32_t BOT_IO_CFG_EXT;   /*!< offset 0xC0, Bottom I/O Configuration Extension (selectors 16..23; no package pin, keep reset value) */
+  __IO uint32_t RIGHT_IO_CFG_EXT; /*!< offset 0xC4, Right I/O Configuration Extension (selectors 16..23) */
+  __IO uint32_t TOP_IO_CFG_EXT;   /*!< offset 0xC8, Top I/O Configuration Extension (selectors 16..23) */
 } SYSCSR_TypeDef;
 
 /*
@@ -790,2507 +790,3978 @@ typedef struct {
 } RTC_TypeDef;
 
 /* =========================== Definition of peripheral register bits ===================== */
-/* Schools of SYSCSR_VERSION */
-#define SYSCSR_VERSION_MINOR_Pos                 (0U)  /*!< Minor version number in bits [15:0] */
-#define SYSCSR_VERSION_MINOR_Msk                 (0xFFFFUL << SYSCSR_VERSION_MINOR_Pos)
-#define SYSCSR_VERSION_MINOR                     SYSCSR_VERSION_MINOR_Msk
-#define SYSCSR_VERSION_MAJOR_Pos                 (16U)  /*!< Major version number in bits [31:16] */
-#define SYSCSR_VERSION_MAJOR_Msk                 (0xFFFFUL << SYSCSR_VERSION_MAJOR_Pos)
-#define SYSCSR_VERSION_MAJOR                     SYSCSR_VERSION_MAJOR_Msk
-
-/* Schools of SYSCSR_LEFT_IO_CFG */
-#define SYSCSR_LEFT_IO_CFG_MODE_Pos              (0U)  /*!< Sixteen 2-bit mux fields; field n is located at 2*n */
-#define SYSCSR_LEFT_IO_CFG_MODE_Msk              (0xFFFFFFFFUL << SYSCSR_LEFT_IO_CFG_MODE_Pos)
-#define SYSCSR_LEFT_IO_CFG_MODE                  SYSCSR_LEFT_IO_CFG_MODE_Msk
-
-/* Schools of SYSCSR_BOT_IO_CFG */
-#define SYSCSR_BOT_IO_CFG_MODE_Pos               (0U)  /*!< Sixteen 2-bit mux fields; field n is located at 2*n */
-#define SYSCSR_BOT_IO_CFG_MODE_Msk               (0xFFFFFFFFUL << SYSCSR_BOT_IO_CFG_MODE_Pos)
-#define SYSCSR_BOT_IO_CFG_MODE                   SYSCSR_BOT_IO_CFG_MODE_Msk
-
-/* Schools of SYSCSR_RIGHT_IO_CFG */
-#define SYSCSR_RIGHT_IO_CFG_MODE_Pos             (0U)  /*!< Sixteen 2-bit mux fields; field n is located at 2*n */
-#define SYSCSR_RIGHT_IO_CFG_MODE_Msk             (0xFFFFFFFFUL << SYSCSR_RIGHT_IO_CFG_MODE_Pos)
-#define SYSCSR_RIGHT_IO_CFG_MODE                 SYSCSR_RIGHT_IO_CFG_MODE_Msk
-
-/* Schools of SYSCSR_TOP_IO_CFG */
-#define SYSCSR_TOP_IO_CFG_MODE_Pos               (0U)  /*!< Sixteen 2-bit mux fields; field n is located at 2*n */
-#define SYSCSR_TOP_IO_CFG_MODE_Msk               (0xFFFFFFFFUL << SYSCSR_TOP_IO_CFG_MODE_Pos)
-#define SYSCSR_TOP_IO_CFG_MODE                   SYSCSR_TOP_IO_CFG_MODE_Msk
-
-/* Schools of SYSCSR_LEFT_PAD_CTRL0 */
-#define SYSCSR_LEFT_PAD_CTRL0_IE_Pos             (0U)  /*!< Enable the digital input path, one bit per pad */
-#define SYSCSR_LEFT_PAD_CTRL0_IE_Msk             (0xFFFUL << SYSCSR_LEFT_PAD_CTRL0_IE_Pos)
-#define SYSCSR_LEFT_PAD_CTRL0_IE                 SYSCSR_LEFT_PAD_CTRL0_IE_Msk
-#define SYSCSR_LEFT_PAD_CTRL0_PE_Pos             (12U)  /*!< Pull-cell control active-low: 0=enabled, 1=disabled */
-#define SYSCSR_LEFT_PAD_CTRL0_PE_Msk             (0xFFFUL << SYSCSR_LEFT_PAD_CTRL0_PE_Pos)
-#define SYSCSR_LEFT_PAD_CTRL0_PE                 SYSCSR_LEFT_PAD_CTRL0_PE_Msk
-
-/* Schools of SYSCSR_LEFT_PAD_CTRL1 */
-#define SYSCSR_LEFT_PAD_CTRL1_DS_Pos             (0U)  /*!< Coarse drive strength: 0=low, 1=high */
-#define SYSCSR_LEFT_PAD_CTRL1_DS_Msk             (0xFFFUL << SYSCSR_LEFT_PAD_CTRL1_DS_Pos)
-#define SYSCSR_LEFT_PAD_CTRL1_DS                 SYSCSR_LEFT_PAD_CTRL1_DS_Msk
-
-/* Schools of SYSCSR_LEFT_PAD_CTRL2 */
-#define SYSCSR_LEFT_PAD_CTRL2_SL_Pos             (0U)  /*!< Slew rate: 0=slow, 1=fast */
-#define SYSCSR_LEFT_PAD_CTRL2_SL_Msk             (0xFFFUL << SYSCSR_LEFT_PAD_CTRL2_SL_Pos)
-#define SYSCSR_LEFT_PAD_CTRL2_SL                 SYSCSR_LEFT_PAD_CTRL2_SL_Msk
-#define SYSCSR_LEFT_PAD_CTRL2_CS_Pos             (12U)  /*!< Schmitt trigger: 0=disabled, 1=enabled */
-#define SYSCSR_LEFT_PAD_CTRL2_CS_Msk             (0xFFFUL << SYSCSR_LEFT_PAD_CTRL2_CS_Pos)
-#define SYSCSR_LEFT_PAD_CTRL2_CS                 SYSCSR_LEFT_PAD_CTRL2_CS_Msk
-
-/* Schools of SYSCSR_LEFT_PAD_CTRL3 */
-#define SYSCSR_LEFT_PAD_CTRL3_PD_Pos             (0U)  /*!< Select pull-down, one bit per pad */
-#define SYSCSR_LEFT_PAD_CTRL3_PD_Msk             (0xFFFUL << SYSCSR_LEFT_PAD_CTRL3_PD_Pos)
-#define SYSCSR_LEFT_PAD_CTRL3_PD                 SYSCSR_LEFT_PAD_CTRL3_PD_Msk
-#define SYSCSR_LEFT_PAD_CTRL3_PU_Pos             (12U)  /*!< Select pull-up, one bit per pad */
-#define SYSCSR_LEFT_PAD_CTRL3_PU_Msk             (0xFFFUL << SYSCSR_LEFT_PAD_CTRL3_PU_Pos)
-#define SYSCSR_LEFT_PAD_CTRL3_PU                 SYSCSR_LEFT_PAD_CTRL3_PU_Msk
-
-/* Schools of SYSCSR_LEFT_PAD_CTRL4 */
-#define SYSCSR_LEFT_PAD_CTRL4_PDRV_Pos           (0U)  /*!< 2-bit drive-current fields: 00=2mA, 01=4mA, 10=8mA, 11=12mA */
-#define SYSCSR_LEFT_PAD_CTRL4_PDRV_Msk           (0xFFFFFFUL << SYSCSR_LEFT_PAD_CTRL4_PDRV_Pos)
-#define SYSCSR_LEFT_PAD_CTRL4_PDRV               SYSCSR_LEFT_PAD_CTRL4_PDRV_Msk
-
-/* Schools of SYSCSR_BOT_PAD_CTRL0 */
-#define SYSCSR_BOT_PAD_CTRL0_IE_Pos              (0U)  /*!< Enable the digital input path, one bit per pad */
-#define SYSCSR_BOT_PAD_CTRL0_IE_Msk              (0xFFFUL << SYSCSR_BOT_PAD_CTRL0_IE_Pos)
-#define SYSCSR_BOT_PAD_CTRL0_IE                  SYSCSR_BOT_PAD_CTRL0_IE_Msk
-#define SYSCSR_BOT_PAD_CTRL0_PE_Pos              (12U)  /*!< Pull-cell control active-low: 0=enabled, 1=disabled */
-#define SYSCSR_BOT_PAD_CTRL0_PE_Msk              (0xFFFUL << SYSCSR_BOT_PAD_CTRL0_PE_Pos)
-#define SYSCSR_BOT_PAD_CTRL0_PE                  SYSCSR_BOT_PAD_CTRL0_PE_Msk
-
-/* Schools of SYSCSR_BOT_PAD_CTRL1 */
-#define SYSCSR_BOT_PAD_CTRL1_DS_Pos              (0U)  /*!< Coarse drive strength: 0=low, 1=high */
-#define SYSCSR_BOT_PAD_CTRL1_DS_Msk              (0xFFFUL << SYSCSR_BOT_PAD_CTRL1_DS_Pos)
-#define SYSCSR_BOT_PAD_CTRL1_DS                  SYSCSR_BOT_PAD_CTRL1_DS_Msk
-
-/* Schools of SYSCSR_BOT_PAD_CTRL2 */
-#define SYSCSR_BOT_PAD_CTRL2_SL_Pos              (0U)  /*!< Slew rate: 0=slow, 1=fast */
-#define SYSCSR_BOT_PAD_CTRL2_SL_Msk              (0xFFFUL << SYSCSR_BOT_PAD_CTRL2_SL_Pos)
-#define SYSCSR_BOT_PAD_CTRL2_SL                  SYSCSR_BOT_PAD_CTRL2_SL_Msk
-#define SYSCSR_BOT_PAD_CTRL2_CS_Pos              (12U)  /*!< Schmitt trigger: 0=disabled, 1=enabled */
-#define SYSCSR_BOT_PAD_CTRL2_CS_Msk              (0xFFFUL << SYSCSR_BOT_PAD_CTRL2_CS_Pos)
-#define SYSCSR_BOT_PAD_CTRL2_CS                  SYSCSR_BOT_PAD_CTRL2_CS_Msk
-
-/* Schools of SYSCSR_BOT_PAD_CTRL3 */
-#define SYSCSR_BOT_PAD_CTRL3_PD_Pos              (0U)  /*!< Select pull-down, one bit per pad */
-#define SYSCSR_BOT_PAD_CTRL3_PD_Msk              (0xFFFUL << SYSCSR_BOT_PAD_CTRL3_PD_Pos)
-#define SYSCSR_BOT_PAD_CTRL3_PD                  SYSCSR_BOT_PAD_CTRL3_PD_Msk
-#define SYSCSR_BOT_PAD_CTRL3_PU_Pos              (12U)  /*!< Select pull-up, one bit per pad */
-#define SYSCSR_BOT_PAD_CTRL3_PU_Msk              (0xFFFUL << SYSCSR_BOT_PAD_CTRL3_PU_Pos)
-#define SYSCSR_BOT_PAD_CTRL3_PU                  SYSCSR_BOT_PAD_CTRL3_PU_Msk
-
-/* Schools of SYSCSR_BOT_PAD_CTRL4 */
-#define SYSCSR_BOT_PAD_CTRL4_PDRV_Pos            (0U)  /*!< 2-bit drive-current fields: 00=2mA, 01=4mA, 10=8mA, 11=12mA */
-#define SYSCSR_BOT_PAD_CTRL4_PDRV_Msk            (0xFFFFFFUL << SYSCSR_BOT_PAD_CTRL4_PDRV_Pos)
-#define SYSCSR_BOT_PAD_CTRL4_PDRV                SYSCSR_BOT_PAD_CTRL4_PDRV_Msk
-
-/* Schools of SYSCSR_RIGHT_PAD_CTRL0 */
-#define SYSCSR_RIGHT_PAD_CTRL0_IE_Pos            (0U)  /*!< Enable the digital input path, one bit per pad */
-#define SYSCSR_RIGHT_PAD_CTRL0_IE_Msk            (0xFFFUL << SYSCSR_RIGHT_PAD_CTRL0_IE_Pos)
-#define SYSCSR_RIGHT_PAD_CTRL0_IE                SYSCSR_RIGHT_PAD_CTRL0_IE_Msk
-#define SYSCSR_RIGHT_PAD_CTRL0_PE_Pos            (12U)  /*!< Pull-cell control active-low: 0=enabled, 1=disabled */
-#define SYSCSR_RIGHT_PAD_CTRL0_PE_Msk            (0xFFFUL << SYSCSR_RIGHT_PAD_CTRL0_PE_Pos)
-#define SYSCSR_RIGHT_PAD_CTRL0_PE                SYSCSR_RIGHT_PAD_CTRL0_PE_Msk
-
-/* Schools of SYSCSR_RIGHT_PAD_CTRL1 */
-#define SYSCSR_RIGHT_PAD_CTRL1_DS_Pos            (0U)  /*!< Coarse drive strength: 0=low, 1=high */
-#define SYSCSR_RIGHT_PAD_CTRL1_DS_Msk            (0xFFFUL << SYSCSR_RIGHT_PAD_CTRL1_DS_Pos)
-#define SYSCSR_RIGHT_PAD_CTRL1_DS                SYSCSR_RIGHT_PAD_CTRL1_DS_Msk
-
-/* Schools of SYSCSR_RIGHT_PAD_CTRL2 */
-#define SYSCSR_RIGHT_PAD_CTRL2_SL_Pos            (0U)  /*!< Slew rate: 0=slow, 1=fast */
-#define SYSCSR_RIGHT_PAD_CTRL2_SL_Msk            (0xFFFUL << SYSCSR_RIGHT_PAD_CTRL2_SL_Pos)
-#define SYSCSR_RIGHT_PAD_CTRL2_SL                SYSCSR_RIGHT_PAD_CTRL2_SL_Msk
-#define SYSCSR_RIGHT_PAD_CTRL2_CS_Pos            (12U)  /*!< Schmitt trigger: 0=disabled, 1=enabled */
-#define SYSCSR_RIGHT_PAD_CTRL2_CS_Msk            (0xFFFUL << SYSCSR_RIGHT_PAD_CTRL2_CS_Pos)
-#define SYSCSR_RIGHT_PAD_CTRL2_CS                SYSCSR_RIGHT_PAD_CTRL2_CS_Msk
-
-/* Schools of SYSCSR_RIGHT_PAD_CTRL3 */
-#define SYSCSR_RIGHT_PAD_CTRL3_PD_Pos            (0U)  /*!< Select pull-down, one bit per pad */
-#define SYSCSR_RIGHT_PAD_CTRL3_PD_Msk            (0xFFFUL << SYSCSR_RIGHT_PAD_CTRL3_PD_Pos)
-#define SYSCSR_RIGHT_PAD_CTRL3_PD                SYSCSR_RIGHT_PAD_CTRL3_PD_Msk
-#define SYSCSR_RIGHT_PAD_CTRL3_PU_Pos            (12U)  /*!< Select pull-up, one bit per pad */
-#define SYSCSR_RIGHT_PAD_CTRL3_PU_Msk            (0xFFFUL << SYSCSR_RIGHT_PAD_CTRL3_PU_Pos)
-#define SYSCSR_RIGHT_PAD_CTRL3_PU                SYSCSR_RIGHT_PAD_CTRL3_PU_Msk
-
-/* Schools of SYSCSR_RIGHT_PAD_CTRL4 */
-#define SYSCSR_RIGHT_PAD_CTRL4_PDRV_Pos          (0U)  /*!< 2-bit drive-current fields: 00=2mA, 01=4mA, 10=8mA, 11=12mA */
-#define SYSCSR_RIGHT_PAD_CTRL4_PDRV_Msk          (0xFFFFFFUL << SYSCSR_RIGHT_PAD_CTRL4_PDRV_Pos)
-#define SYSCSR_RIGHT_PAD_CTRL4_PDRV              SYSCSR_RIGHT_PAD_CTRL4_PDRV_Msk
-
-/* Schools of SYSCSR_TOP_PAD_CTRL0 */
-#define SYSCSR_TOP_PAD_CTRL0_IE_Pos              (0U)  /*!< Enable the digital input path, one bit per pad */
-#define SYSCSR_TOP_PAD_CTRL0_IE_Msk              (0xFFFUL << SYSCSR_TOP_PAD_CTRL0_IE_Pos)
-#define SYSCSR_TOP_PAD_CTRL0_IE                  SYSCSR_TOP_PAD_CTRL0_IE_Msk
-#define SYSCSR_TOP_PAD_CTRL0_PE_Pos              (12U)  /*!< Pull-cell control active-low: 0=enabled, 1=disabled */
-#define SYSCSR_TOP_PAD_CTRL0_PE_Msk              (0xFFFUL << SYSCSR_TOP_PAD_CTRL0_PE_Pos)
-#define SYSCSR_TOP_PAD_CTRL0_PE                  SYSCSR_TOP_PAD_CTRL0_PE_Msk
-
-/* Schools of SYSCSR_TOP_PAD_CTRL1 */
-#define SYSCSR_TOP_PAD_CTRL1_DS_Pos              (0U)  /*!< Coarse drive strength: 0=low, 1=high */
-#define SYSCSR_TOP_PAD_CTRL1_DS_Msk              (0xFFFUL << SYSCSR_TOP_PAD_CTRL1_DS_Pos)
-#define SYSCSR_TOP_PAD_CTRL1_DS                  SYSCSR_TOP_PAD_CTRL1_DS_Msk
-
-/* Schools of SYSCSR_TOP_PAD_CTRL2 */
-#define SYSCSR_TOP_PAD_CTRL2_SL_Pos              (0U)  /*!< Slew rate: 0=slow, 1=fast */
-#define SYSCSR_TOP_PAD_CTRL2_SL_Msk              (0xFFFUL << SYSCSR_TOP_PAD_CTRL2_SL_Pos)
-#define SYSCSR_TOP_PAD_CTRL2_SL                  SYSCSR_TOP_PAD_CTRL2_SL_Msk
-#define SYSCSR_TOP_PAD_CTRL2_CS_Pos              (12U)  /*!< Schmitt trigger: 0=disabled, 1=enabled */
-#define SYSCSR_TOP_PAD_CTRL2_CS_Msk              (0xFFFUL << SYSCSR_TOP_PAD_CTRL2_CS_Pos)
-#define SYSCSR_TOP_PAD_CTRL2_CS                  SYSCSR_TOP_PAD_CTRL2_CS_Msk
-
-/* Schools of SYSCSR_TOP_PAD_CTRL3 */
-#define SYSCSR_TOP_PAD_CTRL3_PD_Pos              (0U)  /*!< Select pull-down, one bit per pad */
-#define SYSCSR_TOP_PAD_CTRL3_PD_Msk              (0xFFFUL << SYSCSR_TOP_PAD_CTRL3_PD_Pos)
-#define SYSCSR_TOP_PAD_CTRL3_PD                  SYSCSR_TOP_PAD_CTRL3_PD_Msk
-#define SYSCSR_TOP_PAD_CTRL3_PU_Pos              (12U)  /*!< Select pull-up, one bit per pad */
-#define SYSCSR_TOP_PAD_CTRL3_PU_Msk              (0xFFFUL << SYSCSR_TOP_PAD_CTRL3_PU_Pos)
-#define SYSCSR_TOP_PAD_CTRL3_PU                  SYSCSR_TOP_PAD_CTRL3_PU_Msk
-
-/* Schools of SYSCSR_TOP_PAD_CTRL4 */
-#define SYSCSR_TOP_PAD_CTRL4_PDRV_Pos            (0U)  /*!< 2-bit drive-current fields: 00=2mA, 01=4mA, 10=8mA, 11=12mA */
-#define SYSCSR_TOP_PAD_CTRL4_PDRV_Msk            (0xFFFFFFUL << SYSCSR_TOP_PAD_CTRL4_PDRV_Pos)
-#define SYSCSR_TOP_PAD_CTRL4_PDRV                SYSCSR_TOP_PAD_CTRL4_PDRV_Msk
-
-/* Schools of SYSCSR_STATUS */
-#define SYSCSR_STATUS_BOOT_Pos                   (0U)  /*!< Sampled BOOT pin value */
-#define SYSCSR_STATUS_BOOT_Msk                   (0x1UL << SYSCSR_STATUS_BOOT_Pos)
-#define SYSCSR_STATUS_BOOT                       SYSCSR_STATUS_BOOT_Msk
-#define SYSCSR_STATUS_MODE_0_Pos                 (1U)  /*!< Sampled MODE_0 pin value */
-#define SYSCSR_STATUS_MODE_0_Msk                 (0x1UL << SYSCSR_STATUS_MODE_0_Pos)
-#define SYSCSR_STATUS_MODE_0                     SYSCSR_STATUS_MODE_0_Msk
-#define SYSCSR_STATUS_MODE_1_Pos                 (2U)  /*!< Sampled MODE_1 pin value */
-#define SYSCSR_STATUS_MODE_1_Msk                 (0x1UL << SYSCSR_STATUS_MODE_1_Pos)
-#define SYSCSR_STATUS_MODE_1                     SYSCSR_STATUS_MODE_1_Msk
-#define SYSCSR_STATUS_TEST_MODE_Pos              (3U)  /*!< Sampled TEST_MODE pin value */
-#define SYSCSR_STATUS_TEST_MODE_Msk              (0x1UL << SYSCSR_STATUS_TEST_MODE_Pos)
-#define SYSCSR_STATUS_TEST_MODE                  SYSCSR_STATUS_TEST_MODE_Msk
-#define SYSCSR_STATUS_TEST_MODE_SEL_Pos          (4U)  /*!< Sampled TEST_MODE_SEL pin value */
-#define SYSCSR_STATUS_TEST_MODE_SEL_Msk          (0x1UL << SYSCSR_STATUS_TEST_MODE_SEL_Pos)
-#define SYSCSR_STATUS_TEST_MODE_SEL              SYSCSR_STATUS_TEST_MODE_SEL_Msk
-
-/* Schools of SYSCSR_SYS_CTRL */
-#define SYSCSR_SYS_CTRL_SW_RESET_REQ_Pos         (0U)  /*!< Send a software-reset request to the CRM */
-#define SYSCSR_SYS_CTRL_SW_RESET_REQ_Msk         (0x1UL << SYSCSR_SYS_CTRL_SW_RESET_REQ_Pos)
-#define SYSCSR_SYS_CTRL_SW_RESET_REQ             SYSCSR_SYS_CTRL_SW_RESET_REQ_Msk
-#define SYSCSR_SYS_CTRL_SW_GLOBAL_RST_REQ_Pos    (4U)  /*!< Send a global-reset request */
-#define SYSCSR_SYS_CTRL_SW_GLOBAL_RST_REQ_Msk    (0x1UL << SYSCSR_SYS_CTRL_SW_GLOBAL_RST_REQ_Pos)
-#define SYSCSR_SYS_CTRL_SW_GLOBAL_RST_REQ        SYSCSR_SYS_CTRL_SW_GLOBAL_RST_REQ_Msk
-#define SYSCSR_SYS_CTRL_JTAGMUX_SEL_Pos          (8U)  /*!< Select the JTAG mux path */
-#define SYSCSR_SYS_CTRL_JTAGMUX_SEL_Msk          (0x1UL << SYSCSR_SYS_CTRL_JTAGMUX_SEL_Pos)
-#define SYSCSR_SYS_CTRL_JTAGMUX_SEL              SYSCSR_SYS_CTRL_JTAGMUX_SEL_Msk
-#define SYSCSR_SYS_CTRL_JTAGMUX_BLOCK_Pos        (12U)  /*!< Lock the JTAG mux as defined by the GT32U2086 LL */
-#define SYSCSR_SYS_CTRL_JTAGMUX_BLOCK_Msk        (0x1UL << SYSCSR_SYS_CTRL_JTAGMUX_BLOCK_Pos)
-#define SYSCSR_SYS_CTRL_JTAGMUX_BLOCK            SYSCSR_SYS_CTRL_JTAGMUX_BLOCK_Msk
-
-/* Schools of SYSCSR_CPU_CTRL */
-#define SYSCSR_CPU_CTRL_CPU_DEBUG_Pos            (0U)  /*!< Suppress watchdog reset/interrupt in debug mode */
-#define SYSCSR_CPU_CTRL_CPU_DEBUG_Msk            (0x1UL << SYSCSR_CPU_CTRL_CPU_DEBUG_Pos)
-#define SYSCSR_CPU_CTRL_CPU_DEBUG                SYSCSR_CPU_CTRL_CPU_DEBUG_Msk
-#define SYSCSR_CPU_CTRL_WICENREQ_Pos             (2U)  /*!< Request WIC enable from the CPU */
-#define SYSCSR_CPU_CTRL_WICENREQ_Msk             (0x1UL << SYSCSR_CPU_CTRL_WICENREQ_Pos)
-#define SYSCSR_CPU_CTRL_WICENREQ                 SYSCSR_CPU_CTRL_WICENREQ_Msk
-#define SYSCSR_CPU_CTRL_WICENACK_Pos             (3U)  /*!< CPU acknowledgment of the WIC enable request */
-#define SYSCSR_CPU_CTRL_WICENACK_Msk             (0x1UL << SYSCSR_CPU_CTRL_WICENACK_Pos)
-#define SYSCSR_CPU_CTRL_WICENACK                 SYSCSR_CPU_CTRL_WICENACK_Msk
-#define SYSCSR_CPU_CTRL_WAKEUP_Pos               (4U)  /*!< CPU wake-up status */
-#define SYSCSR_CPU_CTRL_WAKEUP_Msk               (0x1UL << SYSCSR_CPU_CTRL_WAKEUP_Pos)
-#define SYSCSR_CPU_CTRL_WAKEUP                   SYSCSR_CPU_CTRL_WAKEUP_Msk
-#define SYSCSR_CPU_CTRL_WICSENSE_Pos             (5U)  /*!< WIC wake-up sense lines in bits [11:5] */
-#define SYSCSR_CPU_CTRL_WICSENSE_Msk             (0x7FUL << SYSCSR_CPU_CTRL_WICSENSE_Pos)
-#define SYSCSR_CPU_CTRL_WICSENSE                 SYSCSR_CPU_CTRL_WICSENSE_Msk
-#define SYSCSR_CPU_CTRL_SLEEPHOLDREQN_Pos        (12U)  /*!< Active-low sleep-state hold request */
-#define SYSCSR_CPU_CTRL_SLEEPHOLDREQN_Msk        (0x1UL << SYSCSR_CPU_CTRL_SLEEPHOLDREQN_Pos)
-#define SYSCSR_CPU_CTRL_SLEEPHOLDREQN            SYSCSR_CPU_CTRL_SLEEPHOLDREQN_Msk
-#define SYSCSR_CPU_CTRL_SLEEPHOLDACKN_Pos        (13U)  /*!< Active-low sleep-state hold acknowledgment */
-#define SYSCSR_CPU_CTRL_SLEEPHOLDACKN_Msk        (0x1UL << SYSCSR_CPU_CTRL_SLEEPHOLDACKN_Pos)
-#define SYSCSR_CPU_CTRL_SLEEPHOLDACKN            SYSCSR_CPU_CTRL_SLEEPHOLDACKN_Msk
-#define SYSCSR_CPU_CTRL_SLEEPING_Pos             (14U)  /*!< CPU is in the idle/sleep state */
-#define SYSCSR_CPU_CTRL_SLEEPING_Msk             (0x1UL << SYSCSR_CPU_CTRL_SLEEPING_Pos)
-#define SYSCSR_CPU_CTRL_SLEEPING                 SYSCSR_CPU_CTRL_SLEEPING_Msk
-#define SYSCSR_CPU_CTRL_SLEEPDEEP_Pos            (15U)  /*!< CPU is in the deep-sleep state */
-#define SYSCSR_CPU_CTRL_SLEEPDEEP_Msk            (0x1UL << SYSCSR_CPU_CTRL_SLEEPDEEP_Pos)
-#define SYSCSR_CPU_CTRL_SLEEPDEEP                SYSCSR_CPU_CTRL_SLEEPDEEP_Msk
-#define SYSCSR_CPU_CTRL_TXEV_Pos                 (16U)  /*!< Event pulse generated by the SEV instruction */
-#define SYSCSR_CPU_CTRL_TXEV_Msk                 (0x1UL << SYSCSR_CPU_CTRL_TXEV_Pos)
-#define SYSCSR_CPU_CTRL_TXEV                     SYSCSR_CPU_CTRL_TXEV_Msk
-#define SYSCSR_CPU_CTRL_SYSRESETREQ_Pos          (17U)  /*!< System-reset request from the CPU */
-#define SYSCSR_CPU_CTRL_SYSRESETREQ_Msk          (0x1UL << SYSCSR_CPU_CTRL_SYSRESETREQ_Pos)
-#define SYSCSR_CPU_CTRL_SYSRESETREQ              SYSCSR_CPU_CTRL_SYSRESETREQ_Msk
-#define SYSCSR_CPU_CTRL_LOCKUP_Pos               (18U)  /*!< CPU is in the lockup state */
-#define SYSCSR_CPU_CTRL_LOCKUP_Msk               (0x1UL << SYSCSR_CPU_CTRL_LOCKUP_Pos)
-#define SYSCSR_CPU_CTRL_LOCKUP                   SYSCSR_CPU_CTRL_LOCKUP_Msk
-
-/* Schools of SYSCSR_CPU_SYSTICK */
-#define SYSCSR_CPU_SYSTICK_TENMS_Pos             (0U)  /*!< Number of core-clock ticks in 10 ms */
-#define SYSCSR_CPU_SYSTICK_TENMS_Msk             (0xFFFFFFUL << SYSCSR_CPU_SYSTICK_TENMS_Pos)
-#define SYSCSR_CPU_SYSTICK_TENMS                 SYSCSR_CPU_SYSTICK_TENMS_Msk
-
-/* Schools of SYSCSR_OSC_PAD_CTRL */
-#define SYSCSR_OSC_PAD_CTRL_CONTROL_Pos          (0U)  /*!< Raw oscillator pad control */
-#define SYSCSR_OSC_PAD_CTRL_CONTROL_Msk          (0x3FUL << SYSCSR_OSC_PAD_CTRL_CONTROL_Pos)
-#define SYSCSR_OSC_PAD_CTRL_CONTROL              SYSCSR_OSC_PAD_CTRL_CONTROL_Msk
-
-/* Schools of SYSCSR_ROM_CTRL */
-#define SYSCSR_ROM_CTRL_ENABLE_Pos               (0U)  /*!< ROM control enable */
-#define SYSCSR_ROM_CTRL_ENABLE_Msk               (0x1UL << SYSCSR_ROM_CTRL_ENABLE_Pos)
-#define SYSCSR_ROM_CTRL_ENABLE                   SYSCSR_ROM_CTRL_ENABLE_Msk
-
-/* Schools of SYSCSR_LEFT_PAD_CTRL5 */
-#define SYSCSR_LEFT_PAD_CTRL5_VALUE_Pos          (0U)  /*!< Raw v11 field */
-#define SYSCSR_LEFT_PAD_CTRL5_VALUE_Msk          (0xFFFFFFUL << SYSCSR_LEFT_PAD_CTRL5_VALUE_Pos)
-#define SYSCSR_LEFT_PAD_CTRL5_VALUE              SYSCSR_LEFT_PAD_CTRL5_VALUE_Msk
-
-/* Schools of SYSCSR_LEFT_PAD_CTRL6 */
-#define SYSCSR_LEFT_PAD_CTRL6_VALUE_Pos          (0U)  /*!< Raw v11 field */
-#define SYSCSR_LEFT_PAD_CTRL6_VALUE_Msk          (0xFFFFFFUL << SYSCSR_LEFT_PAD_CTRL6_VALUE_Pos)
-#define SYSCSR_LEFT_PAD_CTRL6_VALUE              SYSCSR_LEFT_PAD_CTRL6_VALUE_Msk
-
-/* Schools of SYSCSR_LEFT_PAD_CTRL7 */
-#define SYSCSR_LEFT_PAD_CTRL7_VALUE_Pos          (0U)  /*!< Raw v11 field */
-#define SYSCSR_LEFT_PAD_CTRL7_VALUE_Msk          (0xFFFFFFUL << SYSCSR_LEFT_PAD_CTRL7_VALUE_Pos)
-#define SYSCSR_LEFT_PAD_CTRL7_VALUE              SYSCSR_LEFT_PAD_CTRL7_VALUE_Msk
-
-/* Schools of SYSCSR_BOT_PAD_CTRL5 */
-#define SYSCSR_BOT_PAD_CTRL5_VALUE_Pos           (0U)  /*!< Raw v11 field */
-#define SYSCSR_BOT_PAD_CTRL5_VALUE_Msk           (0xFFFFFFUL << SYSCSR_BOT_PAD_CTRL5_VALUE_Pos)
-#define SYSCSR_BOT_PAD_CTRL5_VALUE               SYSCSR_BOT_PAD_CTRL5_VALUE_Msk
-
-/* Schools of SYSCSR_BOT_PAD_CTRL6 */
-#define SYSCSR_BOT_PAD_CTRL6_VALUE_Pos           (0U)  /*!< Raw v11 field */
-#define SYSCSR_BOT_PAD_CTRL6_VALUE_Msk           (0xFFFFFFUL << SYSCSR_BOT_PAD_CTRL6_VALUE_Pos)
-#define SYSCSR_BOT_PAD_CTRL6_VALUE               SYSCSR_BOT_PAD_CTRL6_VALUE_Msk
-
-/* Schools of SYSCSR_BOT_PAD_CTRL7 */
-#define SYSCSR_BOT_PAD_CTRL7_VALUE_Pos           (0U)  /*!< Raw v11 field */
-#define SYSCSR_BOT_PAD_CTRL7_VALUE_Msk           (0xFFFFFFUL << SYSCSR_BOT_PAD_CTRL7_VALUE_Pos)
-#define SYSCSR_BOT_PAD_CTRL7_VALUE               SYSCSR_BOT_PAD_CTRL7_VALUE_Msk
-
-/* Schools of SYSCSR_RIGHT_PAD_CTRL5 */
-#define SYSCSR_RIGHT_PAD_CTRL5_VALUE_Pos         (0U)  /*!< Raw v11 field */
-#define SYSCSR_RIGHT_PAD_CTRL5_VALUE_Msk         (0xFFFFFFUL << SYSCSR_RIGHT_PAD_CTRL5_VALUE_Pos)
-#define SYSCSR_RIGHT_PAD_CTRL5_VALUE             SYSCSR_RIGHT_PAD_CTRL5_VALUE_Msk
-
-/* Schools of SYSCSR_RIGHT_PAD_CTRL6 */
-#define SYSCSR_RIGHT_PAD_CTRL6_VALUE_Pos         (0U)  /*!< Raw v11 field */
-#define SYSCSR_RIGHT_PAD_CTRL6_VALUE_Msk         (0xFFFFFFUL << SYSCSR_RIGHT_PAD_CTRL6_VALUE_Pos)
-#define SYSCSR_RIGHT_PAD_CTRL6_VALUE             SYSCSR_RIGHT_PAD_CTRL6_VALUE_Msk
-
-/* Schools of SYSCSR_RIGHT_PAD_CTRL7 */
-#define SYSCSR_RIGHT_PAD_CTRL7_VALUE_Pos         (0U)  /*!< Raw v11 field */
-#define SYSCSR_RIGHT_PAD_CTRL7_VALUE_Msk         (0xFFFFFFUL << SYSCSR_RIGHT_PAD_CTRL7_VALUE_Pos)
-#define SYSCSR_RIGHT_PAD_CTRL7_VALUE             SYSCSR_RIGHT_PAD_CTRL7_VALUE_Msk
-
-/* Schools of SYSCSR_TOP_PAD_CTRL5 */
-#define SYSCSR_TOP_PAD_CTRL5_VALUE_Pos           (0U)  /*!< Raw v11 field */
-#define SYSCSR_TOP_PAD_CTRL5_VALUE_Msk           (0xFFFFFFUL << SYSCSR_TOP_PAD_CTRL5_VALUE_Pos)
-#define SYSCSR_TOP_PAD_CTRL5_VALUE               SYSCSR_TOP_PAD_CTRL5_VALUE_Msk
-
-/* Schools of SYSCSR_TOP_PAD_CTRL6 */
-#define SYSCSR_TOP_PAD_CTRL6_VALUE_Pos           (0U)  /*!< Raw v11 field */
-#define SYSCSR_TOP_PAD_CTRL6_VALUE_Msk           (0xFFFFFFUL << SYSCSR_TOP_PAD_CTRL6_VALUE_Pos)
-#define SYSCSR_TOP_PAD_CTRL6_VALUE               SYSCSR_TOP_PAD_CTRL6_VALUE_Msk
-
-/* Schools of SYSCSR_TOP_PAD_CTRL7 */
-#define SYSCSR_TOP_PAD_CTRL7_VALUE_Pos           (0U)  /*!< Raw v11 field */
-#define SYSCSR_TOP_PAD_CTRL7_VALUE_Msk           (0xFFFFFFUL << SYSCSR_TOP_PAD_CTRL7_VALUE_Pos)
-#define SYSCSR_TOP_PAD_CTRL7_VALUE               SYSCSR_TOP_PAD_CTRL7_VALUE_Msk
-
-/* Schools of SYSCSR_LEFT_IO_CFG_EXT */
-#define SYSCSR_LEFT_IO_CFG_EXT_VALUE_Pos         (0U)  /*!< Eight 2-bit mux selectors */
-#define SYSCSR_LEFT_IO_CFG_EXT_VALUE_Msk         (0xFFFFUL << SYSCSR_LEFT_IO_CFG_EXT_VALUE_Pos)
-#define SYSCSR_LEFT_IO_CFG_EXT_VALUE             SYSCSR_LEFT_IO_CFG_EXT_VALUE_Msk
-
-/* Schools of SYSCSR_BOT_IO_CFG_EXT */
-#define SYSCSR_BOT_IO_CFG_EXT_VALUE_Pos          (0U)  /*!< Eight 2-bit mux selectors */
-#define SYSCSR_BOT_IO_CFG_EXT_VALUE_Msk          (0xFFFFUL << SYSCSR_BOT_IO_CFG_EXT_VALUE_Pos)
-#define SYSCSR_BOT_IO_CFG_EXT_VALUE              SYSCSR_BOT_IO_CFG_EXT_VALUE_Msk
-
-/* Schools of SYSCSR_RIGHT_IO_CFG_EXT */
-#define SYSCSR_RIGHT_IO_CFG_EXT_VALUE_Pos        (0U)  /*!< Eight 2-bit mux selectors */
-#define SYSCSR_RIGHT_IO_CFG_EXT_VALUE_Msk        (0xFFFFUL << SYSCSR_RIGHT_IO_CFG_EXT_VALUE_Pos)
-#define SYSCSR_RIGHT_IO_CFG_EXT_VALUE            SYSCSR_RIGHT_IO_CFG_EXT_VALUE_Msk
-
-/* Schools of SYSCSR_TOP_IO_CFG_EXT */
-#define SYSCSR_TOP_IO_CFG_EXT_VALUE_Pos          (0U)  /*!< Eight 2-bit mux selectors */
-#define SYSCSR_TOP_IO_CFG_EXT_VALUE_Msk          (0xFFFFUL << SYSCSR_TOP_IO_CFG_EXT_VALUE_Pos)
-#define SYSCSR_TOP_IO_CFG_EXT_VALUE              SYSCSR_TOP_IO_CFG_EXT_VALUE_Msk
-
-/* Schools of DMA_CH0_CMD_TRANSFER_SIZE */
-#define DMA_CH0_CMD_TRANSFER_SIZE_SIZE_Pos               (0U)  /*!< Transfer size */
-#define DMA_CH0_CMD_TRANSFER_SIZE_SIZE_Msk               (0x3FFUL << DMA_CH0_CMD_TRANSFER_SIZE_SIZE_Pos)
-#define DMA_CH0_CMD_TRANSFER_SIZE_SIZE                   DMA_CH0_CMD_TRANSFER_SIZE_SIZE_Msk
-
-/* Schools of DMA_CH0_READ_CONFIG */
-#define DMA_CH0_READ_CONFIG_BURST_SIZE_Pos               (0U)  /*!< Burst size in bytes */
-#define DMA_CH0_READ_CONFIG_BURST_SIZE_Msk               (0x7FUL << DMA_CH0_READ_CONFIG_BURST_SIZE_Pos)
-#define DMA_CH0_READ_CONFIG_BURST_SIZE                   DMA_CH0_READ_CONFIG_BURST_SIZE_Msk
-#define DMA_CH0_READ_CONFIG_TOKEN_COUNT_Pos              (16U)  /*!< Token count */
-#define DMA_CH0_READ_CONFIG_TOKEN_COUNT_Msk              (0x3FUL << DMA_CH0_READ_CONFIG_TOKEN_COUNT_Pos)
-#define DMA_CH0_READ_CONFIG_TOKEN_COUNT                  DMA_CH0_READ_CONFIG_TOKEN_COUNT_Msk
-#define DMA_CH0_READ_CONFIG_OUTSTANDING_LIMIT_Pos        (24U)  /*!< Outstanding limit */
-#define DMA_CH0_READ_CONFIG_OUTSTANDING_LIMIT_Msk        (0xFUL << DMA_CH0_READ_CONFIG_OUTSTANDING_LIMIT_Pos)
-#define DMA_CH0_READ_CONFIG_OUTSTANDING_LIMIT            DMA_CH0_READ_CONFIG_OUTSTANDING_LIMIT_Msk
-#define DMA_CH0_READ_CONFIG_OUTSTANDING_EN_Pos           (30U)  /*!< Enable outstanding transactions */
-#define DMA_CH0_READ_CONFIG_OUTSTANDING_EN_Msk           (0x1UL << DMA_CH0_READ_CONFIG_OUTSTANDING_EN_Pos)
-#define DMA_CH0_READ_CONFIG_OUTSTANDING_EN               DMA_CH0_READ_CONFIG_OUTSTANDING_EN_Msk
-#define DMA_CH0_READ_CONFIG_ADDR_INC_Pos                 (31U)  /*!< Increment address */
-#define DMA_CH0_READ_CONFIG_ADDR_INC_Msk                 (0x1UL << DMA_CH0_READ_CONFIG_ADDR_INC_Pos)
-#define DMA_CH0_READ_CONFIG_ADDR_INC                     DMA_CH0_READ_CONFIG_ADDR_INC_Msk
-
-/* Schools of DMA_CH0_WRITE_CONFIG */
-#define DMA_CH0_WRITE_CONFIG_BURST_SIZE_Pos              (0U)  /*!< Burst size in bytes */
-#define DMA_CH0_WRITE_CONFIG_BURST_SIZE_Msk              (0x7FUL << DMA_CH0_WRITE_CONFIG_BURST_SIZE_Pos)
-#define DMA_CH0_WRITE_CONFIG_BURST_SIZE                  DMA_CH0_WRITE_CONFIG_BURST_SIZE_Msk
-#define DMA_CH0_WRITE_CONFIG_TOKEN_COUNT_Pos             (16U)  /*!< Token count */
-#define DMA_CH0_WRITE_CONFIG_TOKEN_COUNT_Msk             (0x3FUL << DMA_CH0_WRITE_CONFIG_TOKEN_COUNT_Pos)
-#define DMA_CH0_WRITE_CONFIG_TOKEN_COUNT                 DMA_CH0_WRITE_CONFIG_TOKEN_COUNT_Msk
-#define DMA_CH0_WRITE_CONFIG_OUTSTANDING_LIMIT_Pos       (24U)  /*!< Outstanding limit */
-#define DMA_CH0_WRITE_CONFIG_OUTSTANDING_LIMIT_Msk       (0xFUL << DMA_CH0_WRITE_CONFIG_OUTSTANDING_LIMIT_Pos)
-#define DMA_CH0_WRITE_CONFIG_OUTSTANDING_LIMIT           DMA_CH0_WRITE_CONFIG_OUTSTANDING_LIMIT_Msk
-#define DMA_CH0_WRITE_CONFIG_OUTSTANDING_EN_Pos          (30U)  /*!< Enable outstanding transactions */
-#define DMA_CH0_WRITE_CONFIG_OUTSTANDING_EN_Msk          (0x1UL << DMA_CH0_WRITE_CONFIG_OUTSTANDING_EN_Pos)
-#define DMA_CH0_WRITE_CONFIG_OUTSTANDING_EN              DMA_CH0_WRITE_CONFIG_OUTSTANDING_EN_Msk
-#define DMA_CH0_WRITE_CONFIG_ADDR_INC_Pos                (31U)  /*!< Increment address */
-#define DMA_CH0_WRITE_CONFIG_ADDR_INC_Msk                (0x1UL << DMA_CH0_WRITE_CONFIG_ADDR_INC_Pos)
-#define DMA_CH0_WRITE_CONFIG_ADDR_INC                    DMA_CH0_WRITE_CONFIG_ADDR_INC_Msk
-
-/* Schools of DMA_CH0_MODE_CONFIG */
-#define DMA_CH0_MODE_CONFIG_END_SWAP_Pos                 (28U)  /*!< Endianness swap mode */
-#define DMA_CH0_MODE_CONFIG_END_SWAP_Msk                 (0x3UL << DMA_CH0_MODE_CONFIG_END_SWAP_Pos)
-#define DMA_CH0_MODE_CONFIG_END_SWAP                     DMA_CH0_MODE_CONFIG_END_SWAP_Msk
-
-/* Schools of DMA_CH0_PERIPHERAL_CONFIG */
-#define DMA_CH0_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Pos      (0U)  /*!< Read peripheral ID */
-#define DMA_CH0_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Msk      (0x1FUL << DMA_CH0_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Pos)
-#define DMA_CH0_PERIPHERAL_CONFIG_RD_PERIPH_NUM          DMA_CH0_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Msk
-#define DMA_CH0_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Pos    (8U)  /*!< Read request delay */
-#define DMA_CH0_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Msk    (0x7UL << DMA_CH0_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Pos)
-#define DMA_CH0_PERIPHERAL_CONFIG_RD_PERIPH_DELAY        DMA_CH0_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Msk
-#define DMA_CH0_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Pos      (16U)  /*!< Write peripheral ID */
-#define DMA_CH0_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Msk      (0x1FUL << DMA_CH0_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Pos)
-#define DMA_CH0_PERIPHERAL_CONFIG_WR_PERIPH_NUM          DMA_CH0_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Msk
-#define DMA_CH0_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Pos    (24U)  /*!< Write request delay */
-#define DMA_CH0_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Msk    (0x7UL << DMA_CH0_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Pos)
-#define DMA_CH0_PERIPHERAL_CONFIG_WR_PERIPH_DELAY        DMA_CH0_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Msk
-
-/* Schools of DMA_CH0_AXI_ATTR */
-#define DMA_CH0_AXI_ATTR_RD_CACHE_Pos                    (0U)  /*!< Read cache attribute */
-#define DMA_CH0_AXI_ATTR_RD_CACHE_Msk                    (0xFUL << DMA_CH0_AXI_ATTR_RD_CACHE_Pos)
-#define DMA_CH0_AXI_ATTR_RD_CACHE                        DMA_CH0_AXI_ATTR_RD_CACHE_Msk
-#define DMA_CH0_AXI_ATTR_RD_PROT_Pos                     (4U)  /*!< Read protection attribute */
-#define DMA_CH0_AXI_ATTR_RD_PROT_Msk                     (0x3UL << DMA_CH0_AXI_ATTR_RD_PROT_Pos)
-#define DMA_CH0_AXI_ATTR_RD_PROT                         DMA_CH0_AXI_ATTR_RD_PROT_Msk
-#define DMA_CH0_AXI_ATTR_RD_OVERRIDE_EN_Pos              (7U)  /*!< Override read attributes */
-#define DMA_CH0_AXI_ATTR_RD_OVERRIDE_EN_Msk              (0x1UL << DMA_CH0_AXI_ATTR_RD_OVERRIDE_EN_Pos)
-#define DMA_CH0_AXI_ATTR_RD_OVERRIDE_EN                  DMA_CH0_AXI_ATTR_RD_OVERRIDE_EN_Msk
-#define DMA_CH0_AXI_ATTR_WR_CACHE_Pos                    (8U)  /*!< Write cache attribute */
-#define DMA_CH0_AXI_ATTR_WR_CACHE_Msk                    (0xFUL << DMA_CH0_AXI_ATTR_WR_CACHE_Pos)
-#define DMA_CH0_AXI_ATTR_WR_CACHE                        DMA_CH0_AXI_ATTR_WR_CACHE_Msk
-#define DMA_CH0_AXI_ATTR_WR_PROT_Pos                     (12U)  /*!< Write protection attribute */
-#define DMA_CH0_AXI_ATTR_WR_PROT_Msk                     (0x3UL << DMA_CH0_AXI_ATTR_WR_PROT_Pos)
-#define DMA_CH0_AXI_ATTR_WR_PROT                         DMA_CH0_AXI_ATTR_WR_PROT_Msk
-#define DMA_CH0_AXI_ATTR_WR_OVERRIDE_EN_Pos              (15U)  /*!< Override write attributes */
-#define DMA_CH0_AXI_ATTR_WR_OVERRIDE_EN_Msk              (0x1UL << DMA_CH0_AXI_ATTR_WR_OVERRIDE_EN_Pos)
-#define DMA_CH0_AXI_ATTR_WR_OVERRIDE_EN                  DMA_CH0_AXI_ATTR_WR_OVERRIDE_EN_Msk
-
-/* Schools of DMA_CH0_ENABLE */
-#define DMA_CH0_ENABLE_EN_Pos                            (0U)  /*!< Enable channel */
-#define DMA_CH0_ENABLE_EN_Msk                            (0x1UL << DMA_CH0_ENABLE_EN_Pos)
-#define DMA_CH0_ENABLE_EN                                DMA_CH0_ENABLE_EN_Msk
-
-/* Schools of DMA_CH0_START */
-#define DMA_CH0_START_START_Pos                          (0U)  /*!< Start pulse */
-#define DMA_CH0_START_START_Msk                          (0x1UL << DMA_CH0_START_START_Pos)
-#define DMA_CH0_START_START                              DMA_CH0_START_START_Msk
-
-/* Schools of DMA_CH0_ACTIVE_STATUS */
-#define DMA_CH0_ACTIVE_STATUS_READ_ACTIVE_Pos            (0U)  /*!< Read side active */
-#define DMA_CH0_ACTIVE_STATUS_READ_ACTIVE_Msk            (0x1UL << DMA_CH0_ACTIVE_STATUS_READ_ACTIVE_Pos)
-#define DMA_CH0_ACTIVE_STATUS_READ_ACTIVE                DMA_CH0_ACTIVE_STATUS_READ_ACTIVE_Msk
-#define DMA_CH0_ACTIVE_STATUS_WRITE_ACTIVE_Pos           (1U)  /*!< Write side active */
-#define DMA_CH0_ACTIVE_STATUS_WRITE_ACTIVE_Msk           (0x1UL << DMA_CH0_ACTIVE_STATUS_WRITE_ACTIVE_Pos)
-#define DMA_CH0_ACTIVE_STATUS_WRITE_ACTIVE               DMA_CH0_ACTIVE_STATUS_WRITE_ACTIVE_Msk
-
-/* Schools of DMA_CH0_TRANSFER_COUNT */
-#define DMA_CH0_TRANSFER_COUNT_COMMAND_COUNT_Pos         (0U)  /*!< Completed commands */
-#define DMA_CH0_TRANSFER_COUNT_COMMAND_COUNT_Msk         (0xFFFUL << DMA_CH0_TRANSFER_COUNT_COMMAND_COUNT_Pos)
-#define DMA_CH0_TRANSFER_COUNT_COMMAND_COUNT             DMA_CH0_TRANSFER_COUNT_COMMAND_COUNT_Msk
-#define DMA_CH0_TRANSFER_COUNT_PENDING_COUNT_Pos         (16U)  /*!< Pending events */
-#define DMA_CH0_TRANSFER_COUNT_PENDING_COUNT_Msk         (0xFUL << DMA_CH0_TRANSFER_COUNT_PENDING_COUNT_Pos)
-#define DMA_CH0_TRANSFER_COUNT_PENDING_COUNT             DMA_CH0_TRANSFER_COUNT_PENDING_COUNT_Msk
-
-/* Schools of DMA_CH0_INT_RAW_STATUS */
-#define DMA_CH0_INT_RAW_STATUS_CMD_DONE_Pos              (0U)  /*!< Command complete */
-#define DMA_CH0_INT_RAW_STATUS_CMD_DONE_Msk              (0x1UL << DMA_CH0_INT_RAW_STATUS_CMD_DONE_Pos)
-#define DMA_CH0_INT_RAW_STATUS_CMD_DONE                  DMA_CH0_INT_RAW_STATUS_CMD_DONE_Msk
-#define DMA_CH0_INT_RAW_STATUS_RD_SLVERR_Pos             (1U)  /*!< Read slave error */
-#define DMA_CH0_INT_RAW_STATUS_RD_SLVERR_Msk             (0x1UL << DMA_CH0_INT_RAW_STATUS_RD_SLVERR_Pos)
-#define DMA_CH0_INT_RAW_STATUS_RD_SLVERR                 DMA_CH0_INT_RAW_STATUS_RD_SLVERR_Msk
-#define DMA_CH0_INT_RAW_STATUS_WR_SLVERR_Pos             (2U)  /*!< Write slave error */
-#define DMA_CH0_INT_RAW_STATUS_WR_SLVERR_Msk             (0x1UL << DMA_CH0_INT_RAW_STATUS_WR_SLVERR_Pos)
-#define DMA_CH0_INT_RAW_STATUS_WR_SLVERR                 DMA_CH0_INT_RAW_STATUS_WR_SLVERR_Msk
-#define DMA_CH0_INT_RAW_STATUS_RD_DECERR_Pos             (3U)  /*!< Read decode error */
-#define DMA_CH0_INT_RAW_STATUS_RD_DECERR_Msk             (0x1UL << DMA_CH0_INT_RAW_STATUS_RD_DECERR_Pos)
-#define DMA_CH0_INT_RAW_STATUS_RD_DECERR                 DMA_CH0_INT_RAW_STATUS_RD_DECERR_Msk
-#define DMA_CH0_INT_RAW_STATUS_WR_DECERR_Pos             (4U)  /*!< Write decode error */
-#define DMA_CH0_INT_RAW_STATUS_WR_DECERR_Msk             (0x1UL << DMA_CH0_INT_RAW_STATUS_WR_DECERR_Pos)
-#define DMA_CH0_INT_RAW_STATUS_WR_DECERR                 DMA_CH0_INT_RAW_STATUS_WR_DECERR_Msk
-#define DMA_CH0_INT_RAW_STATUS_FIFO_OVF_Pos              (5U)  /*!< FIFO overflow */
-#define DMA_CH0_INT_RAW_STATUS_FIFO_OVF_Msk              (0x1UL << DMA_CH0_INT_RAW_STATUS_FIFO_OVF_Pos)
-#define DMA_CH0_INT_RAW_STATUS_FIFO_OVF                  DMA_CH0_INT_RAW_STATUS_FIFO_OVF_Msk
-#define DMA_CH0_INT_RAW_STATUS_FIFO_UNF_Pos              (6U)  /*!< FIFO underflow */
-#define DMA_CH0_INT_RAW_STATUS_FIFO_UNF_Msk              (0x1UL << DMA_CH0_INT_RAW_STATUS_FIFO_UNF_Pos)
-#define DMA_CH0_INT_RAW_STATUS_FIFO_UNF                  DMA_CH0_INT_RAW_STATUS_FIFO_UNF_Msk
-#define DMA_CH0_INT_RAW_STATUS_RD_DATA_TO_Pos            (7U)  /*!< Read data timeout */
-#define DMA_CH0_INT_RAW_STATUS_RD_DATA_TO_Msk            (0x1UL << DMA_CH0_INT_RAW_STATUS_RD_DATA_TO_Pos)
-#define DMA_CH0_INT_RAW_STATUS_RD_DATA_TO                DMA_CH0_INT_RAW_STATUS_RD_DATA_TO_Msk
-#define DMA_CH0_INT_RAW_STATUS_RD_ADDR_TO_Pos            (8U)  /*!< Read address timeout */
-#define DMA_CH0_INT_RAW_STATUS_RD_ADDR_TO_Msk            (0x1UL << DMA_CH0_INT_RAW_STATUS_RD_ADDR_TO_Pos)
-#define DMA_CH0_INT_RAW_STATUS_RD_ADDR_TO                DMA_CH0_INT_RAW_STATUS_RD_ADDR_TO_Msk
-#define DMA_CH0_INT_RAW_STATUS_WR_RESP_TO_Pos            (9U)  /*!< Write response timeout */
-#define DMA_CH0_INT_RAW_STATUS_WR_RESP_TO_Msk            (0x1UL << DMA_CH0_INT_RAW_STATUS_WR_RESP_TO_Pos)
-#define DMA_CH0_INT_RAW_STATUS_WR_RESP_TO                DMA_CH0_INT_RAW_STATUS_WR_RESP_TO_Msk
-#define DMA_CH0_INT_RAW_STATUS_WR_DATA_TO_Pos            (10U)  /*!< Write data timeout */
-#define DMA_CH0_INT_RAW_STATUS_WR_DATA_TO_Msk            (0x1UL << DMA_CH0_INT_RAW_STATUS_WR_DATA_TO_Pos)
-#define DMA_CH0_INT_RAW_STATUS_WR_DATA_TO                DMA_CH0_INT_RAW_STATUS_WR_DATA_TO_Msk
-#define DMA_CH0_INT_RAW_STATUS_WR_ADDR_TO_Pos            (11U)  /*!< Write address timeout */
-#define DMA_CH0_INT_RAW_STATUS_WR_ADDR_TO_Msk            (0x1UL << DMA_CH0_INT_RAW_STATUS_WR_ADDR_TO_Pos)
-#define DMA_CH0_INT_RAW_STATUS_WR_ADDR_TO                DMA_CH0_INT_RAW_STATUS_WR_ADDR_TO_Msk
-#define DMA_CH0_INT_RAW_STATUS_WATCHDOG_Pos              (12U)  /*!< Watchdog event */
-#define DMA_CH0_INT_RAW_STATUS_WATCHDOG_Msk              (0x1UL << DMA_CH0_INT_RAW_STATUS_WATCHDOG_Pos)
-#define DMA_CH0_INT_RAW_STATUS_WATCHDOG                  DMA_CH0_INT_RAW_STATUS_WATCHDOG_Msk
-
-/* Schools of DMA_CH0_INT_CLEAR */
-#define DMA_CH0_INT_CLEAR_CMD_DONE_Pos                   (0U)  /*!< Command complete */
-#define DMA_CH0_INT_CLEAR_CMD_DONE_Msk                   (0x1UL << DMA_CH0_INT_CLEAR_CMD_DONE_Pos)
-#define DMA_CH0_INT_CLEAR_CMD_DONE                       DMA_CH0_INT_CLEAR_CMD_DONE_Msk
-#define DMA_CH0_INT_CLEAR_RD_SLVERR_Pos                  (1U)  /*!< Read slave error */
-#define DMA_CH0_INT_CLEAR_RD_SLVERR_Msk                  (0x1UL << DMA_CH0_INT_CLEAR_RD_SLVERR_Pos)
-#define DMA_CH0_INT_CLEAR_RD_SLVERR                      DMA_CH0_INT_CLEAR_RD_SLVERR_Msk
-#define DMA_CH0_INT_CLEAR_WR_SLVERR_Pos                  (2U)  /*!< Write slave error */
-#define DMA_CH0_INT_CLEAR_WR_SLVERR_Msk                  (0x1UL << DMA_CH0_INT_CLEAR_WR_SLVERR_Pos)
-#define DMA_CH0_INT_CLEAR_WR_SLVERR                      DMA_CH0_INT_CLEAR_WR_SLVERR_Msk
-#define DMA_CH0_INT_CLEAR_RD_DECERR_Pos                  (3U)  /*!< Read decode error */
-#define DMA_CH0_INT_CLEAR_RD_DECERR_Msk                  (0x1UL << DMA_CH0_INT_CLEAR_RD_DECERR_Pos)
-#define DMA_CH0_INT_CLEAR_RD_DECERR                      DMA_CH0_INT_CLEAR_RD_DECERR_Msk
-#define DMA_CH0_INT_CLEAR_WR_DECERR_Pos                  (4U)  /*!< Write decode error */
-#define DMA_CH0_INT_CLEAR_WR_DECERR_Msk                  (0x1UL << DMA_CH0_INT_CLEAR_WR_DECERR_Pos)
-#define DMA_CH0_INT_CLEAR_WR_DECERR                      DMA_CH0_INT_CLEAR_WR_DECERR_Msk
-#define DMA_CH0_INT_CLEAR_FIFO_OVF_Pos                   (5U)  /*!< FIFO overflow */
-#define DMA_CH0_INT_CLEAR_FIFO_OVF_Msk                   (0x1UL << DMA_CH0_INT_CLEAR_FIFO_OVF_Pos)
-#define DMA_CH0_INT_CLEAR_FIFO_OVF                       DMA_CH0_INT_CLEAR_FIFO_OVF_Msk
-#define DMA_CH0_INT_CLEAR_FIFO_UNF_Pos                   (6U)  /*!< FIFO underflow */
-#define DMA_CH0_INT_CLEAR_FIFO_UNF_Msk                   (0x1UL << DMA_CH0_INT_CLEAR_FIFO_UNF_Pos)
-#define DMA_CH0_INT_CLEAR_FIFO_UNF                       DMA_CH0_INT_CLEAR_FIFO_UNF_Msk
-#define DMA_CH0_INT_CLEAR_RD_DATA_TO_Pos                 (7U)  /*!< Read data timeout */
-#define DMA_CH0_INT_CLEAR_RD_DATA_TO_Msk                 (0x1UL << DMA_CH0_INT_CLEAR_RD_DATA_TO_Pos)
-#define DMA_CH0_INT_CLEAR_RD_DATA_TO                     DMA_CH0_INT_CLEAR_RD_DATA_TO_Msk
-#define DMA_CH0_INT_CLEAR_RD_ADDR_TO_Pos                 (8U)  /*!< Read address timeout */
-#define DMA_CH0_INT_CLEAR_RD_ADDR_TO_Msk                 (0x1UL << DMA_CH0_INT_CLEAR_RD_ADDR_TO_Pos)
-#define DMA_CH0_INT_CLEAR_RD_ADDR_TO                     DMA_CH0_INT_CLEAR_RD_ADDR_TO_Msk
-#define DMA_CH0_INT_CLEAR_WR_RESP_TO_Pos                 (9U)  /*!< Write response timeout */
-#define DMA_CH0_INT_CLEAR_WR_RESP_TO_Msk                 (0x1UL << DMA_CH0_INT_CLEAR_WR_RESP_TO_Pos)
-#define DMA_CH0_INT_CLEAR_WR_RESP_TO                     DMA_CH0_INT_CLEAR_WR_RESP_TO_Msk
-#define DMA_CH0_INT_CLEAR_WR_DATA_TO_Pos                 (10U)  /*!< Write data timeout */
-#define DMA_CH0_INT_CLEAR_WR_DATA_TO_Msk                 (0x1UL << DMA_CH0_INT_CLEAR_WR_DATA_TO_Pos)
-#define DMA_CH0_INT_CLEAR_WR_DATA_TO                     DMA_CH0_INT_CLEAR_WR_DATA_TO_Msk
-#define DMA_CH0_INT_CLEAR_WR_ADDR_TO_Pos                 (11U)  /*!< Write address timeout */
-#define DMA_CH0_INT_CLEAR_WR_ADDR_TO_Msk                 (0x1UL << DMA_CH0_INT_CLEAR_WR_ADDR_TO_Pos)
-#define DMA_CH0_INT_CLEAR_WR_ADDR_TO                     DMA_CH0_INT_CLEAR_WR_ADDR_TO_Msk
-#define DMA_CH0_INT_CLEAR_WATCHDOG_Pos                   (12U)  /*!< Watchdog event */
-#define DMA_CH0_INT_CLEAR_WATCHDOG_Msk                   (0x1UL << DMA_CH0_INT_CLEAR_WATCHDOG_Pos)
-#define DMA_CH0_INT_CLEAR_WATCHDOG                       DMA_CH0_INT_CLEAR_WATCHDOG_Msk
-
-/* Schools of DMA_CH0_INT_ENABLE */
-#define DMA_CH0_INT_ENABLE_CMD_DONE_Pos                  (0U)  /*!< Command complete */
-#define DMA_CH0_INT_ENABLE_CMD_DONE_Msk                  (0x1UL << DMA_CH0_INT_ENABLE_CMD_DONE_Pos)
-#define DMA_CH0_INT_ENABLE_CMD_DONE                      DMA_CH0_INT_ENABLE_CMD_DONE_Msk
-#define DMA_CH0_INT_ENABLE_RD_SLVERR_Pos                 (1U)  /*!< Read slave error */
-#define DMA_CH0_INT_ENABLE_RD_SLVERR_Msk                 (0x1UL << DMA_CH0_INT_ENABLE_RD_SLVERR_Pos)
-#define DMA_CH0_INT_ENABLE_RD_SLVERR                     DMA_CH0_INT_ENABLE_RD_SLVERR_Msk
-#define DMA_CH0_INT_ENABLE_WR_SLVERR_Pos                 (2U)  /*!< Write slave error */
-#define DMA_CH0_INT_ENABLE_WR_SLVERR_Msk                 (0x1UL << DMA_CH0_INT_ENABLE_WR_SLVERR_Pos)
-#define DMA_CH0_INT_ENABLE_WR_SLVERR                     DMA_CH0_INT_ENABLE_WR_SLVERR_Msk
-#define DMA_CH0_INT_ENABLE_RD_DECERR_Pos                 (3U)  /*!< Read decode error */
-#define DMA_CH0_INT_ENABLE_RD_DECERR_Msk                 (0x1UL << DMA_CH0_INT_ENABLE_RD_DECERR_Pos)
-#define DMA_CH0_INT_ENABLE_RD_DECERR                     DMA_CH0_INT_ENABLE_RD_DECERR_Msk
-#define DMA_CH0_INT_ENABLE_WR_DECERR_Pos                 (4U)  /*!< Write decode error */
-#define DMA_CH0_INT_ENABLE_WR_DECERR_Msk                 (0x1UL << DMA_CH0_INT_ENABLE_WR_DECERR_Pos)
-#define DMA_CH0_INT_ENABLE_WR_DECERR                     DMA_CH0_INT_ENABLE_WR_DECERR_Msk
-#define DMA_CH0_INT_ENABLE_FIFO_OVF_Pos                  (5U)  /*!< FIFO overflow */
-#define DMA_CH0_INT_ENABLE_FIFO_OVF_Msk                  (0x1UL << DMA_CH0_INT_ENABLE_FIFO_OVF_Pos)
-#define DMA_CH0_INT_ENABLE_FIFO_OVF                      DMA_CH0_INT_ENABLE_FIFO_OVF_Msk
-#define DMA_CH0_INT_ENABLE_FIFO_UNF_Pos                  (6U)  /*!< FIFO underflow */
-#define DMA_CH0_INT_ENABLE_FIFO_UNF_Msk                  (0x1UL << DMA_CH0_INT_ENABLE_FIFO_UNF_Pos)
-#define DMA_CH0_INT_ENABLE_FIFO_UNF                      DMA_CH0_INT_ENABLE_FIFO_UNF_Msk
-#define DMA_CH0_INT_ENABLE_RD_DATA_TO_Pos                (7U)  /*!< Read data timeout */
-#define DMA_CH0_INT_ENABLE_RD_DATA_TO_Msk                (0x1UL << DMA_CH0_INT_ENABLE_RD_DATA_TO_Pos)
-#define DMA_CH0_INT_ENABLE_RD_DATA_TO                    DMA_CH0_INT_ENABLE_RD_DATA_TO_Msk
-#define DMA_CH0_INT_ENABLE_RD_ADDR_TO_Pos                (8U)  /*!< Read address timeout */
-#define DMA_CH0_INT_ENABLE_RD_ADDR_TO_Msk                (0x1UL << DMA_CH0_INT_ENABLE_RD_ADDR_TO_Pos)
-#define DMA_CH0_INT_ENABLE_RD_ADDR_TO                    DMA_CH0_INT_ENABLE_RD_ADDR_TO_Msk
-#define DMA_CH0_INT_ENABLE_WR_RESP_TO_Pos                (9U)  /*!< Write response timeout */
-#define DMA_CH0_INT_ENABLE_WR_RESP_TO_Msk                (0x1UL << DMA_CH0_INT_ENABLE_WR_RESP_TO_Pos)
-#define DMA_CH0_INT_ENABLE_WR_RESP_TO                    DMA_CH0_INT_ENABLE_WR_RESP_TO_Msk
-#define DMA_CH0_INT_ENABLE_WR_DATA_TO_Pos                (10U)  /*!< Write data timeout */
-#define DMA_CH0_INT_ENABLE_WR_DATA_TO_Msk                (0x1UL << DMA_CH0_INT_ENABLE_WR_DATA_TO_Pos)
-#define DMA_CH0_INT_ENABLE_WR_DATA_TO                    DMA_CH0_INT_ENABLE_WR_DATA_TO_Msk
-#define DMA_CH0_INT_ENABLE_WR_ADDR_TO_Pos                (11U)  /*!< Write address timeout */
-#define DMA_CH0_INT_ENABLE_WR_ADDR_TO_Msk                (0x1UL << DMA_CH0_INT_ENABLE_WR_ADDR_TO_Pos)
-#define DMA_CH0_INT_ENABLE_WR_ADDR_TO                    DMA_CH0_INT_ENABLE_WR_ADDR_TO_Msk
-#define DMA_CH0_INT_ENABLE_WATCHDOG_Pos                  (12U)  /*!< Watchdog event */
-#define DMA_CH0_INT_ENABLE_WATCHDOG_Msk                  (0x1UL << DMA_CH0_INT_ENABLE_WATCHDOG_Pos)
-#define DMA_CH0_INT_ENABLE_WATCHDOG                      DMA_CH0_INT_ENABLE_WATCHDOG_Msk
-
-/* Schools of DMA_CH0_INT_STATUS */
-#define DMA_CH0_INT_STATUS_CMD_DONE_Pos                  (0U)  /*!< Command complete */
-#define DMA_CH0_INT_STATUS_CMD_DONE_Msk                  (0x1UL << DMA_CH0_INT_STATUS_CMD_DONE_Pos)
-#define DMA_CH0_INT_STATUS_CMD_DONE                      DMA_CH0_INT_STATUS_CMD_DONE_Msk
-#define DMA_CH0_INT_STATUS_RD_SLVERR_Pos                 (1U)  /*!< Read slave error */
-#define DMA_CH0_INT_STATUS_RD_SLVERR_Msk                 (0x1UL << DMA_CH0_INT_STATUS_RD_SLVERR_Pos)
-#define DMA_CH0_INT_STATUS_RD_SLVERR                     DMA_CH0_INT_STATUS_RD_SLVERR_Msk
-#define DMA_CH0_INT_STATUS_WR_SLVERR_Pos                 (2U)  /*!< Write slave error */
-#define DMA_CH0_INT_STATUS_WR_SLVERR_Msk                 (0x1UL << DMA_CH0_INT_STATUS_WR_SLVERR_Pos)
-#define DMA_CH0_INT_STATUS_WR_SLVERR                     DMA_CH0_INT_STATUS_WR_SLVERR_Msk
-#define DMA_CH0_INT_STATUS_RD_DECERR_Pos                 (3U)  /*!< Read decode error */
-#define DMA_CH0_INT_STATUS_RD_DECERR_Msk                 (0x1UL << DMA_CH0_INT_STATUS_RD_DECERR_Pos)
-#define DMA_CH0_INT_STATUS_RD_DECERR                     DMA_CH0_INT_STATUS_RD_DECERR_Msk
-#define DMA_CH0_INT_STATUS_WR_DECERR_Pos                 (4U)  /*!< Write decode error */
-#define DMA_CH0_INT_STATUS_WR_DECERR_Msk                 (0x1UL << DMA_CH0_INT_STATUS_WR_DECERR_Pos)
-#define DMA_CH0_INT_STATUS_WR_DECERR                     DMA_CH0_INT_STATUS_WR_DECERR_Msk
-#define DMA_CH0_INT_STATUS_FIFO_OVF_Pos                  (5U)  /*!< FIFO overflow */
-#define DMA_CH0_INT_STATUS_FIFO_OVF_Msk                  (0x1UL << DMA_CH0_INT_STATUS_FIFO_OVF_Pos)
-#define DMA_CH0_INT_STATUS_FIFO_OVF                      DMA_CH0_INT_STATUS_FIFO_OVF_Msk
-#define DMA_CH0_INT_STATUS_FIFO_UNF_Pos                  (6U)  /*!< FIFO underflow */
-#define DMA_CH0_INT_STATUS_FIFO_UNF_Msk                  (0x1UL << DMA_CH0_INT_STATUS_FIFO_UNF_Pos)
-#define DMA_CH0_INT_STATUS_FIFO_UNF                      DMA_CH0_INT_STATUS_FIFO_UNF_Msk
-#define DMA_CH0_INT_STATUS_RD_DATA_TO_Pos                (7U)  /*!< Read data timeout */
-#define DMA_CH0_INT_STATUS_RD_DATA_TO_Msk                (0x1UL << DMA_CH0_INT_STATUS_RD_DATA_TO_Pos)
-#define DMA_CH0_INT_STATUS_RD_DATA_TO                    DMA_CH0_INT_STATUS_RD_DATA_TO_Msk
-#define DMA_CH0_INT_STATUS_RD_ADDR_TO_Pos                (8U)  /*!< Read address timeout */
-#define DMA_CH0_INT_STATUS_RD_ADDR_TO_Msk                (0x1UL << DMA_CH0_INT_STATUS_RD_ADDR_TO_Pos)
-#define DMA_CH0_INT_STATUS_RD_ADDR_TO                    DMA_CH0_INT_STATUS_RD_ADDR_TO_Msk
-#define DMA_CH0_INT_STATUS_WR_RESP_TO_Pos                (9U)  /*!< Write response timeout */
-#define DMA_CH0_INT_STATUS_WR_RESP_TO_Msk                (0x1UL << DMA_CH0_INT_STATUS_WR_RESP_TO_Pos)
-#define DMA_CH0_INT_STATUS_WR_RESP_TO                    DMA_CH0_INT_STATUS_WR_RESP_TO_Msk
-#define DMA_CH0_INT_STATUS_WR_DATA_TO_Pos                (10U)  /*!< Write data timeout */
-#define DMA_CH0_INT_STATUS_WR_DATA_TO_Msk                (0x1UL << DMA_CH0_INT_STATUS_WR_DATA_TO_Pos)
-#define DMA_CH0_INT_STATUS_WR_DATA_TO                    DMA_CH0_INT_STATUS_WR_DATA_TO_Msk
-#define DMA_CH0_INT_STATUS_WR_ADDR_TO_Pos                (11U)  /*!< Write address timeout */
-#define DMA_CH0_INT_STATUS_WR_ADDR_TO_Msk                (0x1UL << DMA_CH0_INT_STATUS_WR_ADDR_TO_Pos)
-#define DMA_CH0_INT_STATUS_WR_ADDR_TO                    DMA_CH0_INT_STATUS_WR_ADDR_TO_Msk
-#define DMA_CH0_INT_STATUS_WATCHDOG_Pos                  (12U)  /*!< Watchdog event */
-#define DMA_CH0_INT_STATUS_WATCHDOG_Msk                  (0x1UL << DMA_CH0_INT_STATUS_WATCHDOG_Pos)
-#define DMA_CH0_INT_STATUS_WATCHDOG                      DMA_CH0_INT_STATUS_WATCHDOG_Msk
-
-/* Schools of DMA_CH1_CMD_TRANSFER_SIZE */
-#define DMA_CH1_CMD_TRANSFER_SIZE_SIZE_Pos               (0U)  /*!< Transfer size */
-#define DMA_CH1_CMD_TRANSFER_SIZE_SIZE_Msk               (0x3FFUL << DMA_CH1_CMD_TRANSFER_SIZE_SIZE_Pos)
-#define DMA_CH1_CMD_TRANSFER_SIZE_SIZE                   DMA_CH1_CMD_TRANSFER_SIZE_SIZE_Msk
-
-/* Schools of DMA_CH1_READ_CONFIG */
-#define DMA_CH1_READ_CONFIG_BURST_SIZE_Pos               (0U)  /*!< Burst size in bytes */
-#define DMA_CH1_READ_CONFIG_BURST_SIZE_Msk               (0x7FUL << DMA_CH1_READ_CONFIG_BURST_SIZE_Pos)
-#define DMA_CH1_READ_CONFIG_BURST_SIZE                   DMA_CH1_READ_CONFIG_BURST_SIZE_Msk
-#define DMA_CH1_READ_CONFIG_TOKEN_COUNT_Pos              (16U)  /*!< Token count */
-#define DMA_CH1_READ_CONFIG_TOKEN_COUNT_Msk              (0x3FUL << DMA_CH1_READ_CONFIG_TOKEN_COUNT_Pos)
-#define DMA_CH1_READ_CONFIG_TOKEN_COUNT                  DMA_CH1_READ_CONFIG_TOKEN_COUNT_Msk
-#define DMA_CH1_READ_CONFIG_OUTSTANDING_LIMIT_Pos        (24U)  /*!< Outstanding limit */
-#define DMA_CH1_READ_CONFIG_OUTSTANDING_LIMIT_Msk        (0xFUL << DMA_CH1_READ_CONFIG_OUTSTANDING_LIMIT_Pos)
-#define DMA_CH1_READ_CONFIG_OUTSTANDING_LIMIT            DMA_CH1_READ_CONFIG_OUTSTANDING_LIMIT_Msk
-#define DMA_CH1_READ_CONFIG_OUTSTANDING_EN_Pos           (30U)  /*!< Enable outstanding transactions */
-#define DMA_CH1_READ_CONFIG_OUTSTANDING_EN_Msk           (0x1UL << DMA_CH1_READ_CONFIG_OUTSTANDING_EN_Pos)
-#define DMA_CH1_READ_CONFIG_OUTSTANDING_EN               DMA_CH1_READ_CONFIG_OUTSTANDING_EN_Msk
-#define DMA_CH1_READ_CONFIG_ADDR_INC_Pos                 (31U)  /*!< Increment address */
-#define DMA_CH1_READ_CONFIG_ADDR_INC_Msk                 (0x1UL << DMA_CH1_READ_CONFIG_ADDR_INC_Pos)
-#define DMA_CH1_READ_CONFIG_ADDR_INC                     DMA_CH1_READ_CONFIG_ADDR_INC_Msk
-
-/* Schools of DMA_CH1_WRITE_CONFIG */
-#define DMA_CH1_WRITE_CONFIG_BURST_SIZE_Pos              (0U)  /*!< Burst size in bytes */
-#define DMA_CH1_WRITE_CONFIG_BURST_SIZE_Msk              (0x7FUL << DMA_CH1_WRITE_CONFIG_BURST_SIZE_Pos)
-#define DMA_CH1_WRITE_CONFIG_BURST_SIZE                  DMA_CH1_WRITE_CONFIG_BURST_SIZE_Msk
-#define DMA_CH1_WRITE_CONFIG_TOKEN_COUNT_Pos             (16U)  /*!< Token count */
-#define DMA_CH1_WRITE_CONFIG_TOKEN_COUNT_Msk             (0x3FUL << DMA_CH1_WRITE_CONFIG_TOKEN_COUNT_Pos)
-#define DMA_CH1_WRITE_CONFIG_TOKEN_COUNT                 DMA_CH1_WRITE_CONFIG_TOKEN_COUNT_Msk
-#define DMA_CH1_WRITE_CONFIG_OUTSTANDING_LIMIT_Pos       (24U)  /*!< Outstanding limit */
-#define DMA_CH1_WRITE_CONFIG_OUTSTANDING_LIMIT_Msk       (0xFUL << DMA_CH1_WRITE_CONFIG_OUTSTANDING_LIMIT_Pos)
-#define DMA_CH1_WRITE_CONFIG_OUTSTANDING_LIMIT           DMA_CH1_WRITE_CONFIG_OUTSTANDING_LIMIT_Msk
-#define DMA_CH1_WRITE_CONFIG_OUTSTANDING_EN_Pos          (30U)  /*!< Enable outstanding transactions */
-#define DMA_CH1_WRITE_CONFIG_OUTSTANDING_EN_Msk          (0x1UL << DMA_CH1_WRITE_CONFIG_OUTSTANDING_EN_Pos)
-#define DMA_CH1_WRITE_CONFIG_OUTSTANDING_EN              DMA_CH1_WRITE_CONFIG_OUTSTANDING_EN_Msk
-#define DMA_CH1_WRITE_CONFIG_ADDR_INC_Pos                (31U)  /*!< Increment address */
-#define DMA_CH1_WRITE_CONFIG_ADDR_INC_Msk                (0x1UL << DMA_CH1_WRITE_CONFIG_ADDR_INC_Pos)
-#define DMA_CH1_WRITE_CONFIG_ADDR_INC                    DMA_CH1_WRITE_CONFIG_ADDR_INC_Msk
-
-/* Schools of DMA_CH1_MODE_CONFIG */
-#define DMA_CH1_MODE_CONFIG_END_SWAP_Pos                 (28U)  /*!< Endianness swap mode */
-#define DMA_CH1_MODE_CONFIG_END_SWAP_Msk                 (0x3UL << DMA_CH1_MODE_CONFIG_END_SWAP_Pos)
-#define DMA_CH1_MODE_CONFIG_END_SWAP                     DMA_CH1_MODE_CONFIG_END_SWAP_Msk
-
-/* Schools of DMA_CH1_PERIPHERAL_CONFIG */
-#define DMA_CH1_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Pos      (0U)  /*!< Read peripheral ID */
-#define DMA_CH1_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Msk      (0x1FUL << DMA_CH1_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Pos)
-#define DMA_CH1_PERIPHERAL_CONFIG_RD_PERIPH_NUM          DMA_CH1_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Msk
-#define DMA_CH1_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Pos    (8U)  /*!< Read request delay */
-#define DMA_CH1_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Msk    (0x7UL << DMA_CH1_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Pos)
-#define DMA_CH1_PERIPHERAL_CONFIG_RD_PERIPH_DELAY        DMA_CH1_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Msk
-#define DMA_CH1_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Pos      (16U)  /*!< Write peripheral ID */
-#define DMA_CH1_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Msk      (0x1FUL << DMA_CH1_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Pos)
-#define DMA_CH1_PERIPHERAL_CONFIG_WR_PERIPH_NUM          DMA_CH1_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Msk
-#define DMA_CH1_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Pos    (24U)  /*!< Write request delay */
-#define DMA_CH1_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Msk    (0x7UL << DMA_CH1_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Pos)
-#define DMA_CH1_PERIPHERAL_CONFIG_WR_PERIPH_DELAY        DMA_CH1_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Msk
-
-/* Schools of DMA_CH1_AXI_ATTR */
-#define DMA_CH1_AXI_ATTR_RD_CACHE_Pos                    (0U)  /*!< Read cache attribute */
-#define DMA_CH1_AXI_ATTR_RD_CACHE_Msk                    (0xFUL << DMA_CH1_AXI_ATTR_RD_CACHE_Pos)
-#define DMA_CH1_AXI_ATTR_RD_CACHE                        DMA_CH1_AXI_ATTR_RD_CACHE_Msk
-#define DMA_CH1_AXI_ATTR_RD_PROT_Pos                     (4U)  /*!< Read protection attribute */
-#define DMA_CH1_AXI_ATTR_RD_PROT_Msk                     (0x3UL << DMA_CH1_AXI_ATTR_RD_PROT_Pos)
-#define DMA_CH1_AXI_ATTR_RD_PROT                         DMA_CH1_AXI_ATTR_RD_PROT_Msk
-#define DMA_CH1_AXI_ATTR_RD_OVERRIDE_EN_Pos              (7U)  /*!< Override read attributes */
-#define DMA_CH1_AXI_ATTR_RD_OVERRIDE_EN_Msk              (0x1UL << DMA_CH1_AXI_ATTR_RD_OVERRIDE_EN_Pos)
-#define DMA_CH1_AXI_ATTR_RD_OVERRIDE_EN                  DMA_CH1_AXI_ATTR_RD_OVERRIDE_EN_Msk
-#define DMA_CH1_AXI_ATTR_WR_CACHE_Pos                    (8U)  /*!< Write cache attribute */
-#define DMA_CH1_AXI_ATTR_WR_CACHE_Msk                    (0xFUL << DMA_CH1_AXI_ATTR_WR_CACHE_Pos)
-#define DMA_CH1_AXI_ATTR_WR_CACHE                        DMA_CH1_AXI_ATTR_WR_CACHE_Msk
-#define DMA_CH1_AXI_ATTR_WR_PROT_Pos                     (12U)  /*!< Write protection attribute */
-#define DMA_CH1_AXI_ATTR_WR_PROT_Msk                     (0x3UL << DMA_CH1_AXI_ATTR_WR_PROT_Pos)
-#define DMA_CH1_AXI_ATTR_WR_PROT                         DMA_CH1_AXI_ATTR_WR_PROT_Msk
-#define DMA_CH1_AXI_ATTR_WR_OVERRIDE_EN_Pos              (15U)  /*!< Override write attributes */
-#define DMA_CH1_AXI_ATTR_WR_OVERRIDE_EN_Msk              (0x1UL << DMA_CH1_AXI_ATTR_WR_OVERRIDE_EN_Pos)
-#define DMA_CH1_AXI_ATTR_WR_OVERRIDE_EN                  DMA_CH1_AXI_ATTR_WR_OVERRIDE_EN_Msk
-
-/* Schools of DMA_CH1_ENABLE */
-#define DMA_CH1_ENABLE_EN_Pos                            (0U)  /*!< Enable channel */
-#define DMA_CH1_ENABLE_EN_Msk                            (0x1UL << DMA_CH1_ENABLE_EN_Pos)
-#define DMA_CH1_ENABLE_EN                                DMA_CH1_ENABLE_EN_Msk
-
-/* Schools of DMA_CH1_START */
-#define DMA_CH1_START_START_Pos                          (0U)  /*!< Start pulse */
-#define DMA_CH1_START_START_Msk                          (0x1UL << DMA_CH1_START_START_Pos)
-#define DMA_CH1_START_START                              DMA_CH1_START_START_Msk
-
-/* Schools of DMA_CH1_ACTIVE_STATUS */
-#define DMA_CH1_ACTIVE_STATUS_READ_ACTIVE_Pos            (0U)  /*!< Read side active */
-#define DMA_CH1_ACTIVE_STATUS_READ_ACTIVE_Msk            (0x1UL << DMA_CH1_ACTIVE_STATUS_READ_ACTIVE_Pos)
-#define DMA_CH1_ACTIVE_STATUS_READ_ACTIVE                DMA_CH1_ACTIVE_STATUS_READ_ACTIVE_Msk
-#define DMA_CH1_ACTIVE_STATUS_WRITE_ACTIVE_Pos           (1U)  /*!< Write side active */
-#define DMA_CH1_ACTIVE_STATUS_WRITE_ACTIVE_Msk           (0x1UL << DMA_CH1_ACTIVE_STATUS_WRITE_ACTIVE_Pos)
-#define DMA_CH1_ACTIVE_STATUS_WRITE_ACTIVE               DMA_CH1_ACTIVE_STATUS_WRITE_ACTIVE_Msk
-
-/* Schools of DMA_CH1_TRANSFER_COUNT */
-#define DMA_CH1_TRANSFER_COUNT_COMMAND_COUNT_Pos         (0U)  /*!< Completed commands */
-#define DMA_CH1_TRANSFER_COUNT_COMMAND_COUNT_Msk         (0xFFFUL << DMA_CH1_TRANSFER_COUNT_COMMAND_COUNT_Pos)
-#define DMA_CH1_TRANSFER_COUNT_COMMAND_COUNT             DMA_CH1_TRANSFER_COUNT_COMMAND_COUNT_Msk
-#define DMA_CH1_TRANSFER_COUNT_PENDING_COUNT_Pos         (16U)  /*!< Pending events */
-#define DMA_CH1_TRANSFER_COUNT_PENDING_COUNT_Msk         (0xFUL << DMA_CH1_TRANSFER_COUNT_PENDING_COUNT_Pos)
-#define DMA_CH1_TRANSFER_COUNT_PENDING_COUNT             DMA_CH1_TRANSFER_COUNT_PENDING_COUNT_Msk
-
-/* Schools of DMA_CH1_INT_RAW_STATUS */
-#define DMA_CH1_INT_RAW_STATUS_CMD_DONE_Pos              (0U)  /*!< Command complete */
-#define DMA_CH1_INT_RAW_STATUS_CMD_DONE_Msk              (0x1UL << DMA_CH1_INT_RAW_STATUS_CMD_DONE_Pos)
-#define DMA_CH1_INT_RAW_STATUS_CMD_DONE                  DMA_CH1_INT_RAW_STATUS_CMD_DONE_Msk
-#define DMA_CH1_INT_RAW_STATUS_RD_SLVERR_Pos             (1U)  /*!< Read slave error */
-#define DMA_CH1_INT_RAW_STATUS_RD_SLVERR_Msk             (0x1UL << DMA_CH1_INT_RAW_STATUS_RD_SLVERR_Pos)
-#define DMA_CH1_INT_RAW_STATUS_RD_SLVERR                 DMA_CH1_INT_RAW_STATUS_RD_SLVERR_Msk
-#define DMA_CH1_INT_RAW_STATUS_WR_SLVERR_Pos             (2U)  /*!< Write slave error */
-#define DMA_CH1_INT_RAW_STATUS_WR_SLVERR_Msk             (0x1UL << DMA_CH1_INT_RAW_STATUS_WR_SLVERR_Pos)
-#define DMA_CH1_INT_RAW_STATUS_WR_SLVERR                 DMA_CH1_INT_RAW_STATUS_WR_SLVERR_Msk
-#define DMA_CH1_INT_RAW_STATUS_RD_DECERR_Pos             (3U)  /*!< Read decode error */
-#define DMA_CH1_INT_RAW_STATUS_RD_DECERR_Msk             (0x1UL << DMA_CH1_INT_RAW_STATUS_RD_DECERR_Pos)
-#define DMA_CH1_INT_RAW_STATUS_RD_DECERR                 DMA_CH1_INT_RAW_STATUS_RD_DECERR_Msk
-#define DMA_CH1_INT_RAW_STATUS_WR_DECERR_Pos             (4U)  /*!< Write decode error */
-#define DMA_CH1_INT_RAW_STATUS_WR_DECERR_Msk             (0x1UL << DMA_CH1_INT_RAW_STATUS_WR_DECERR_Pos)
-#define DMA_CH1_INT_RAW_STATUS_WR_DECERR                 DMA_CH1_INT_RAW_STATUS_WR_DECERR_Msk
-#define DMA_CH1_INT_RAW_STATUS_FIFO_OVF_Pos              (5U)  /*!< FIFO overflow */
-#define DMA_CH1_INT_RAW_STATUS_FIFO_OVF_Msk              (0x1UL << DMA_CH1_INT_RAW_STATUS_FIFO_OVF_Pos)
-#define DMA_CH1_INT_RAW_STATUS_FIFO_OVF                  DMA_CH1_INT_RAW_STATUS_FIFO_OVF_Msk
-#define DMA_CH1_INT_RAW_STATUS_FIFO_UNF_Pos              (6U)  /*!< FIFO underflow */
-#define DMA_CH1_INT_RAW_STATUS_FIFO_UNF_Msk              (0x1UL << DMA_CH1_INT_RAW_STATUS_FIFO_UNF_Pos)
-#define DMA_CH1_INT_RAW_STATUS_FIFO_UNF                  DMA_CH1_INT_RAW_STATUS_FIFO_UNF_Msk
-#define DMA_CH1_INT_RAW_STATUS_RD_DATA_TO_Pos            (7U)  /*!< Read data timeout */
-#define DMA_CH1_INT_RAW_STATUS_RD_DATA_TO_Msk            (0x1UL << DMA_CH1_INT_RAW_STATUS_RD_DATA_TO_Pos)
-#define DMA_CH1_INT_RAW_STATUS_RD_DATA_TO                DMA_CH1_INT_RAW_STATUS_RD_DATA_TO_Msk
-#define DMA_CH1_INT_RAW_STATUS_RD_ADDR_TO_Pos            (8U)  /*!< Read address timeout */
-#define DMA_CH1_INT_RAW_STATUS_RD_ADDR_TO_Msk            (0x1UL << DMA_CH1_INT_RAW_STATUS_RD_ADDR_TO_Pos)
-#define DMA_CH1_INT_RAW_STATUS_RD_ADDR_TO                DMA_CH1_INT_RAW_STATUS_RD_ADDR_TO_Msk
-#define DMA_CH1_INT_RAW_STATUS_WR_RESP_TO_Pos            (9U)  /*!< Write response timeout */
-#define DMA_CH1_INT_RAW_STATUS_WR_RESP_TO_Msk            (0x1UL << DMA_CH1_INT_RAW_STATUS_WR_RESP_TO_Pos)
-#define DMA_CH1_INT_RAW_STATUS_WR_RESP_TO                DMA_CH1_INT_RAW_STATUS_WR_RESP_TO_Msk
-#define DMA_CH1_INT_RAW_STATUS_WR_DATA_TO_Pos            (10U)  /*!< Write data timeout */
-#define DMA_CH1_INT_RAW_STATUS_WR_DATA_TO_Msk            (0x1UL << DMA_CH1_INT_RAW_STATUS_WR_DATA_TO_Pos)
-#define DMA_CH1_INT_RAW_STATUS_WR_DATA_TO                DMA_CH1_INT_RAW_STATUS_WR_DATA_TO_Msk
-#define DMA_CH1_INT_RAW_STATUS_WR_ADDR_TO_Pos            (11U)  /*!< Write address timeout */
-#define DMA_CH1_INT_RAW_STATUS_WR_ADDR_TO_Msk            (0x1UL << DMA_CH1_INT_RAW_STATUS_WR_ADDR_TO_Pos)
-#define DMA_CH1_INT_RAW_STATUS_WR_ADDR_TO                DMA_CH1_INT_RAW_STATUS_WR_ADDR_TO_Msk
-#define DMA_CH1_INT_RAW_STATUS_WATCHDOG_Pos              (12U)  /*!< Watchdog event */
-#define DMA_CH1_INT_RAW_STATUS_WATCHDOG_Msk              (0x1UL << DMA_CH1_INT_RAW_STATUS_WATCHDOG_Pos)
-#define DMA_CH1_INT_RAW_STATUS_WATCHDOG                  DMA_CH1_INT_RAW_STATUS_WATCHDOG_Msk
-
-/* Schools of DMA_CH1_INT_CLEAR */
-#define DMA_CH1_INT_CLEAR_CMD_DONE_Pos                   (0U)  /*!< Command complete */
-#define DMA_CH1_INT_CLEAR_CMD_DONE_Msk                   (0x1UL << DMA_CH1_INT_CLEAR_CMD_DONE_Pos)
-#define DMA_CH1_INT_CLEAR_CMD_DONE                       DMA_CH1_INT_CLEAR_CMD_DONE_Msk
-#define DMA_CH1_INT_CLEAR_RD_SLVERR_Pos                  (1U)  /*!< Read slave error */
-#define DMA_CH1_INT_CLEAR_RD_SLVERR_Msk                  (0x1UL << DMA_CH1_INT_CLEAR_RD_SLVERR_Pos)
-#define DMA_CH1_INT_CLEAR_RD_SLVERR                      DMA_CH1_INT_CLEAR_RD_SLVERR_Msk
-#define DMA_CH1_INT_CLEAR_WR_SLVERR_Pos                  (2U)  /*!< Write slave error */
-#define DMA_CH1_INT_CLEAR_WR_SLVERR_Msk                  (0x1UL << DMA_CH1_INT_CLEAR_WR_SLVERR_Pos)
-#define DMA_CH1_INT_CLEAR_WR_SLVERR                      DMA_CH1_INT_CLEAR_WR_SLVERR_Msk
-#define DMA_CH1_INT_CLEAR_RD_DECERR_Pos                  (3U)  /*!< Read decode error */
-#define DMA_CH1_INT_CLEAR_RD_DECERR_Msk                  (0x1UL << DMA_CH1_INT_CLEAR_RD_DECERR_Pos)
-#define DMA_CH1_INT_CLEAR_RD_DECERR                      DMA_CH1_INT_CLEAR_RD_DECERR_Msk
-#define DMA_CH1_INT_CLEAR_WR_DECERR_Pos                  (4U)  /*!< Write decode error */
-#define DMA_CH1_INT_CLEAR_WR_DECERR_Msk                  (0x1UL << DMA_CH1_INT_CLEAR_WR_DECERR_Pos)
-#define DMA_CH1_INT_CLEAR_WR_DECERR                      DMA_CH1_INT_CLEAR_WR_DECERR_Msk
-#define DMA_CH1_INT_CLEAR_FIFO_OVF_Pos                   (5U)  /*!< FIFO overflow */
-#define DMA_CH1_INT_CLEAR_FIFO_OVF_Msk                   (0x1UL << DMA_CH1_INT_CLEAR_FIFO_OVF_Pos)
-#define DMA_CH1_INT_CLEAR_FIFO_OVF                       DMA_CH1_INT_CLEAR_FIFO_OVF_Msk
-#define DMA_CH1_INT_CLEAR_FIFO_UNF_Pos                   (6U)  /*!< FIFO underflow */
-#define DMA_CH1_INT_CLEAR_FIFO_UNF_Msk                   (0x1UL << DMA_CH1_INT_CLEAR_FIFO_UNF_Pos)
-#define DMA_CH1_INT_CLEAR_FIFO_UNF                       DMA_CH1_INT_CLEAR_FIFO_UNF_Msk
-#define DMA_CH1_INT_CLEAR_RD_DATA_TO_Pos                 (7U)  /*!< Read data timeout */
-#define DMA_CH1_INT_CLEAR_RD_DATA_TO_Msk                 (0x1UL << DMA_CH1_INT_CLEAR_RD_DATA_TO_Pos)
-#define DMA_CH1_INT_CLEAR_RD_DATA_TO                     DMA_CH1_INT_CLEAR_RD_DATA_TO_Msk
-#define DMA_CH1_INT_CLEAR_RD_ADDR_TO_Pos                 (8U)  /*!< Read address timeout */
-#define DMA_CH1_INT_CLEAR_RD_ADDR_TO_Msk                 (0x1UL << DMA_CH1_INT_CLEAR_RD_ADDR_TO_Pos)
-#define DMA_CH1_INT_CLEAR_RD_ADDR_TO                     DMA_CH1_INT_CLEAR_RD_ADDR_TO_Msk
-#define DMA_CH1_INT_CLEAR_WR_RESP_TO_Pos                 (9U)  /*!< Write response timeout */
-#define DMA_CH1_INT_CLEAR_WR_RESP_TO_Msk                 (0x1UL << DMA_CH1_INT_CLEAR_WR_RESP_TO_Pos)
-#define DMA_CH1_INT_CLEAR_WR_RESP_TO                     DMA_CH1_INT_CLEAR_WR_RESP_TO_Msk
-#define DMA_CH1_INT_CLEAR_WR_DATA_TO_Pos                 (10U)  /*!< Write data timeout */
-#define DMA_CH1_INT_CLEAR_WR_DATA_TO_Msk                 (0x1UL << DMA_CH1_INT_CLEAR_WR_DATA_TO_Pos)
-#define DMA_CH1_INT_CLEAR_WR_DATA_TO                     DMA_CH1_INT_CLEAR_WR_DATA_TO_Msk
-#define DMA_CH1_INT_CLEAR_WR_ADDR_TO_Pos                 (11U)  /*!< Write address timeout */
-#define DMA_CH1_INT_CLEAR_WR_ADDR_TO_Msk                 (0x1UL << DMA_CH1_INT_CLEAR_WR_ADDR_TO_Pos)
-#define DMA_CH1_INT_CLEAR_WR_ADDR_TO                     DMA_CH1_INT_CLEAR_WR_ADDR_TO_Msk
-#define DMA_CH1_INT_CLEAR_WATCHDOG_Pos                   (12U)  /*!< Watchdog event */
-#define DMA_CH1_INT_CLEAR_WATCHDOG_Msk                   (0x1UL << DMA_CH1_INT_CLEAR_WATCHDOG_Pos)
-#define DMA_CH1_INT_CLEAR_WATCHDOG                       DMA_CH1_INT_CLEAR_WATCHDOG_Msk
-
-/* Schools of DMA_CH1_INT_ENABLE */
-#define DMA_CH1_INT_ENABLE_CMD_DONE_Pos                  (0U)  /*!< Command complete */
-#define DMA_CH1_INT_ENABLE_CMD_DONE_Msk                  (0x1UL << DMA_CH1_INT_ENABLE_CMD_DONE_Pos)
-#define DMA_CH1_INT_ENABLE_CMD_DONE                      DMA_CH1_INT_ENABLE_CMD_DONE_Msk
-#define DMA_CH1_INT_ENABLE_RD_SLVERR_Pos                 (1U)  /*!< Read slave error */
-#define DMA_CH1_INT_ENABLE_RD_SLVERR_Msk                 (0x1UL << DMA_CH1_INT_ENABLE_RD_SLVERR_Pos)
-#define DMA_CH1_INT_ENABLE_RD_SLVERR                     DMA_CH1_INT_ENABLE_RD_SLVERR_Msk
-#define DMA_CH1_INT_ENABLE_WR_SLVERR_Pos                 (2U)  /*!< Write slave error */
-#define DMA_CH1_INT_ENABLE_WR_SLVERR_Msk                 (0x1UL << DMA_CH1_INT_ENABLE_WR_SLVERR_Pos)
-#define DMA_CH1_INT_ENABLE_WR_SLVERR                     DMA_CH1_INT_ENABLE_WR_SLVERR_Msk
-#define DMA_CH1_INT_ENABLE_RD_DECERR_Pos                 (3U)  /*!< Read decode error */
-#define DMA_CH1_INT_ENABLE_RD_DECERR_Msk                 (0x1UL << DMA_CH1_INT_ENABLE_RD_DECERR_Pos)
-#define DMA_CH1_INT_ENABLE_RD_DECERR                     DMA_CH1_INT_ENABLE_RD_DECERR_Msk
-#define DMA_CH1_INT_ENABLE_WR_DECERR_Pos                 (4U)  /*!< Write decode error */
-#define DMA_CH1_INT_ENABLE_WR_DECERR_Msk                 (0x1UL << DMA_CH1_INT_ENABLE_WR_DECERR_Pos)
-#define DMA_CH1_INT_ENABLE_WR_DECERR                     DMA_CH1_INT_ENABLE_WR_DECERR_Msk
-#define DMA_CH1_INT_ENABLE_FIFO_OVF_Pos                  (5U)  /*!< FIFO overflow */
-#define DMA_CH1_INT_ENABLE_FIFO_OVF_Msk                  (0x1UL << DMA_CH1_INT_ENABLE_FIFO_OVF_Pos)
-#define DMA_CH1_INT_ENABLE_FIFO_OVF                      DMA_CH1_INT_ENABLE_FIFO_OVF_Msk
-#define DMA_CH1_INT_ENABLE_FIFO_UNF_Pos                  (6U)  /*!< FIFO underflow */
-#define DMA_CH1_INT_ENABLE_FIFO_UNF_Msk                  (0x1UL << DMA_CH1_INT_ENABLE_FIFO_UNF_Pos)
-#define DMA_CH1_INT_ENABLE_FIFO_UNF                      DMA_CH1_INT_ENABLE_FIFO_UNF_Msk
-#define DMA_CH1_INT_ENABLE_RD_DATA_TO_Pos                (7U)  /*!< Read data timeout */
-#define DMA_CH1_INT_ENABLE_RD_DATA_TO_Msk                (0x1UL << DMA_CH1_INT_ENABLE_RD_DATA_TO_Pos)
-#define DMA_CH1_INT_ENABLE_RD_DATA_TO                    DMA_CH1_INT_ENABLE_RD_DATA_TO_Msk
-#define DMA_CH1_INT_ENABLE_RD_ADDR_TO_Pos                (8U)  /*!< Read address timeout */
-#define DMA_CH1_INT_ENABLE_RD_ADDR_TO_Msk                (0x1UL << DMA_CH1_INT_ENABLE_RD_ADDR_TO_Pos)
-#define DMA_CH1_INT_ENABLE_RD_ADDR_TO                    DMA_CH1_INT_ENABLE_RD_ADDR_TO_Msk
-#define DMA_CH1_INT_ENABLE_WR_RESP_TO_Pos                (9U)  /*!< Write response timeout */
-#define DMA_CH1_INT_ENABLE_WR_RESP_TO_Msk                (0x1UL << DMA_CH1_INT_ENABLE_WR_RESP_TO_Pos)
-#define DMA_CH1_INT_ENABLE_WR_RESP_TO                    DMA_CH1_INT_ENABLE_WR_RESP_TO_Msk
-#define DMA_CH1_INT_ENABLE_WR_DATA_TO_Pos                (10U)  /*!< Write data timeout */
-#define DMA_CH1_INT_ENABLE_WR_DATA_TO_Msk                (0x1UL << DMA_CH1_INT_ENABLE_WR_DATA_TO_Pos)
-#define DMA_CH1_INT_ENABLE_WR_DATA_TO                    DMA_CH1_INT_ENABLE_WR_DATA_TO_Msk
-#define DMA_CH1_INT_ENABLE_WR_ADDR_TO_Pos                (11U)  /*!< Write address timeout */
-#define DMA_CH1_INT_ENABLE_WR_ADDR_TO_Msk                (0x1UL << DMA_CH1_INT_ENABLE_WR_ADDR_TO_Pos)
-#define DMA_CH1_INT_ENABLE_WR_ADDR_TO                    DMA_CH1_INT_ENABLE_WR_ADDR_TO_Msk
-#define DMA_CH1_INT_ENABLE_WATCHDOG_Pos                  (12U)  /*!< Watchdog event */
-#define DMA_CH1_INT_ENABLE_WATCHDOG_Msk                  (0x1UL << DMA_CH1_INT_ENABLE_WATCHDOG_Pos)
-#define DMA_CH1_INT_ENABLE_WATCHDOG                      DMA_CH1_INT_ENABLE_WATCHDOG_Msk
-
-/* Schools of DMA_CH1_INT_STATUS */
-#define DMA_CH1_INT_STATUS_CMD_DONE_Pos                  (0U)  /*!< Command complete */
-#define DMA_CH1_INT_STATUS_CMD_DONE_Msk                  (0x1UL << DMA_CH1_INT_STATUS_CMD_DONE_Pos)
-#define DMA_CH1_INT_STATUS_CMD_DONE                      DMA_CH1_INT_STATUS_CMD_DONE_Msk
-#define DMA_CH1_INT_STATUS_RD_SLVERR_Pos                 (1U)  /*!< Read slave error */
-#define DMA_CH1_INT_STATUS_RD_SLVERR_Msk                 (0x1UL << DMA_CH1_INT_STATUS_RD_SLVERR_Pos)
-#define DMA_CH1_INT_STATUS_RD_SLVERR                     DMA_CH1_INT_STATUS_RD_SLVERR_Msk
-#define DMA_CH1_INT_STATUS_WR_SLVERR_Pos                 (2U)  /*!< Write slave error */
-#define DMA_CH1_INT_STATUS_WR_SLVERR_Msk                 (0x1UL << DMA_CH1_INT_STATUS_WR_SLVERR_Pos)
-#define DMA_CH1_INT_STATUS_WR_SLVERR                     DMA_CH1_INT_STATUS_WR_SLVERR_Msk
-#define DMA_CH1_INT_STATUS_RD_DECERR_Pos                 (3U)  /*!< Read decode error */
-#define DMA_CH1_INT_STATUS_RD_DECERR_Msk                 (0x1UL << DMA_CH1_INT_STATUS_RD_DECERR_Pos)
-#define DMA_CH1_INT_STATUS_RD_DECERR                     DMA_CH1_INT_STATUS_RD_DECERR_Msk
-#define DMA_CH1_INT_STATUS_WR_DECERR_Pos                 (4U)  /*!< Write decode error */
-#define DMA_CH1_INT_STATUS_WR_DECERR_Msk                 (0x1UL << DMA_CH1_INT_STATUS_WR_DECERR_Pos)
-#define DMA_CH1_INT_STATUS_WR_DECERR                     DMA_CH1_INT_STATUS_WR_DECERR_Msk
-#define DMA_CH1_INT_STATUS_FIFO_OVF_Pos                  (5U)  /*!< FIFO overflow */
-#define DMA_CH1_INT_STATUS_FIFO_OVF_Msk                  (0x1UL << DMA_CH1_INT_STATUS_FIFO_OVF_Pos)
-#define DMA_CH1_INT_STATUS_FIFO_OVF                      DMA_CH1_INT_STATUS_FIFO_OVF_Msk
-#define DMA_CH1_INT_STATUS_FIFO_UNF_Pos                  (6U)  /*!< FIFO underflow */
-#define DMA_CH1_INT_STATUS_FIFO_UNF_Msk                  (0x1UL << DMA_CH1_INT_STATUS_FIFO_UNF_Pos)
-#define DMA_CH1_INT_STATUS_FIFO_UNF                      DMA_CH1_INT_STATUS_FIFO_UNF_Msk
-#define DMA_CH1_INT_STATUS_RD_DATA_TO_Pos                (7U)  /*!< Read data timeout */
-#define DMA_CH1_INT_STATUS_RD_DATA_TO_Msk                (0x1UL << DMA_CH1_INT_STATUS_RD_DATA_TO_Pos)
-#define DMA_CH1_INT_STATUS_RD_DATA_TO                    DMA_CH1_INT_STATUS_RD_DATA_TO_Msk
-#define DMA_CH1_INT_STATUS_RD_ADDR_TO_Pos                (8U)  /*!< Read address timeout */
-#define DMA_CH1_INT_STATUS_RD_ADDR_TO_Msk                (0x1UL << DMA_CH1_INT_STATUS_RD_ADDR_TO_Pos)
-#define DMA_CH1_INT_STATUS_RD_ADDR_TO                    DMA_CH1_INT_STATUS_RD_ADDR_TO_Msk
-#define DMA_CH1_INT_STATUS_WR_RESP_TO_Pos                (9U)  /*!< Write response timeout */
-#define DMA_CH1_INT_STATUS_WR_RESP_TO_Msk                (0x1UL << DMA_CH1_INT_STATUS_WR_RESP_TO_Pos)
-#define DMA_CH1_INT_STATUS_WR_RESP_TO                    DMA_CH1_INT_STATUS_WR_RESP_TO_Msk
-#define DMA_CH1_INT_STATUS_WR_DATA_TO_Pos                (10U)  /*!< Write data timeout */
-#define DMA_CH1_INT_STATUS_WR_DATA_TO_Msk                (0x1UL << DMA_CH1_INT_STATUS_WR_DATA_TO_Pos)
-#define DMA_CH1_INT_STATUS_WR_DATA_TO                    DMA_CH1_INT_STATUS_WR_DATA_TO_Msk
-#define DMA_CH1_INT_STATUS_WR_ADDR_TO_Pos                (11U)  /*!< Write address timeout */
-#define DMA_CH1_INT_STATUS_WR_ADDR_TO_Msk                (0x1UL << DMA_CH1_INT_STATUS_WR_ADDR_TO_Pos)
-#define DMA_CH1_INT_STATUS_WR_ADDR_TO                    DMA_CH1_INT_STATUS_WR_ADDR_TO_Msk
-#define DMA_CH1_INT_STATUS_WATCHDOG_Pos                  (12U)  /*!< Watchdog event */
-#define DMA_CH1_INT_STATUS_WATCHDOG_Msk                  (0x1UL << DMA_CH1_INT_STATUS_WATCHDOG_Pos)
-#define DMA_CH1_INT_STATUS_WATCHDOG                      DMA_CH1_INT_STATUS_WATCHDOG_Msk
-
-/* Schools of DMA_CH2_CMD_TRANSFER_SIZE */
-#define DMA_CH2_CMD_TRANSFER_SIZE_SIZE_Pos               (0U)  /*!< Transfer size */
-#define DMA_CH2_CMD_TRANSFER_SIZE_SIZE_Msk               (0x3FFUL << DMA_CH2_CMD_TRANSFER_SIZE_SIZE_Pos)
-#define DMA_CH2_CMD_TRANSFER_SIZE_SIZE                   DMA_CH2_CMD_TRANSFER_SIZE_SIZE_Msk
-
-/* Schools of DMA_CH2_READ_CONFIG */
-#define DMA_CH2_READ_CONFIG_BURST_SIZE_Pos               (0U)  /*!< Burst size in bytes */
-#define DMA_CH2_READ_CONFIG_BURST_SIZE_Msk               (0x7FUL << DMA_CH2_READ_CONFIG_BURST_SIZE_Pos)
-#define DMA_CH2_READ_CONFIG_BURST_SIZE                   DMA_CH2_READ_CONFIG_BURST_SIZE_Msk
-#define DMA_CH2_READ_CONFIG_TOKEN_COUNT_Pos              (16U)  /*!< Token count */
-#define DMA_CH2_READ_CONFIG_TOKEN_COUNT_Msk              (0x3FUL << DMA_CH2_READ_CONFIG_TOKEN_COUNT_Pos)
-#define DMA_CH2_READ_CONFIG_TOKEN_COUNT                  DMA_CH2_READ_CONFIG_TOKEN_COUNT_Msk
-#define DMA_CH2_READ_CONFIG_OUTSTANDING_LIMIT_Pos        (24U)  /*!< Outstanding limit */
-#define DMA_CH2_READ_CONFIG_OUTSTANDING_LIMIT_Msk        (0xFUL << DMA_CH2_READ_CONFIG_OUTSTANDING_LIMIT_Pos)
-#define DMA_CH2_READ_CONFIG_OUTSTANDING_LIMIT            DMA_CH2_READ_CONFIG_OUTSTANDING_LIMIT_Msk
-#define DMA_CH2_READ_CONFIG_OUTSTANDING_EN_Pos           (30U)  /*!< Enable outstanding transactions */
-#define DMA_CH2_READ_CONFIG_OUTSTANDING_EN_Msk           (0x1UL << DMA_CH2_READ_CONFIG_OUTSTANDING_EN_Pos)
-#define DMA_CH2_READ_CONFIG_OUTSTANDING_EN               DMA_CH2_READ_CONFIG_OUTSTANDING_EN_Msk
-#define DMA_CH2_READ_CONFIG_ADDR_INC_Pos                 (31U)  /*!< Increment address */
-#define DMA_CH2_READ_CONFIG_ADDR_INC_Msk                 (0x1UL << DMA_CH2_READ_CONFIG_ADDR_INC_Pos)
-#define DMA_CH2_READ_CONFIG_ADDR_INC                     DMA_CH2_READ_CONFIG_ADDR_INC_Msk
-
-/* Schools of DMA_CH2_WRITE_CONFIG */
-#define DMA_CH2_WRITE_CONFIG_BURST_SIZE_Pos              (0U)  /*!< Burst size in bytes */
-#define DMA_CH2_WRITE_CONFIG_BURST_SIZE_Msk              (0x7FUL << DMA_CH2_WRITE_CONFIG_BURST_SIZE_Pos)
-#define DMA_CH2_WRITE_CONFIG_BURST_SIZE                  DMA_CH2_WRITE_CONFIG_BURST_SIZE_Msk
-#define DMA_CH2_WRITE_CONFIG_TOKEN_COUNT_Pos             (16U)  /*!< Token count */
-#define DMA_CH2_WRITE_CONFIG_TOKEN_COUNT_Msk             (0x3FUL << DMA_CH2_WRITE_CONFIG_TOKEN_COUNT_Pos)
-#define DMA_CH2_WRITE_CONFIG_TOKEN_COUNT                 DMA_CH2_WRITE_CONFIG_TOKEN_COUNT_Msk
-#define DMA_CH2_WRITE_CONFIG_OUTSTANDING_LIMIT_Pos       (24U)  /*!< Outstanding limit */
-#define DMA_CH2_WRITE_CONFIG_OUTSTANDING_LIMIT_Msk       (0xFUL << DMA_CH2_WRITE_CONFIG_OUTSTANDING_LIMIT_Pos)
-#define DMA_CH2_WRITE_CONFIG_OUTSTANDING_LIMIT           DMA_CH2_WRITE_CONFIG_OUTSTANDING_LIMIT_Msk
-#define DMA_CH2_WRITE_CONFIG_OUTSTANDING_EN_Pos          (30U)  /*!< Enable outstanding transactions */
-#define DMA_CH2_WRITE_CONFIG_OUTSTANDING_EN_Msk          (0x1UL << DMA_CH2_WRITE_CONFIG_OUTSTANDING_EN_Pos)
-#define DMA_CH2_WRITE_CONFIG_OUTSTANDING_EN              DMA_CH2_WRITE_CONFIG_OUTSTANDING_EN_Msk
-#define DMA_CH2_WRITE_CONFIG_ADDR_INC_Pos                (31U)  /*!< Increment address */
-#define DMA_CH2_WRITE_CONFIG_ADDR_INC_Msk                (0x1UL << DMA_CH2_WRITE_CONFIG_ADDR_INC_Pos)
-#define DMA_CH2_WRITE_CONFIG_ADDR_INC                    DMA_CH2_WRITE_CONFIG_ADDR_INC_Msk
-
-/* Schools of DMA_CH2_MODE_CONFIG */
-#define DMA_CH2_MODE_CONFIG_END_SWAP_Pos                 (28U)  /*!< Endianness swap mode */
-#define DMA_CH2_MODE_CONFIG_END_SWAP_Msk                 (0x3UL << DMA_CH2_MODE_CONFIG_END_SWAP_Pos)
-#define DMA_CH2_MODE_CONFIG_END_SWAP                     DMA_CH2_MODE_CONFIG_END_SWAP_Msk
-
-/* Schools of DMA_CH2_PERIPHERAL_CONFIG */
-#define DMA_CH2_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Pos      (0U)  /*!< Read peripheral ID */
-#define DMA_CH2_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Msk      (0x1FUL << DMA_CH2_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Pos)
-#define DMA_CH2_PERIPHERAL_CONFIG_RD_PERIPH_NUM          DMA_CH2_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Msk
-#define DMA_CH2_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Pos    (8U)  /*!< Read request delay */
-#define DMA_CH2_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Msk    (0x7UL << DMA_CH2_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Pos)
-#define DMA_CH2_PERIPHERAL_CONFIG_RD_PERIPH_DELAY        DMA_CH2_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Msk
-#define DMA_CH2_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Pos      (16U)  /*!< Write peripheral ID */
-#define DMA_CH2_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Msk      (0x1FUL << DMA_CH2_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Pos)
-#define DMA_CH2_PERIPHERAL_CONFIG_WR_PERIPH_NUM          DMA_CH2_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Msk
-#define DMA_CH2_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Pos    (24U)  /*!< Write request delay */
-#define DMA_CH2_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Msk    (0x7UL << DMA_CH2_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Pos)
-#define DMA_CH2_PERIPHERAL_CONFIG_WR_PERIPH_DELAY        DMA_CH2_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Msk
-
-/* Schools of DMA_CH2_AXI_ATTR */
-#define DMA_CH2_AXI_ATTR_RD_CACHE_Pos                    (0U)  /*!< Read cache attribute */
-#define DMA_CH2_AXI_ATTR_RD_CACHE_Msk                    (0xFUL << DMA_CH2_AXI_ATTR_RD_CACHE_Pos)
-#define DMA_CH2_AXI_ATTR_RD_CACHE                        DMA_CH2_AXI_ATTR_RD_CACHE_Msk
-#define DMA_CH2_AXI_ATTR_RD_PROT_Pos                     (4U)  /*!< Read protection attribute */
-#define DMA_CH2_AXI_ATTR_RD_PROT_Msk                     (0x3UL << DMA_CH2_AXI_ATTR_RD_PROT_Pos)
-#define DMA_CH2_AXI_ATTR_RD_PROT                         DMA_CH2_AXI_ATTR_RD_PROT_Msk
-#define DMA_CH2_AXI_ATTR_RD_OVERRIDE_EN_Pos              (7U)  /*!< Override read attributes */
-#define DMA_CH2_AXI_ATTR_RD_OVERRIDE_EN_Msk              (0x1UL << DMA_CH2_AXI_ATTR_RD_OVERRIDE_EN_Pos)
-#define DMA_CH2_AXI_ATTR_RD_OVERRIDE_EN                  DMA_CH2_AXI_ATTR_RD_OVERRIDE_EN_Msk
-#define DMA_CH2_AXI_ATTR_WR_CACHE_Pos                    (8U)  /*!< Write cache attribute */
-#define DMA_CH2_AXI_ATTR_WR_CACHE_Msk                    (0xFUL << DMA_CH2_AXI_ATTR_WR_CACHE_Pos)
-#define DMA_CH2_AXI_ATTR_WR_CACHE                        DMA_CH2_AXI_ATTR_WR_CACHE_Msk
-#define DMA_CH2_AXI_ATTR_WR_PROT_Pos                     (12U)  /*!< Write protection attribute */
-#define DMA_CH2_AXI_ATTR_WR_PROT_Msk                     (0x3UL << DMA_CH2_AXI_ATTR_WR_PROT_Pos)
-#define DMA_CH2_AXI_ATTR_WR_PROT                         DMA_CH2_AXI_ATTR_WR_PROT_Msk
-#define DMA_CH2_AXI_ATTR_WR_OVERRIDE_EN_Pos              (15U)  /*!< Override write attributes */
-#define DMA_CH2_AXI_ATTR_WR_OVERRIDE_EN_Msk              (0x1UL << DMA_CH2_AXI_ATTR_WR_OVERRIDE_EN_Pos)
-#define DMA_CH2_AXI_ATTR_WR_OVERRIDE_EN                  DMA_CH2_AXI_ATTR_WR_OVERRIDE_EN_Msk
-
-/* Schools of DMA_CH2_ENABLE */
-#define DMA_CH2_ENABLE_EN_Pos                            (0U)  /*!< Enable channel */
-#define DMA_CH2_ENABLE_EN_Msk                            (0x1UL << DMA_CH2_ENABLE_EN_Pos)
-#define DMA_CH2_ENABLE_EN                                DMA_CH2_ENABLE_EN_Msk
-
-/* Schools of DMA_CH2_START */
-#define DMA_CH2_START_START_Pos                          (0U)  /*!< Start pulse */
-#define DMA_CH2_START_START_Msk                          (0x1UL << DMA_CH2_START_START_Pos)
-#define DMA_CH2_START_START                              DMA_CH2_START_START_Msk
-
-/* Schools of DMA_CH2_ACTIVE_STATUS */
-#define DMA_CH2_ACTIVE_STATUS_READ_ACTIVE_Pos            (0U)  /*!< Read side active */
-#define DMA_CH2_ACTIVE_STATUS_READ_ACTIVE_Msk            (0x1UL << DMA_CH2_ACTIVE_STATUS_READ_ACTIVE_Pos)
-#define DMA_CH2_ACTIVE_STATUS_READ_ACTIVE                DMA_CH2_ACTIVE_STATUS_READ_ACTIVE_Msk
-#define DMA_CH2_ACTIVE_STATUS_WRITE_ACTIVE_Pos           (1U)  /*!< Write side active */
-#define DMA_CH2_ACTIVE_STATUS_WRITE_ACTIVE_Msk           (0x1UL << DMA_CH2_ACTIVE_STATUS_WRITE_ACTIVE_Pos)
-#define DMA_CH2_ACTIVE_STATUS_WRITE_ACTIVE               DMA_CH2_ACTIVE_STATUS_WRITE_ACTIVE_Msk
-
-/* Schools of DMA_CH2_TRANSFER_COUNT */
-#define DMA_CH2_TRANSFER_COUNT_COMMAND_COUNT_Pos         (0U)  /*!< Completed commands */
-#define DMA_CH2_TRANSFER_COUNT_COMMAND_COUNT_Msk         (0xFFFUL << DMA_CH2_TRANSFER_COUNT_COMMAND_COUNT_Pos)
-#define DMA_CH2_TRANSFER_COUNT_COMMAND_COUNT             DMA_CH2_TRANSFER_COUNT_COMMAND_COUNT_Msk
-#define DMA_CH2_TRANSFER_COUNT_PENDING_COUNT_Pos         (16U)  /*!< Pending events */
-#define DMA_CH2_TRANSFER_COUNT_PENDING_COUNT_Msk         (0xFUL << DMA_CH2_TRANSFER_COUNT_PENDING_COUNT_Pos)
-#define DMA_CH2_TRANSFER_COUNT_PENDING_COUNT             DMA_CH2_TRANSFER_COUNT_PENDING_COUNT_Msk
-
-/* Schools of DMA_CH2_INT_RAW_STATUS */
-#define DMA_CH2_INT_RAW_STATUS_CMD_DONE_Pos              (0U)  /*!< Command complete */
-#define DMA_CH2_INT_RAW_STATUS_CMD_DONE_Msk              (0x1UL << DMA_CH2_INT_RAW_STATUS_CMD_DONE_Pos)
-#define DMA_CH2_INT_RAW_STATUS_CMD_DONE                  DMA_CH2_INT_RAW_STATUS_CMD_DONE_Msk
-#define DMA_CH2_INT_RAW_STATUS_RD_SLVERR_Pos             (1U)  /*!< Read slave error */
-#define DMA_CH2_INT_RAW_STATUS_RD_SLVERR_Msk             (0x1UL << DMA_CH2_INT_RAW_STATUS_RD_SLVERR_Pos)
-#define DMA_CH2_INT_RAW_STATUS_RD_SLVERR                 DMA_CH2_INT_RAW_STATUS_RD_SLVERR_Msk
-#define DMA_CH2_INT_RAW_STATUS_WR_SLVERR_Pos             (2U)  /*!< Write slave error */
-#define DMA_CH2_INT_RAW_STATUS_WR_SLVERR_Msk             (0x1UL << DMA_CH2_INT_RAW_STATUS_WR_SLVERR_Pos)
-#define DMA_CH2_INT_RAW_STATUS_WR_SLVERR                 DMA_CH2_INT_RAW_STATUS_WR_SLVERR_Msk
-#define DMA_CH2_INT_RAW_STATUS_RD_DECERR_Pos             (3U)  /*!< Read decode error */
-#define DMA_CH2_INT_RAW_STATUS_RD_DECERR_Msk             (0x1UL << DMA_CH2_INT_RAW_STATUS_RD_DECERR_Pos)
-#define DMA_CH2_INT_RAW_STATUS_RD_DECERR                 DMA_CH2_INT_RAW_STATUS_RD_DECERR_Msk
-#define DMA_CH2_INT_RAW_STATUS_WR_DECERR_Pos             (4U)  /*!< Write decode error */
-#define DMA_CH2_INT_RAW_STATUS_WR_DECERR_Msk             (0x1UL << DMA_CH2_INT_RAW_STATUS_WR_DECERR_Pos)
-#define DMA_CH2_INT_RAW_STATUS_WR_DECERR                 DMA_CH2_INT_RAW_STATUS_WR_DECERR_Msk
-#define DMA_CH2_INT_RAW_STATUS_FIFO_OVF_Pos              (5U)  /*!< FIFO overflow */
-#define DMA_CH2_INT_RAW_STATUS_FIFO_OVF_Msk              (0x1UL << DMA_CH2_INT_RAW_STATUS_FIFO_OVF_Pos)
-#define DMA_CH2_INT_RAW_STATUS_FIFO_OVF                  DMA_CH2_INT_RAW_STATUS_FIFO_OVF_Msk
-#define DMA_CH2_INT_RAW_STATUS_FIFO_UNF_Pos              (6U)  /*!< FIFO underflow */
-#define DMA_CH2_INT_RAW_STATUS_FIFO_UNF_Msk              (0x1UL << DMA_CH2_INT_RAW_STATUS_FIFO_UNF_Pos)
-#define DMA_CH2_INT_RAW_STATUS_FIFO_UNF                  DMA_CH2_INT_RAW_STATUS_FIFO_UNF_Msk
-#define DMA_CH2_INT_RAW_STATUS_RD_DATA_TO_Pos            (7U)  /*!< Read data timeout */
-#define DMA_CH2_INT_RAW_STATUS_RD_DATA_TO_Msk            (0x1UL << DMA_CH2_INT_RAW_STATUS_RD_DATA_TO_Pos)
-#define DMA_CH2_INT_RAW_STATUS_RD_DATA_TO                DMA_CH2_INT_RAW_STATUS_RD_DATA_TO_Msk
-#define DMA_CH2_INT_RAW_STATUS_RD_ADDR_TO_Pos            (8U)  /*!< Read address timeout */
-#define DMA_CH2_INT_RAW_STATUS_RD_ADDR_TO_Msk            (0x1UL << DMA_CH2_INT_RAW_STATUS_RD_ADDR_TO_Pos)
-#define DMA_CH2_INT_RAW_STATUS_RD_ADDR_TO                DMA_CH2_INT_RAW_STATUS_RD_ADDR_TO_Msk
-#define DMA_CH2_INT_RAW_STATUS_WR_RESP_TO_Pos            (9U)  /*!< Write response timeout */
-#define DMA_CH2_INT_RAW_STATUS_WR_RESP_TO_Msk            (0x1UL << DMA_CH2_INT_RAW_STATUS_WR_RESP_TO_Pos)
-#define DMA_CH2_INT_RAW_STATUS_WR_RESP_TO                DMA_CH2_INT_RAW_STATUS_WR_RESP_TO_Msk
-#define DMA_CH2_INT_RAW_STATUS_WR_DATA_TO_Pos            (10U)  /*!< Write data timeout */
-#define DMA_CH2_INT_RAW_STATUS_WR_DATA_TO_Msk            (0x1UL << DMA_CH2_INT_RAW_STATUS_WR_DATA_TO_Pos)
-#define DMA_CH2_INT_RAW_STATUS_WR_DATA_TO                DMA_CH2_INT_RAW_STATUS_WR_DATA_TO_Msk
-#define DMA_CH2_INT_RAW_STATUS_WR_ADDR_TO_Pos            (11U)  /*!< Write address timeout */
-#define DMA_CH2_INT_RAW_STATUS_WR_ADDR_TO_Msk            (0x1UL << DMA_CH2_INT_RAW_STATUS_WR_ADDR_TO_Pos)
-#define DMA_CH2_INT_RAW_STATUS_WR_ADDR_TO                DMA_CH2_INT_RAW_STATUS_WR_ADDR_TO_Msk
-#define DMA_CH2_INT_RAW_STATUS_WATCHDOG_Pos              (12U)  /*!< Watchdog event */
-#define DMA_CH2_INT_RAW_STATUS_WATCHDOG_Msk              (0x1UL << DMA_CH2_INT_RAW_STATUS_WATCHDOG_Pos)
-#define DMA_CH2_INT_RAW_STATUS_WATCHDOG                  DMA_CH2_INT_RAW_STATUS_WATCHDOG_Msk
-
-/* Schools of DMA_CH2_INT_CLEAR */
-#define DMA_CH2_INT_CLEAR_CMD_DONE_Pos                   (0U)  /*!< Command complete */
-#define DMA_CH2_INT_CLEAR_CMD_DONE_Msk                   (0x1UL << DMA_CH2_INT_CLEAR_CMD_DONE_Pos)
-#define DMA_CH2_INT_CLEAR_CMD_DONE                       DMA_CH2_INT_CLEAR_CMD_DONE_Msk
-#define DMA_CH2_INT_CLEAR_RD_SLVERR_Pos                  (1U)  /*!< Read slave error */
-#define DMA_CH2_INT_CLEAR_RD_SLVERR_Msk                  (0x1UL << DMA_CH2_INT_CLEAR_RD_SLVERR_Pos)
-#define DMA_CH2_INT_CLEAR_RD_SLVERR                      DMA_CH2_INT_CLEAR_RD_SLVERR_Msk
-#define DMA_CH2_INT_CLEAR_WR_SLVERR_Pos                  (2U)  /*!< Write slave error */
-#define DMA_CH2_INT_CLEAR_WR_SLVERR_Msk                  (0x1UL << DMA_CH2_INT_CLEAR_WR_SLVERR_Pos)
-#define DMA_CH2_INT_CLEAR_WR_SLVERR                      DMA_CH2_INT_CLEAR_WR_SLVERR_Msk
-#define DMA_CH2_INT_CLEAR_RD_DECERR_Pos                  (3U)  /*!< Read decode error */
-#define DMA_CH2_INT_CLEAR_RD_DECERR_Msk                  (0x1UL << DMA_CH2_INT_CLEAR_RD_DECERR_Pos)
-#define DMA_CH2_INT_CLEAR_RD_DECERR                      DMA_CH2_INT_CLEAR_RD_DECERR_Msk
-#define DMA_CH2_INT_CLEAR_WR_DECERR_Pos                  (4U)  /*!< Write decode error */
-#define DMA_CH2_INT_CLEAR_WR_DECERR_Msk                  (0x1UL << DMA_CH2_INT_CLEAR_WR_DECERR_Pos)
-#define DMA_CH2_INT_CLEAR_WR_DECERR                      DMA_CH2_INT_CLEAR_WR_DECERR_Msk
-#define DMA_CH2_INT_CLEAR_FIFO_OVF_Pos                   (5U)  /*!< FIFO overflow */
-#define DMA_CH2_INT_CLEAR_FIFO_OVF_Msk                   (0x1UL << DMA_CH2_INT_CLEAR_FIFO_OVF_Pos)
-#define DMA_CH2_INT_CLEAR_FIFO_OVF                       DMA_CH2_INT_CLEAR_FIFO_OVF_Msk
-#define DMA_CH2_INT_CLEAR_FIFO_UNF_Pos                   (6U)  /*!< FIFO underflow */
-#define DMA_CH2_INT_CLEAR_FIFO_UNF_Msk                   (0x1UL << DMA_CH2_INT_CLEAR_FIFO_UNF_Pos)
-#define DMA_CH2_INT_CLEAR_FIFO_UNF                       DMA_CH2_INT_CLEAR_FIFO_UNF_Msk
-#define DMA_CH2_INT_CLEAR_RD_DATA_TO_Pos                 (7U)  /*!< Read data timeout */
-#define DMA_CH2_INT_CLEAR_RD_DATA_TO_Msk                 (0x1UL << DMA_CH2_INT_CLEAR_RD_DATA_TO_Pos)
-#define DMA_CH2_INT_CLEAR_RD_DATA_TO                     DMA_CH2_INT_CLEAR_RD_DATA_TO_Msk
-#define DMA_CH2_INT_CLEAR_RD_ADDR_TO_Pos                 (8U)  /*!< Read address timeout */
-#define DMA_CH2_INT_CLEAR_RD_ADDR_TO_Msk                 (0x1UL << DMA_CH2_INT_CLEAR_RD_ADDR_TO_Pos)
-#define DMA_CH2_INT_CLEAR_RD_ADDR_TO                     DMA_CH2_INT_CLEAR_RD_ADDR_TO_Msk
-#define DMA_CH2_INT_CLEAR_WR_RESP_TO_Pos                 (9U)  /*!< Write response timeout */
-#define DMA_CH2_INT_CLEAR_WR_RESP_TO_Msk                 (0x1UL << DMA_CH2_INT_CLEAR_WR_RESP_TO_Pos)
-#define DMA_CH2_INT_CLEAR_WR_RESP_TO                     DMA_CH2_INT_CLEAR_WR_RESP_TO_Msk
-#define DMA_CH2_INT_CLEAR_WR_DATA_TO_Pos                 (10U)  /*!< Write data timeout */
-#define DMA_CH2_INT_CLEAR_WR_DATA_TO_Msk                 (0x1UL << DMA_CH2_INT_CLEAR_WR_DATA_TO_Pos)
-#define DMA_CH2_INT_CLEAR_WR_DATA_TO                     DMA_CH2_INT_CLEAR_WR_DATA_TO_Msk
-#define DMA_CH2_INT_CLEAR_WR_ADDR_TO_Pos                 (11U)  /*!< Write address timeout */
-#define DMA_CH2_INT_CLEAR_WR_ADDR_TO_Msk                 (0x1UL << DMA_CH2_INT_CLEAR_WR_ADDR_TO_Pos)
-#define DMA_CH2_INT_CLEAR_WR_ADDR_TO                     DMA_CH2_INT_CLEAR_WR_ADDR_TO_Msk
-#define DMA_CH2_INT_CLEAR_WATCHDOG_Pos                   (12U)  /*!< Watchdog event */
-#define DMA_CH2_INT_CLEAR_WATCHDOG_Msk                   (0x1UL << DMA_CH2_INT_CLEAR_WATCHDOG_Pos)
-#define DMA_CH2_INT_CLEAR_WATCHDOG                       DMA_CH2_INT_CLEAR_WATCHDOG_Msk
-
-/* Schools of DMA_CH2_INT_ENABLE */
-#define DMA_CH2_INT_ENABLE_CMD_DONE_Pos                  (0U)  /*!< Command complete */
-#define DMA_CH2_INT_ENABLE_CMD_DONE_Msk                  (0x1UL << DMA_CH2_INT_ENABLE_CMD_DONE_Pos)
-#define DMA_CH2_INT_ENABLE_CMD_DONE                      DMA_CH2_INT_ENABLE_CMD_DONE_Msk
-#define DMA_CH2_INT_ENABLE_RD_SLVERR_Pos                 (1U)  /*!< Read slave error */
-#define DMA_CH2_INT_ENABLE_RD_SLVERR_Msk                 (0x1UL << DMA_CH2_INT_ENABLE_RD_SLVERR_Pos)
-#define DMA_CH2_INT_ENABLE_RD_SLVERR                     DMA_CH2_INT_ENABLE_RD_SLVERR_Msk
-#define DMA_CH2_INT_ENABLE_WR_SLVERR_Pos                 (2U)  /*!< Write slave error */
-#define DMA_CH2_INT_ENABLE_WR_SLVERR_Msk                 (0x1UL << DMA_CH2_INT_ENABLE_WR_SLVERR_Pos)
-#define DMA_CH2_INT_ENABLE_WR_SLVERR                     DMA_CH2_INT_ENABLE_WR_SLVERR_Msk
-#define DMA_CH2_INT_ENABLE_RD_DECERR_Pos                 (3U)  /*!< Read decode error */
-#define DMA_CH2_INT_ENABLE_RD_DECERR_Msk                 (0x1UL << DMA_CH2_INT_ENABLE_RD_DECERR_Pos)
-#define DMA_CH2_INT_ENABLE_RD_DECERR                     DMA_CH2_INT_ENABLE_RD_DECERR_Msk
-#define DMA_CH2_INT_ENABLE_WR_DECERR_Pos                 (4U)  /*!< Write decode error */
-#define DMA_CH2_INT_ENABLE_WR_DECERR_Msk                 (0x1UL << DMA_CH2_INT_ENABLE_WR_DECERR_Pos)
-#define DMA_CH2_INT_ENABLE_WR_DECERR                     DMA_CH2_INT_ENABLE_WR_DECERR_Msk
-#define DMA_CH2_INT_ENABLE_FIFO_OVF_Pos                  (5U)  /*!< FIFO overflow */
-#define DMA_CH2_INT_ENABLE_FIFO_OVF_Msk                  (0x1UL << DMA_CH2_INT_ENABLE_FIFO_OVF_Pos)
-#define DMA_CH2_INT_ENABLE_FIFO_OVF                      DMA_CH2_INT_ENABLE_FIFO_OVF_Msk
-#define DMA_CH2_INT_ENABLE_FIFO_UNF_Pos                  (6U)  /*!< FIFO underflow */
-#define DMA_CH2_INT_ENABLE_FIFO_UNF_Msk                  (0x1UL << DMA_CH2_INT_ENABLE_FIFO_UNF_Pos)
-#define DMA_CH2_INT_ENABLE_FIFO_UNF                      DMA_CH2_INT_ENABLE_FIFO_UNF_Msk
-#define DMA_CH2_INT_ENABLE_RD_DATA_TO_Pos                (7U)  /*!< Read data timeout */
-#define DMA_CH2_INT_ENABLE_RD_DATA_TO_Msk                (0x1UL << DMA_CH2_INT_ENABLE_RD_DATA_TO_Pos)
-#define DMA_CH2_INT_ENABLE_RD_DATA_TO                    DMA_CH2_INT_ENABLE_RD_DATA_TO_Msk
-#define DMA_CH2_INT_ENABLE_RD_ADDR_TO_Pos                (8U)  /*!< Read address timeout */
-#define DMA_CH2_INT_ENABLE_RD_ADDR_TO_Msk                (0x1UL << DMA_CH2_INT_ENABLE_RD_ADDR_TO_Pos)
-#define DMA_CH2_INT_ENABLE_RD_ADDR_TO                    DMA_CH2_INT_ENABLE_RD_ADDR_TO_Msk
-#define DMA_CH2_INT_ENABLE_WR_RESP_TO_Pos                (9U)  /*!< Write response timeout */
-#define DMA_CH2_INT_ENABLE_WR_RESP_TO_Msk                (0x1UL << DMA_CH2_INT_ENABLE_WR_RESP_TO_Pos)
-#define DMA_CH2_INT_ENABLE_WR_RESP_TO                    DMA_CH2_INT_ENABLE_WR_RESP_TO_Msk
-#define DMA_CH2_INT_ENABLE_WR_DATA_TO_Pos                (10U)  /*!< Write data timeout */
-#define DMA_CH2_INT_ENABLE_WR_DATA_TO_Msk                (0x1UL << DMA_CH2_INT_ENABLE_WR_DATA_TO_Pos)
-#define DMA_CH2_INT_ENABLE_WR_DATA_TO                    DMA_CH2_INT_ENABLE_WR_DATA_TO_Msk
-#define DMA_CH2_INT_ENABLE_WR_ADDR_TO_Pos                (11U)  /*!< Write address timeout */
-#define DMA_CH2_INT_ENABLE_WR_ADDR_TO_Msk                (0x1UL << DMA_CH2_INT_ENABLE_WR_ADDR_TO_Pos)
-#define DMA_CH2_INT_ENABLE_WR_ADDR_TO                    DMA_CH2_INT_ENABLE_WR_ADDR_TO_Msk
-#define DMA_CH2_INT_ENABLE_WATCHDOG_Pos                  (12U)  /*!< Watchdog event */
-#define DMA_CH2_INT_ENABLE_WATCHDOG_Msk                  (0x1UL << DMA_CH2_INT_ENABLE_WATCHDOG_Pos)
-#define DMA_CH2_INT_ENABLE_WATCHDOG                      DMA_CH2_INT_ENABLE_WATCHDOG_Msk
-
-/* Schools of DMA_CH2_INT_STATUS */
-#define DMA_CH2_INT_STATUS_CMD_DONE_Pos                  (0U)  /*!< Command complete */
-#define DMA_CH2_INT_STATUS_CMD_DONE_Msk                  (0x1UL << DMA_CH2_INT_STATUS_CMD_DONE_Pos)
-#define DMA_CH2_INT_STATUS_CMD_DONE                      DMA_CH2_INT_STATUS_CMD_DONE_Msk
-#define DMA_CH2_INT_STATUS_RD_SLVERR_Pos                 (1U)  /*!< Read slave error */
-#define DMA_CH2_INT_STATUS_RD_SLVERR_Msk                 (0x1UL << DMA_CH2_INT_STATUS_RD_SLVERR_Pos)
-#define DMA_CH2_INT_STATUS_RD_SLVERR                     DMA_CH2_INT_STATUS_RD_SLVERR_Msk
-#define DMA_CH2_INT_STATUS_WR_SLVERR_Pos                 (2U)  /*!< Write slave error */
-#define DMA_CH2_INT_STATUS_WR_SLVERR_Msk                 (0x1UL << DMA_CH2_INT_STATUS_WR_SLVERR_Pos)
-#define DMA_CH2_INT_STATUS_WR_SLVERR                     DMA_CH2_INT_STATUS_WR_SLVERR_Msk
-#define DMA_CH2_INT_STATUS_RD_DECERR_Pos                 (3U)  /*!< Read decode error */
-#define DMA_CH2_INT_STATUS_RD_DECERR_Msk                 (0x1UL << DMA_CH2_INT_STATUS_RD_DECERR_Pos)
-#define DMA_CH2_INT_STATUS_RD_DECERR                     DMA_CH2_INT_STATUS_RD_DECERR_Msk
-#define DMA_CH2_INT_STATUS_WR_DECERR_Pos                 (4U)  /*!< Write decode error */
-#define DMA_CH2_INT_STATUS_WR_DECERR_Msk                 (0x1UL << DMA_CH2_INT_STATUS_WR_DECERR_Pos)
-#define DMA_CH2_INT_STATUS_WR_DECERR                     DMA_CH2_INT_STATUS_WR_DECERR_Msk
-#define DMA_CH2_INT_STATUS_FIFO_OVF_Pos                  (5U)  /*!< FIFO overflow */
-#define DMA_CH2_INT_STATUS_FIFO_OVF_Msk                  (0x1UL << DMA_CH2_INT_STATUS_FIFO_OVF_Pos)
-#define DMA_CH2_INT_STATUS_FIFO_OVF                      DMA_CH2_INT_STATUS_FIFO_OVF_Msk
-#define DMA_CH2_INT_STATUS_FIFO_UNF_Pos                  (6U)  /*!< FIFO underflow */
-#define DMA_CH2_INT_STATUS_FIFO_UNF_Msk                  (0x1UL << DMA_CH2_INT_STATUS_FIFO_UNF_Pos)
-#define DMA_CH2_INT_STATUS_FIFO_UNF                      DMA_CH2_INT_STATUS_FIFO_UNF_Msk
-#define DMA_CH2_INT_STATUS_RD_DATA_TO_Pos                (7U)  /*!< Read data timeout */
-#define DMA_CH2_INT_STATUS_RD_DATA_TO_Msk                (0x1UL << DMA_CH2_INT_STATUS_RD_DATA_TO_Pos)
-#define DMA_CH2_INT_STATUS_RD_DATA_TO                    DMA_CH2_INT_STATUS_RD_DATA_TO_Msk
-#define DMA_CH2_INT_STATUS_RD_ADDR_TO_Pos                (8U)  /*!< Read address timeout */
-#define DMA_CH2_INT_STATUS_RD_ADDR_TO_Msk                (0x1UL << DMA_CH2_INT_STATUS_RD_ADDR_TO_Pos)
-#define DMA_CH2_INT_STATUS_RD_ADDR_TO                    DMA_CH2_INT_STATUS_RD_ADDR_TO_Msk
-#define DMA_CH2_INT_STATUS_WR_RESP_TO_Pos                (9U)  /*!< Write response timeout */
-#define DMA_CH2_INT_STATUS_WR_RESP_TO_Msk                (0x1UL << DMA_CH2_INT_STATUS_WR_RESP_TO_Pos)
-#define DMA_CH2_INT_STATUS_WR_RESP_TO                    DMA_CH2_INT_STATUS_WR_RESP_TO_Msk
-#define DMA_CH2_INT_STATUS_WR_DATA_TO_Pos                (10U)  /*!< Write data timeout */
-#define DMA_CH2_INT_STATUS_WR_DATA_TO_Msk                (0x1UL << DMA_CH2_INT_STATUS_WR_DATA_TO_Pos)
-#define DMA_CH2_INT_STATUS_WR_DATA_TO                    DMA_CH2_INT_STATUS_WR_DATA_TO_Msk
-#define DMA_CH2_INT_STATUS_WR_ADDR_TO_Pos                (11U)  /*!< Write address timeout */
-#define DMA_CH2_INT_STATUS_WR_ADDR_TO_Msk                (0x1UL << DMA_CH2_INT_STATUS_WR_ADDR_TO_Pos)
-#define DMA_CH2_INT_STATUS_WR_ADDR_TO                    DMA_CH2_INT_STATUS_WR_ADDR_TO_Msk
-#define DMA_CH2_INT_STATUS_WATCHDOG_Pos                  (12U)  /*!< Watchdog event */
-#define DMA_CH2_INT_STATUS_WATCHDOG_Msk                  (0x1UL << DMA_CH2_INT_STATUS_WATCHDOG_Pos)
-#define DMA_CH2_INT_STATUS_WATCHDOG                      DMA_CH2_INT_STATUS_WATCHDOG_Msk
-
-/* Schools of DMA_CH3_CMD_TRANSFER_SIZE */
-#define DMA_CH3_CMD_TRANSFER_SIZE_SIZE_Pos               (0U)  /*!< Transfer size */
-#define DMA_CH3_CMD_TRANSFER_SIZE_SIZE_Msk               (0x3FFUL << DMA_CH3_CMD_TRANSFER_SIZE_SIZE_Pos)
-#define DMA_CH3_CMD_TRANSFER_SIZE_SIZE                   DMA_CH3_CMD_TRANSFER_SIZE_SIZE_Msk
-
-/* Schools of DMA_CH3_READ_CONFIG */
-#define DMA_CH3_READ_CONFIG_BURST_SIZE_Pos               (0U)  /*!< Burst size in bytes */
-#define DMA_CH3_READ_CONFIG_BURST_SIZE_Msk               (0x7FUL << DMA_CH3_READ_CONFIG_BURST_SIZE_Pos)
-#define DMA_CH3_READ_CONFIG_BURST_SIZE                   DMA_CH3_READ_CONFIG_BURST_SIZE_Msk
-#define DMA_CH3_READ_CONFIG_TOKEN_COUNT_Pos              (16U)  /*!< Token count */
-#define DMA_CH3_READ_CONFIG_TOKEN_COUNT_Msk              (0x3FUL << DMA_CH3_READ_CONFIG_TOKEN_COUNT_Pos)
-#define DMA_CH3_READ_CONFIG_TOKEN_COUNT                  DMA_CH3_READ_CONFIG_TOKEN_COUNT_Msk
-#define DMA_CH3_READ_CONFIG_OUTSTANDING_LIMIT_Pos        (24U)  /*!< Outstanding limit */
-#define DMA_CH3_READ_CONFIG_OUTSTANDING_LIMIT_Msk        (0xFUL << DMA_CH3_READ_CONFIG_OUTSTANDING_LIMIT_Pos)
-#define DMA_CH3_READ_CONFIG_OUTSTANDING_LIMIT            DMA_CH3_READ_CONFIG_OUTSTANDING_LIMIT_Msk
-#define DMA_CH3_READ_CONFIG_OUTSTANDING_EN_Pos           (30U)  /*!< Enable outstanding transactions */
-#define DMA_CH3_READ_CONFIG_OUTSTANDING_EN_Msk           (0x1UL << DMA_CH3_READ_CONFIG_OUTSTANDING_EN_Pos)
-#define DMA_CH3_READ_CONFIG_OUTSTANDING_EN               DMA_CH3_READ_CONFIG_OUTSTANDING_EN_Msk
-#define DMA_CH3_READ_CONFIG_ADDR_INC_Pos                 (31U)  /*!< Increment address */
-#define DMA_CH3_READ_CONFIG_ADDR_INC_Msk                 (0x1UL << DMA_CH3_READ_CONFIG_ADDR_INC_Pos)
-#define DMA_CH3_READ_CONFIG_ADDR_INC                     DMA_CH3_READ_CONFIG_ADDR_INC_Msk
-
-/* Schools of DMA_CH3_WRITE_CONFIG */
-#define DMA_CH3_WRITE_CONFIG_BURST_SIZE_Pos              (0U)  /*!< Burst size in bytes */
-#define DMA_CH3_WRITE_CONFIG_BURST_SIZE_Msk              (0x7FUL << DMA_CH3_WRITE_CONFIG_BURST_SIZE_Pos)
-#define DMA_CH3_WRITE_CONFIG_BURST_SIZE                  DMA_CH3_WRITE_CONFIG_BURST_SIZE_Msk
-#define DMA_CH3_WRITE_CONFIG_TOKEN_COUNT_Pos             (16U)  /*!< Token count */
-#define DMA_CH3_WRITE_CONFIG_TOKEN_COUNT_Msk             (0x3FUL << DMA_CH3_WRITE_CONFIG_TOKEN_COUNT_Pos)
-#define DMA_CH3_WRITE_CONFIG_TOKEN_COUNT                 DMA_CH3_WRITE_CONFIG_TOKEN_COUNT_Msk
-#define DMA_CH3_WRITE_CONFIG_OUTSTANDING_LIMIT_Pos       (24U)  /*!< Outstanding limit */
-#define DMA_CH3_WRITE_CONFIG_OUTSTANDING_LIMIT_Msk       (0xFUL << DMA_CH3_WRITE_CONFIG_OUTSTANDING_LIMIT_Pos)
-#define DMA_CH3_WRITE_CONFIG_OUTSTANDING_LIMIT           DMA_CH3_WRITE_CONFIG_OUTSTANDING_LIMIT_Msk
-#define DMA_CH3_WRITE_CONFIG_OUTSTANDING_EN_Pos          (30U)  /*!< Enable outstanding transactions */
-#define DMA_CH3_WRITE_CONFIG_OUTSTANDING_EN_Msk          (0x1UL << DMA_CH3_WRITE_CONFIG_OUTSTANDING_EN_Pos)
-#define DMA_CH3_WRITE_CONFIG_OUTSTANDING_EN              DMA_CH3_WRITE_CONFIG_OUTSTANDING_EN_Msk
-#define DMA_CH3_WRITE_CONFIG_ADDR_INC_Pos                (31U)  /*!< Increment address */
-#define DMA_CH3_WRITE_CONFIG_ADDR_INC_Msk                (0x1UL << DMA_CH3_WRITE_CONFIG_ADDR_INC_Pos)
-#define DMA_CH3_WRITE_CONFIG_ADDR_INC                    DMA_CH3_WRITE_CONFIG_ADDR_INC_Msk
-
-/* Schools of DMA_CH3_MODE_CONFIG */
-#define DMA_CH3_MODE_CONFIG_END_SWAP_Pos                 (28U)  /*!< Endianness swap mode */
-#define DMA_CH3_MODE_CONFIG_END_SWAP_Msk                 (0x3UL << DMA_CH3_MODE_CONFIG_END_SWAP_Pos)
-#define DMA_CH3_MODE_CONFIG_END_SWAP                     DMA_CH3_MODE_CONFIG_END_SWAP_Msk
-
-/* Schools of DMA_CH3_PERIPHERAL_CONFIG */
-#define DMA_CH3_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Pos      (0U)  /*!< Read peripheral ID */
-#define DMA_CH3_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Msk      (0x1FUL << DMA_CH3_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Pos)
-#define DMA_CH3_PERIPHERAL_CONFIG_RD_PERIPH_NUM          DMA_CH3_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Msk
-#define DMA_CH3_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Pos    (8U)  /*!< Read request delay */
-#define DMA_CH3_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Msk    (0x7UL << DMA_CH3_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Pos)
-#define DMA_CH3_PERIPHERAL_CONFIG_RD_PERIPH_DELAY        DMA_CH3_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Msk
-#define DMA_CH3_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Pos      (16U)  /*!< Write peripheral ID */
-#define DMA_CH3_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Msk      (0x1FUL << DMA_CH3_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Pos)
-#define DMA_CH3_PERIPHERAL_CONFIG_WR_PERIPH_NUM          DMA_CH3_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Msk
-#define DMA_CH3_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Pos    (24U)  /*!< Write request delay */
-#define DMA_CH3_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Msk    (0x7UL << DMA_CH3_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Pos)
-#define DMA_CH3_PERIPHERAL_CONFIG_WR_PERIPH_DELAY        DMA_CH3_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Msk
-
-/* Schools of DMA_CH3_AXI_ATTR */
-#define DMA_CH3_AXI_ATTR_RD_CACHE_Pos                    (0U)  /*!< Read cache attribute */
-#define DMA_CH3_AXI_ATTR_RD_CACHE_Msk                    (0xFUL << DMA_CH3_AXI_ATTR_RD_CACHE_Pos)
-#define DMA_CH3_AXI_ATTR_RD_CACHE                        DMA_CH3_AXI_ATTR_RD_CACHE_Msk
-#define DMA_CH3_AXI_ATTR_RD_PROT_Pos                     (4U)  /*!< Read protection attribute */
-#define DMA_CH3_AXI_ATTR_RD_PROT_Msk                     (0x3UL << DMA_CH3_AXI_ATTR_RD_PROT_Pos)
-#define DMA_CH3_AXI_ATTR_RD_PROT                         DMA_CH3_AXI_ATTR_RD_PROT_Msk
-#define DMA_CH3_AXI_ATTR_RD_OVERRIDE_EN_Pos              (7U)  /*!< Override read attributes */
-#define DMA_CH3_AXI_ATTR_RD_OVERRIDE_EN_Msk              (0x1UL << DMA_CH3_AXI_ATTR_RD_OVERRIDE_EN_Pos)
-#define DMA_CH3_AXI_ATTR_RD_OVERRIDE_EN                  DMA_CH3_AXI_ATTR_RD_OVERRIDE_EN_Msk
-#define DMA_CH3_AXI_ATTR_WR_CACHE_Pos                    (8U)  /*!< Write cache attribute */
-#define DMA_CH3_AXI_ATTR_WR_CACHE_Msk                    (0xFUL << DMA_CH3_AXI_ATTR_WR_CACHE_Pos)
-#define DMA_CH3_AXI_ATTR_WR_CACHE                        DMA_CH3_AXI_ATTR_WR_CACHE_Msk
-#define DMA_CH3_AXI_ATTR_WR_PROT_Pos                     (12U)  /*!< Write protection attribute */
-#define DMA_CH3_AXI_ATTR_WR_PROT_Msk                     (0x3UL << DMA_CH3_AXI_ATTR_WR_PROT_Pos)
-#define DMA_CH3_AXI_ATTR_WR_PROT                         DMA_CH3_AXI_ATTR_WR_PROT_Msk
-#define DMA_CH3_AXI_ATTR_WR_OVERRIDE_EN_Pos              (15U)  /*!< Override write attributes */
-#define DMA_CH3_AXI_ATTR_WR_OVERRIDE_EN_Msk              (0x1UL << DMA_CH3_AXI_ATTR_WR_OVERRIDE_EN_Pos)
-#define DMA_CH3_AXI_ATTR_WR_OVERRIDE_EN                  DMA_CH3_AXI_ATTR_WR_OVERRIDE_EN_Msk
-
-/* Schools of DMA_CH3_ENABLE */
-#define DMA_CH3_ENABLE_EN_Pos                            (0U)  /*!< Enable channel */
-#define DMA_CH3_ENABLE_EN_Msk                            (0x1UL << DMA_CH3_ENABLE_EN_Pos)
-#define DMA_CH3_ENABLE_EN                                DMA_CH3_ENABLE_EN_Msk
-
-/* Schools of DMA_CH3_START */
-#define DMA_CH3_START_START_Pos                          (0U)  /*!< Start pulse */
-#define DMA_CH3_START_START_Msk                          (0x1UL << DMA_CH3_START_START_Pos)
-#define DMA_CH3_START_START                              DMA_CH3_START_START_Msk
-
-/* Schools of DMA_CH3_ACTIVE_STATUS */
-#define DMA_CH3_ACTIVE_STATUS_READ_ACTIVE_Pos            (0U)  /*!< Read side active */
-#define DMA_CH3_ACTIVE_STATUS_READ_ACTIVE_Msk            (0x1UL << DMA_CH3_ACTIVE_STATUS_READ_ACTIVE_Pos)
-#define DMA_CH3_ACTIVE_STATUS_READ_ACTIVE                DMA_CH3_ACTIVE_STATUS_READ_ACTIVE_Msk
-#define DMA_CH3_ACTIVE_STATUS_WRITE_ACTIVE_Pos           (1U)  /*!< Write side active */
-#define DMA_CH3_ACTIVE_STATUS_WRITE_ACTIVE_Msk           (0x1UL << DMA_CH3_ACTIVE_STATUS_WRITE_ACTIVE_Pos)
-#define DMA_CH3_ACTIVE_STATUS_WRITE_ACTIVE               DMA_CH3_ACTIVE_STATUS_WRITE_ACTIVE_Msk
-
-/* Schools of DMA_CH3_TRANSFER_COUNT */
-#define DMA_CH3_TRANSFER_COUNT_COMMAND_COUNT_Pos         (0U)  /*!< Completed commands */
-#define DMA_CH3_TRANSFER_COUNT_COMMAND_COUNT_Msk         (0xFFFUL << DMA_CH3_TRANSFER_COUNT_COMMAND_COUNT_Pos)
-#define DMA_CH3_TRANSFER_COUNT_COMMAND_COUNT             DMA_CH3_TRANSFER_COUNT_COMMAND_COUNT_Msk
-#define DMA_CH3_TRANSFER_COUNT_PENDING_COUNT_Pos         (16U)  /*!< Pending events */
-#define DMA_CH3_TRANSFER_COUNT_PENDING_COUNT_Msk         (0xFUL << DMA_CH3_TRANSFER_COUNT_PENDING_COUNT_Pos)
-#define DMA_CH3_TRANSFER_COUNT_PENDING_COUNT             DMA_CH3_TRANSFER_COUNT_PENDING_COUNT_Msk
-
-/* Schools of DMA_CH3_INT_RAW_STATUS */
-#define DMA_CH3_INT_RAW_STATUS_CMD_DONE_Pos              (0U)  /*!< Command complete */
-#define DMA_CH3_INT_RAW_STATUS_CMD_DONE_Msk              (0x1UL << DMA_CH3_INT_RAW_STATUS_CMD_DONE_Pos)
-#define DMA_CH3_INT_RAW_STATUS_CMD_DONE                  DMA_CH3_INT_RAW_STATUS_CMD_DONE_Msk
-#define DMA_CH3_INT_RAW_STATUS_RD_SLVERR_Pos             (1U)  /*!< Read slave error */
-#define DMA_CH3_INT_RAW_STATUS_RD_SLVERR_Msk             (0x1UL << DMA_CH3_INT_RAW_STATUS_RD_SLVERR_Pos)
-#define DMA_CH3_INT_RAW_STATUS_RD_SLVERR                 DMA_CH3_INT_RAW_STATUS_RD_SLVERR_Msk
-#define DMA_CH3_INT_RAW_STATUS_WR_SLVERR_Pos             (2U)  /*!< Write slave error */
-#define DMA_CH3_INT_RAW_STATUS_WR_SLVERR_Msk             (0x1UL << DMA_CH3_INT_RAW_STATUS_WR_SLVERR_Pos)
-#define DMA_CH3_INT_RAW_STATUS_WR_SLVERR                 DMA_CH3_INT_RAW_STATUS_WR_SLVERR_Msk
-#define DMA_CH3_INT_RAW_STATUS_RD_DECERR_Pos             (3U)  /*!< Read decode error */
-#define DMA_CH3_INT_RAW_STATUS_RD_DECERR_Msk             (0x1UL << DMA_CH3_INT_RAW_STATUS_RD_DECERR_Pos)
-#define DMA_CH3_INT_RAW_STATUS_RD_DECERR                 DMA_CH3_INT_RAW_STATUS_RD_DECERR_Msk
-#define DMA_CH3_INT_RAW_STATUS_WR_DECERR_Pos             (4U)  /*!< Write decode error */
-#define DMA_CH3_INT_RAW_STATUS_WR_DECERR_Msk             (0x1UL << DMA_CH3_INT_RAW_STATUS_WR_DECERR_Pos)
-#define DMA_CH3_INT_RAW_STATUS_WR_DECERR                 DMA_CH3_INT_RAW_STATUS_WR_DECERR_Msk
-#define DMA_CH3_INT_RAW_STATUS_FIFO_OVF_Pos              (5U)  /*!< FIFO overflow */
-#define DMA_CH3_INT_RAW_STATUS_FIFO_OVF_Msk              (0x1UL << DMA_CH3_INT_RAW_STATUS_FIFO_OVF_Pos)
-#define DMA_CH3_INT_RAW_STATUS_FIFO_OVF                  DMA_CH3_INT_RAW_STATUS_FIFO_OVF_Msk
-#define DMA_CH3_INT_RAW_STATUS_FIFO_UNF_Pos              (6U)  /*!< FIFO underflow */
-#define DMA_CH3_INT_RAW_STATUS_FIFO_UNF_Msk              (0x1UL << DMA_CH3_INT_RAW_STATUS_FIFO_UNF_Pos)
-#define DMA_CH3_INT_RAW_STATUS_FIFO_UNF                  DMA_CH3_INT_RAW_STATUS_FIFO_UNF_Msk
-#define DMA_CH3_INT_RAW_STATUS_RD_DATA_TO_Pos            (7U)  /*!< Read data timeout */
-#define DMA_CH3_INT_RAW_STATUS_RD_DATA_TO_Msk            (0x1UL << DMA_CH3_INT_RAW_STATUS_RD_DATA_TO_Pos)
-#define DMA_CH3_INT_RAW_STATUS_RD_DATA_TO                DMA_CH3_INT_RAW_STATUS_RD_DATA_TO_Msk
-#define DMA_CH3_INT_RAW_STATUS_RD_ADDR_TO_Pos            (8U)  /*!< Read address timeout */
-#define DMA_CH3_INT_RAW_STATUS_RD_ADDR_TO_Msk            (0x1UL << DMA_CH3_INT_RAW_STATUS_RD_ADDR_TO_Pos)
-#define DMA_CH3_INT_RAW_STATUS_RD_ADDR_TO                DMA_CH3_INT_RAW_STATUS_RD_ADDR_TO_Msk
-#define DMA_CH3_INT_RAW_STATUS_WR_RESP_TO_Pos            (9U)  /*!< Write response timeout */
-#define DMA_CH3_INT_RAW_STATUS_WR_RESP_TO_Msk            (0x1UL << DMA_CH3_INT_RAW_STATUS_WR_RESP_TO_Pos)
-#define DMA_CH3_INT_RAW_STATUS_WR_RESP_TO                DMA_CH3_INT_RAW_STATUS_WR_RESP_TO_Msk
-#define DMA_CH3_INT_RAW_STATUS_WR_DATA_TO_Pos            (10U)  /*!< Write data timeout */
-#define DMA_CH3_INT_RAW_STATUS_WR_DATA_TO_Msk            (0x1UL << DMA_CH3_INT_RAW_STATUS_WR_DATA_TO_Pos)
-#define DMA_CH3_INT_RAW_STATUS_WR_DATA_TO                DMA_CH3_INT_RAW_STATUS_WR_DATA_TO_Msk
-#define DMA_CH3_INT_RAW_STATUS_WR_ADDR_TO_Pos            (11U)  /*!< Write address timeout */
-#define DMA_CH3_INT_RAW_STATUS_WR_ADDR_TO_Msk            (0x1UL << DMA_CH3_INT_RAW_STATUS_WR_ADDR_TO_Pos)
-#define DMA_CH3_INT_RAW_STATUS_WR_ADDR_TO                DMA_CH3_INT_RAW_STATUS_WR_ADDR_TO_Msk
-#define DMA_CH3_INT_RAW_STATUS_WATCHDOG_Pos              (12U)  /*!< Watchdog event */
-#define DMA_CH3_INT_RAW_STATUS_WATCHDOG_Msk              (0x1UL << DMA_CH3_INT_RAW_STATUS_WATCHDOG_Pos)
-#define DMA_CH3_INT_RAW_STATUS_WATCHDOG                  DMA_CH3_INT_RAW_STATUS_WATCHDOG_Msk
-
-/* Schools of DMA_CH3_INT_CLEAR */
-#define DMA_CH3_INT_CLEAR_CMD_DONE_Pos                   (0U)  /*!< Command complete */
-#define DMA_CH3_INT_CLEAR_CMD_DONE_Msk                   (0x1UL << DMA_CH3_INT_CLEAR_CMD_DONE_Pos)
-#define DMA_CH3_INT_CLEAR_CMD_DONE                       DMA_CH3_INT_CLEAR_CMD_DONE_Msk
-#define DMA_CH3_INT_CLEAR_RD_SLVERR_Pos                  (1U)  /*!< Read slave error */
-#define DMA_CH3_INT_CLEAR_RD_SLVERR_Msk                  (0x1UL << DMA_CH3_INT_CLEAR_RD_SLVERR_Pos)
-#define DMA_CH3_INT_CLEAR_RD_SLVERR                      DMA_CH3_INT_CLEAR_RD_SLVERR_Msk
-#define DMA_CH3_INT_CLEAR_WR_SLVERR_Pos                  (2U)  /*!< Write slave error */
-#define DMA_CH3_INT_CLEAR_WR_SLVERR_Msk                  (0x1UL << DMA_CH3_INT_CLEAR_WR_SLVERR_Pos)
-#define DMA_CH3_INT_CLEAR_WR_SLVERR                      DMA_CH3_INT_CLEAR_WR_SLVERR_Msk
-#define DMA_CH3_INT_CLEAR_RD_DECERR_Pos                  (3U)  /*!< Read decode error */
-#define DMA_CH3_INT_CLEAR_RD_DECERR_Msk                  (0x1UL << DMA_CH3_INT_CLEAR_RD_DECERR_Pos)
-#define DMA_CH3_INT_CLEAR_RD_DECERR                      DMA_CH3_INT_CLEAR_RD_DECERR_Msk
-#define DMA_CH3_INT_CLEAR_WR_DECERR_Pos                  (4U)  /*!< Write decode error */
-#define DMA_CH3_INT_CLEAR_WR_DECERR_Msk                  (0x1UL << DMA_CH3_INT_CLEAR_WR_DECERR_Pos)
-#define DMA_CH3_INT_CLEAR_WR_DECERR                      DMA_CH3_INT_CLEAR_WR_DECERR_Msk
-#define DMA_CH3_INT_CLEAR_FIFO_OVF_Pos                   (5U)  /*!< FIFO overflow */
-#define DMA_CH3_INT_CLEAR_FIFO_OVF_Msk                   (0x1UL << DMA_CH3_INT_CLEAR_FIFO_OVF_Pos)
-#define DMA_CH3_INT_CLEAR_FIFO_OVF                       DMA_CH3_INT_CLEAR_FIFO_OVF_Msk
-#define DMA_CH3_INT_CLEAR_FIFO_UNF_Pos                   (6U)  /*!< FIFO underflow */
-#define DMA_CH3_INT_CLEAR_FIFO_UNF_Msk                   (0x1UL << DMA_CH3_INT_CLEAR_FIFO_UNF_Pos)
-#define DMA_CH3_INT_CLEAR_FIFO_UNF                       DMA_CH3_INT_CLEAR_FIFO_UNF_Msk
-#define DMA_CH3_INT_CLEAR_RD_DATA_TO_Pos                 (7U)  /*!< Read data timeout */
-#define DMA_CH3_INT_CLEAR_RD_DATA_TO_Msk                 (0x1UL << DMA_CH3_INT_CLEAR_RD_DATA_TO_Pos)
-#define DMA_CH3_INT_CLEAR_RD_DATA_TO                     DMA_CH3_INT_CLEAR_RD_DATA_TO_Msk
-#define DMA_CH3_INT_CLEAR_RD_ADDR_TO_Pos                 (8U)  /*!< Read address timeout */
-#define DMA_CH3_INT_CLEAR_RD_ADDR_TO_Msk                 (0x1UL << DMA_CH3_INT_CLEAR_RD_ADDR_TO_Pos)
-#define DMA_CH3_INT_CLEAR_RD_ADDR_TO                     DMA_CH3_INT_CLEAR_RD_ADDR_TO_Msk
-#define DMA_CH3_INT_CLEAR_WR_RESP_TO_Pos                 (9U)  /*!< Write response timeout */
-#define DMA_CH3_INT_CLEAR_WR_RESP_TO_Msk                 (0x1UL << DMA_CH3_INT_CLEAR_WR_RESP_TO_Pos)
-#define DMA_CH3_INT_CLEAR_WR_RESP_TO                     DMA_CH3_INT_CLEAR_WR_RESP_TO_Msk
-#define DMA_CH3_INT_CLEAR_WR_DATA_TO_Pos                 (10U)  /*!< Write data timeout */
-#define DMA_CH3_INT_CLEAR_WR_DATA_TO_Msk                 (0x1UL << DMA_CH3_INT_CLEAR_WR_DATA_TO_Pos)
-#define DMA_CH3_INT_CLEAR_WR_DATA_TO                     DMA_CH3_INT_CLEAR_WR_DATA_TO_Msk
-#define DMA_CH3_INT_CLEAR_WR_ADDR_TO_Pos                 (11U)  /*!< Write address timeout */
-#define DMA_CH3_INT_CLEAR_WR_ADDR_TO_Msk                 (0x1UL << DMA_CH3_INT_CLEAR_WR_ADDR_TO_Pos)
-#define DMA_CH3_INT_CLEAR_WR_ADDR_TO                     DMA_CH3_INT_CLEAR_WR_ADDR_TO_Msk
-#define DMA_CH3_INT_CLEAR_WATCHDOG_Pos                   (12U)  /*!< Watchdog event */
-#define DMA_CH3_INT_CLEAR_WATCHDOG_Msk                   (0x1UL << DMA_CH3_INT_CLEAR_WATCHDOG_Pos)
-#define DMA_CH3_INT_CLEAR_WATCHDOG                       DMA_CH3_INT_CLEAR_WATCHDOG_Msk
-
-/* Schools of DMA_CH3_INT_ENABLE */
-#define DMA_CH3_INT_ENABLE_CMD_DONE_Pos                  (0U)  /*!< Command complete */
-#define DMA_CH3_INT_ENABLE_CMD_DONE_Msk                  (0x1UL << DMA_CH3_INT_ENABLE_CMD_DONE_Pos)
-#define DMA_CH3_INT_ENABLE_CMD_DONE                      DMA_CH3_INT_ENABLE_CMD_DONE_Msk
-#define DMA_CH3_INT_ENABLE_RD_SLVERR_Pos                 (1U)  /*!< Read slave error */
-#define DMA_CH3_INT_ENABLE_RD_SLVERR_Msk                 (0x1UL << DMA_CH3_INT_ENABLE_RD_SLVERR_Pos)
-#define DMA_CH3_INT_ENABLE_RD_SLVERR                     DMA_CH3_INT_ENABLE_RD_SLVERR_Msk
-#define DMA_CH3_INT_ENABLE_WR_SLVERR_Pos                 (2U)  /*!< Write slave error */
-#define DMA_CH3_INT_ENABLE_WR_SLVERR_Msk                 (0x1UL << DMA_CH3_INT_ENABLE_WR_SLVERR_Pos)
-#define DMA_CH3_INT_ENABLE_WR_SLVERR                     DMA_CH3_INT_ENABLE_WR_SLVERR_Msk
-#define DMA_CH3_INT_ENABLE_RD_DECERR_Pos                 (3U)  /*!< Read decode error */
-#define DMA_CH3_INT_ENABLE_RD_DECERR_Msk                 (0x1UL << DMA_CH3_INT_ENABLE_RD_DECERR_Pos)
-#define DMA_CH3_INT_ENABLE_RD_DECERR                     DMA_CH3_INT_ENABLE_RD_DECERR_Msk
-#define DMA_CH3_INT_ENABLE_WR_DECERR_Pos                 (4U)  /*!< Write decode error */
-#define DMA_CH3_INT_ENABLE_WR_DECERR_Msk                 (0x1UL << DMA_CH3_INT_ENABLE_WR_DECERR_Pos)
-#define DMA_CH3_INT_ENABLE_WR_DECERR                     DMA_CH3_INT_ENABLE_WR_DECERR_Msk
-#define DMA_CH3_INT_ENABLE_FIFO_OVF_Pos                  (5U)  /*!< FIFO overflow */
-#define DMA_CH3_INT_ENABLE_FIFO_OVF_Msk                  (0x1UL << DMA_CH3_INT_ENABLE_FIFO_OVF_Pos)
-#define DMA_CH3_INT_ENABLE_FIFO_OVF                      DMA_CH3_INT_ENABLE_FIFO_OVF_Msk
-#define DMA_CH3_INT_ENABLE_FIFO_UNF_Pos                  (6U)  /*!< FIFO underflow */
-#define DMA_CH3_INT_ENABLE_FIFO_UNF_Msk                  (0x1UL << DMA_CH3_INT_ENABLE_FIFO_UNF_Pos)
-#define DMA_CH3_INT_ENABLE_FIFO_UNF                      DMA_CH3_INT_ENABLE_FIFO_UNF_Msk
-#define DMA_CH3_INT_ENABLE_RD_DATA_TO_Pos                (7U)  /*!< Read data timeout */
-#define DMA_CH3_INT_ENABLE_RD_DATA_TO_Msk                (0x1UL << DMA_CH3_INT_ENABLE_RD_DATA_TO_Pos)
-#define DMA_CH3_INT_ENABLE_RD_DATA_TO                    DMA_CH3_INT_ENABLE_RD_DATA_TO_Msk
-#define DMA_CH3_INT_ENABLE_RD_ADDR_TO_Pos                (8U)  /*!< Read address timeout */
-#define DMA_CH3_INT_ENABLE_RD_ADDR_TO_Msk                (0x1UL << DMA_CH3_INT_ENABLE_RD_ADDR_TO_Pos)
-#define DMA_CH3_INT_ENABLE_RD_ADDR_TO                    DMA_CH3_INT_ENABLE_RD_ADDR_TO_Msk
-#define DMA_CH3_INT_ENABLE_WR_RESP_TO_Pos                (9U)  /*!< Write response timeout */
-#define DMA_CH3_INT_ENABLE_WR_RESP_TO_Msk                (0x1UL << DMA_CH3_INT_ENABLE_WR_RESP_TO_Pos)
-#define DMA_CH3_INT_ENABLE_WR_RESP_TO                    DMA_CH3_INT_ENABLE_WR_RESP_TO_Msk
-#define DMA_CH3_INT_ENABLE_WR_DATA_TO_Pos                (10U)  /*!< Write data timeout */
-#define DMA_CH3_INT_ENABLE_WR_DATA_TO_Msk                (0x1UL << DMA_CH3_INT_ENABLE_WR_DATA_TO_Pos)
-#define DMA_CH3_INT_ENABLE_WR_DATA_TO                    DMA_CH3_INT_ENABLE_WR_DATA_TO_Msk
-#define DMA_CH3_INT_ENABLE_WR_ADDR_TO_Pos                (11U)  /*!< Write address timeout */
-#define DMA_CH3_INT_ENABLE_WR_ADDR_TO_Msk                (0x1UL << DMA_CH3_INT_ENABLE_WR_ADDR_TO_Pos)
-#define DMA_CH3_INT_ENABLE_WR_ADDR_TO                    DMA_CH3_INT_ENABLE_WR_ADDR_TO_Msk
-#define DMA_CH3_INT_ENABLE_WATCHDOG_Pos                  (12U)  /*!< Watchdog event */
-#define DMA_CH3_INT_ENABLE_WATCHDOG_Msk                  (0x1UL << DMA_CH3_INT_ENABLE_WATCHDOG_Pos)
-#define DMA_CH3_INT_ENABLE_WATCHDOG                      DMA_CH3_INT_ENABLE_WATCHDOG_Msk
-
-/* Schools of DMA_CH3_INT_STATUS */
-#define DMA_CH3_INT_STATUS_CMD_DONE_Pos                  (0U)  /*!< Command complete */
-#define DMA_CH3_INT_STATUS_CMD_DONE_Msk                  (0x1UL << DMA_CH3_INT_STATUS_CMD_DONE_Pos)
-#define DMA_CH3_INT_STATUS_CMD_DONE                      DMA_CH3_INT_STATUS_CMD_DONE_Msk
-#define DMA_CH3_INT_STATUS_RD_SLVERR_Pos                 (1U)  /*!< Read slave error */
-#define DMA_CH3_INT_STATUS_RD_SLVERR_Msk                 (0x1UL << DMA_CH3_INT_STATUS_RD_SLVERR_Pos)
-#define DMA_CH3_INT_STATUS_RD_SLVERR                     DMA_CH3_INT_STATUS_RD_SLVERR_Msk
-#define DMA_CH3_INT_STATUS_WR_SLVERR_Pos                 (2U)  /*!< Write slave error */
-#define DMA_CH3_INT_STATUS_WR_SLVERR_Msk                 (0x1UL << DMA_CH3_INT_STATUS_WR_SLVERR_Pos)
-#define DMA_CH3_INT_STATUS_WR_SLVERR                     DMA_CH3_INT_STATUS_WR_SLVERR_Msk
-#define DMA_CH3_INT_STATUS_RD_DECERR_Pos                 (3U)  /*!< Read decode error */
-#define DMA_CH3_INT_STATUS_RD_DECERR_Msk                 (0x1UL << DMA_CH3_INT_STATUS_RD_DECERR_Pos)
-#define DMA_CH3_INT_STATUS_RD_DECERR                     DMA_CH3_INT_STATUS_RD_DECERR_Msk
-#define DMA_CH3_INT_STATUS_WR_DECERR_Pos                 (4U)  /*!< Write decode error */
-#define DMA_CH3_INT_STATUS_WR_DECERR_Msk                 (0x1UL << DMA_CH3_INT_STATUS_WR_DECERR_Pos)
-#define DMA_CH3_INT_STATUS_WR_DECERR                     DMA_CH3_INT_STATUS_WR_DECERR_Msk
-#define DMA_CH3_INT_STATUS_FIFO_OVF_Pos                  (5U)  /*!< FIFO overflow */
-#define DMA_CH3_INT_STATUS_FIFO_OVF_Msk                  (0x1UL << DMA_CH3_INT_STATUS_FIFO_OVF_Pos)
-#define DMA_CH3_INT_STATUS_FIFO_OVF                      DMA_CH3_INT_STATUS_FIFO_OVF_Msk
-#define DMA_CH3_INT_STATUS_FIFO_UNF_Pos                  (6U)  /*!< FIFO underflow */
-#define DMA_CH3_INT_STATUS_FIFO_UNF_Msk                  (0x1UL << DMA_CH3_INT_STATUS_FIFO_UNF_Pos)
-#define DMA_CH3_INT_STATUS_FIFO_UNF                      DMA_CH3_INT_STATUS_FIFO_UNF_Msk
-#define DMA_CH3_INT_STATUS_RD_DATA_TO_Pos                (7U)  /*!< Read data timeout */
-#define DMA_CH3_INT_STATUS_RD_DATA_TO_Msk                (0x1UL << DMA_CH3_INT_STATUS_RD_DATA_TO_Pos)
-#define DMA_CH3_INT_STATUS_RD_DATA_TO                    DMA_CH3_INT_STATUS_RD_DATA_TO_Msk
-#define DMA_CH3_INT_STATUS_RD_ADDR_TO_Pos                (8U)  /*!< Read address timeout */
-#define DMA_CH3_INT_STATUS_RD_ADDR_TO_Msk                (0x1UL << DMA_CH3_INT_STATUS_RD_ADDR_TO_Pos)
-#define DMA_CH3_INT_STATUS_RD_ADDR_TO                    DMA_CH3_INT_STATUS_RD_ADDR_TO_Msk
-#define DMA_CH3_INT_STATUS_WR_RESP_TO_Pos                (9U)  /*!< Write response timeout */
-#define DMA_CH3_INT_STATUS_WR_RESP_TO_Msk                (0x1UL << DMA_CH3_INT_STATUS_WR_RESP_TO_Pos)
-#define DMA_CH3_INT_STATUS_WR_RESP_TO                    DMA_CH3_INT_STATUS_WR_RESP_TO_Msk
-#define DMA_CH3_INT_STATUS_WR_DATA_TO_Pos                (10U)  /*!< Write data timeout */
-#define DMA_CH3_INT_STATUS_WR_DATA_TO_Msk                (0x1UL << DMA_CH3_INT_STATUS_WR_DATA_TO_Pos)
-#define DMA_CH3_INT_STATUS_WR_DATA_TO                    DMA_CH3_INT_STATUS_WR_DATA_TO_Msk
-#define DMA_CH3_INT_STATUS_WR_ADDR_TO_Pos                (11U)  /*!< Write address timeout */
-#define DMA_CH3_INT_STATUS_WR_ADDR_TO_Msk                (0x1UL << DMA_CH3_INT_STATUS_WR_ADDR_TO_Pos)
-#define DMA_CH3_INT_STATUS_WR_ADDR_TO                    DMA_CH3_INT_STATUS_WR_ADDR_TO_Msk
-#define DMA_CH3_INT_STATUS_WATCHDOG_Pos                  (12U)  /*!< Watchdog event */
-#define DMA_CH3_INT_STATUS_WATCHDOG_Msk                  (0x1UL << DMA_CH3_INT_STATUS_WATCHDOG_Pos)
-#define DMA_CH3_INT_STATUS_WATCHDOG                      DMA_CH3_INT_STATUS_WATCHDOG_Msk
-
-/* Schools of DMA_CH4_CMD_TRANSFER_SIZE */
-#define DMA_CH4_CMD_TRANSFER_SIZE_SIZE_Pos               (0U)  /*!< Transfer size */
-#define DMA_CH4_CMD_TRANSFER_SIZE_SIZE_Msk               (0x3FFUL << DMA_CH4_CMD_TRANSFER_SIZE_SIZE_Pos)
-#define DMA_CH4_CMD_TRANSFER_SIZE_SIZE                   DMA_CH4_CMD_TRANSFER_SIZE_SIZE_Msk
-
-/* Schools of DMA_CH4_READ_CONFIG */
-#define DMA_CH4_READ_CONFIG_BURST_SIZE_Pos               (0U)  /*!< Burst size in bytes */
-#define DMA_CH4_READ_CONFIG_BURST_SIZE_Msk               (0x7FUL << DMA_CH4_READ_CONFIG_BURST_SIZE_Pos)
-#define DMA_CH4_READ_CONFIG_BURST_SIZE                   DMA_CH4_READ_CONFIG_BURST_SIZE_Msk
-#define DMA_CH4_READ_CONFIG_TOKEN_COUNT_Pos              (16U)  /*!< Token count */
-#define DMA_CH4_READ_CONFIG_TOKEN_COUNT_Msk              (0x3FUL << DMA_CH4_READ_CONFIG_TOKEN_COUNT_Pos)
-#define DMA_CH4_READ_CONFIG_TOKEN_COUNT                  DMA_CH4_READ_CONFIG_TOKEN_COUNT_Msk
-#define DMA_CH4_READ_CONFIG_OUTSTANDING_LIMIT_Pos        (24U)  /*!< Outstanding limit */
-#define DMA_CH4_READ_CONFIG_OUTSTANDING_LIMIT_Msk        (0xFUL << DMA_CH4_READ_CONFIG_OUTSTANDING_LIMIT_Pos)
-#define DMA_CH4_READ_CONFIG_OUTSTANDING_LIMIT            DMA_CH4_READ_CONFIG_OUTSTANDING_LIMIT_Msk
-#define DMA_CH4_READ_CONFIG_OUTSTANDING_EN_Pos           (30U)  /*!< Enable outstanding transactions */
-#define DMA_CH4_READ_CONFIG_OUTSTANDING_EN_Msk           (0x1UL << DMA_CH4_READ_CONFIG_OUTSTANDING_EN_Pos)
-#define DMA_CH4_READ_CONFIG_OUTSTANDING_EN               DMA_CH4_READ_CONFIG_OUTSTANDING_EN_Msk
-#define DMA_CH4_READ_CONFIG_ADDR_INC_Pos                 (31U)  /*!< Increment address */
-#define DMA_CH4_READ_CONFIG_ADDR_INC_Msk                 (0x1UL << DMA_CH4_READ_CONFIG_ADDR_INC_Pos)
-#define DMA_CH4_READ_CONFIG_ADDR_INC                     DMA_CH4_READ_CONFIG_ADDR_INC_Msk
-
-/* Schools of DMA_CH4_WRITE_CONFIG */
-#define DMA_CH4_WRITE_CONFIG_BURST_SIZE_Pos              (0U)  /*!< Burst size in bytes */
-#define DMA_CH4_WRITE_CONFIG_BURST_SIZE_Msk              (0x7FUL << DMA_CH4_WRITE_CONFIG_BURST_SIZE_Pos)
-#define DMA_CH4_WRITE_CONFIG_BURST_SIZE                  DMA_CH4_WRITE_CONFIG_BURST_SIZE_Msk
-#define DMA_CH4_WRITE_CONFIG_TOKEN_COUNT_Pos             (16U)  /*!< Token count */
-#define DMA_CH4_WRITE_CONFIG_TOKEN_COUNT_Msk             (0x3FUL << DMA_CH4_WRITE_CONFIG_TOKEN_COUNT_Pos)
-#define DMA_CH4_WRITE_CONFIG_TOKEN_COUNT                 DMA_CH4_WRITE_CONFIG_TOKEN_COUNT_Msk
-#define DMA_CH4_WRITE_CONFIG_OUTSTANDING_LIMIT_Pos       (24U)  /*!< Outstanding limit */
-#define DMA_CH4_WRITE_CONFIG_OUTSTANDING_LIMIT_Msk       (0xFUL << DMA_CH4_WRITE_CONFIG_OUTSTANDING_LIMIT_Pos)
-#define DMA_CH4_WRITE_CONFIG_OUTSTANDING_LIMIT           DMA_CH4_WRITE_CONFIG_OUTSTANDING_LIMIT_Msk
-#define DMA_CH4_WRITE_CONFIG_OUTSTANDING_EN_Pos          (30U)  /*!< Enable outstanding transactions */
-#define DMA_CH4_WRITE_CONFIG_OUTSTANDING_EN_Msk          (0x1UL << DMA_CH4_WRITE_CONFIG_OUTSTANDING_EN_Pos)
-#define DMA_CH4_WRITE_CONFIG_OUTSTANDING_EN              DMA_CH4_WRITE_CONFIG_OUTSTANDING_EN_Msk
-#define DMA_CH4_WRITE_CONFIG_ADDR_INC_Pos                (31U)  /*!< Increment address */
-#define DMA_CH4_WRITE_CONFIG_ADDR_INC_Msk                (0x1UL << DMA_CH4_WRITE_CONFIG_ADDR_INC_Pos)
-#define DMA_CH4_WRITE_CONFIG_ADDR_INC                    DMA_CH4_WRITE_CONFIG_ADDR_INC_Msk
-
-/* Schools of DMA_CH4_MODE_CONFIG */
-#define DMA_CH4_MODE_CONFIG_END_SWAP_Pos                 (28U)  /*!< Endianness swap mode */
-#define DMA_CH4_MODE_CONFIG_END_SWAP_Msk                 (0x3UL << DMA_CH4_MODE_CONFIG_END_SWAP_Pos)
-#define DMA_CH4_MODE_CONFIG_END_SWAP                     DMA_CH4_MODE_CONFIG_END_SWAP_Msk
-
-/* Schools of DMA_CH4_PERIPHERAL_CONFIG */
-#define DMA_CH4_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Pos      (0U)  /*!< Read peripheral ID */
-#define DMA_CH4_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Msk      (0x1FUL << DMA_CH4_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Pos)
-#define DMA_CH4_PERIPHERAL_CONFIG_RD_PERIPH_NUM          DMA_CH4_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Msk
-#define DMA_CH4_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Pos    (8U)  /*!< Read request delay */
-#define DMA_CH4_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Msk    (0x7UL << DMA_CH4_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Pos)
-#define DMA_CH4_PERIPHERAL_CONFIG_RD_PERIPH_DELAY        DMA_CH4_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Msk
-#define DMA_CH4_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Pos      (16U)  /*!< Write peripheral ID */
-#define DMA_CH4_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Msk      (0x1FUL << DMA_CH4_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Pos)
-#define DMA_CH4_PERIPHERAL_CONFIG_WR_PERIPH_NUM          DMA_CH4_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Msk
-#define DMA_CH4_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Pos    (24U)  /*!< Write request delay */
-#define DMA_CH4_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Msk    (0x7UL << DMA_CH4_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Pos)
-#define DMA_CH4_PERIPHERAL_CONFIG_WR_PERIPH_DELAY        DMA_CH4_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Msk
-
-/* Schools of DMA_CH4_AXI_ATTR */
-#define DMA_CH4_AXI_ATTR_RD_CACHE_Pos                    (0U)  /*!< Read cache attribute */
-#define DMA_CH4_AXI_ATTR_RD_CACHE_Msk                    (0xFUL << DMA_CH4_AXI_ATTR_RD_CACHE_Pos)
-#define DMA_CH4_AXI_ATTR_RD_CACHE                        DMA_CH4_AXI_ATTR_RD_CACHE_Msk
-#define DMA_CH4_AXI_ATTR_RD_PROT_Pos                     (4U)  /*!< Read protection attribute */
-#define DMA_CH4_AXI_ATTR_RD_PROT_Msk                     (0x3UL << DMA_CH4_AXI_ATTR_RD_PROT_Pos)
-#define DMA_CH4_AXI_ATTR_RD_PROT                         DMA_CH4_AXI_ATTR_RD_PROT_Msk
-#define DMA_CH4_AXI_ATTR_RD_OVERRIDE_EN_Pos              (7U)  /*!< Override read attributes */
-#define DMA_CH4_AXI_ATTR_RD_OVERRIDE_EN_Msk              (0x1UL << DMA_CH4_AXI_ATTR_RD_OVERRIDE_EN_Pos)
-#define DMA_CH4_AXI_ATTR_RD_OVERRIDE_EN                  DMA_CH4_AXI_ATTR_RD_OVERRIDE_EN_Msk
-#define DMA_CH4_AXI_ATTR_WR_CACHE_Pos                    (8U)  /*!< Write cache attribute */
-#define DMA_CH4_AXI_ATTR_WR_CACHE_Msk                    (0xFUL << DMA_CH4_AXI_ATTR_WR_CACHE_Pos)
-#define DMA_CH4_AXI_ATTR_WR_CACHE                        DMA_CH4_AXI_ATTR_WR_CACHE_Msk
-#define DMA_CH4_AXI_ATTR_WR_PROT_Pos                     (12U)  /*!< Write protection attribute */
-#define DMA_CH4_AXI_ATTR_WR_PROT_Msk                     (0x3UL << DMA_CH4_AXI_ATTR_WR_PROT_Pos)
-#define DMA_CH4_AXI_ATTR_WR_PROT                         DMA_CH4_AXI_ATTR_WR_PROT_Msk
-#define DMA_CH4_AXI_ATTR_WR_OVERRIDE_EN_Pos              (15U)  /*!< Override write attributes */
-#define DMA_CH4_AXI_ATTR_WR_OVERRIDE_EN_Msk              (0x1UL << DMA_CH4_AXI_ATTR_WR_OVERRIDE_EN_Pos)
-#define DMA_CH4_AXI_ATTR_WR_OVERRIDE_EN                  DMA_CH4_AXI_ATTR_WR_OVERRIDE_EN_Msk
-
-/* Schools of DMA_CH4_ENABLE */
-#define DMA_CH4_ENABLE_EN_Pos                            (0U)  /*!< Enable channel */
-#define DMA_CH4_ENABLE_EN_Msk                            (0x1UL << DMA_CH4_ENABLE_EN_Pos)
-#define DMA_CH4_ENABLE_EN                                DMA_CH4_ENABLE_EN_Msk
-
-/* Schools of DMA_CH4_START */
-#define DMA_CH4_START_START_Pos                          (0U)  /*!< Start pulse */
-#define DMA_CH4_START_START_Msk                          (0x1UL << DMA_CH4_START_START_Pos)
-#define DMA_CH4_START_START                              DMA_CH4_START_START_Msk
-
-/* Schools of DMA_CH4_ACTIVE_STATUS */
-#define DMA_CH4_ACTIVE_STATUS_READ_ACTIVE_Pos            (0U)  /*!< Read side active */
-#define DMA_CH4_ACTIVE_STATUS_READ_ACTIVE_Msk            (0x1UL << DMA_CH4_ACTIVE_STATUS_READ_ACTIVE_Pos)
-#define DMA_CH4_ACTIVE_STATUS_READ_ACTIVE                DMA_CH4_ACTIVE_STATUS_READ_ACTIVE_Msk
-#define DMA_CH4_ACTIVE_STATUS_WRITE_ACTIVE_Pos           (1U)  /*!< Write side active */
-#define DMA_CH4_ACTIVE_STATUS_WRITE_ACTIVE_Msk           (0x1UL << DMA_CH4_ACTIVE_STATUS_WRITE_ACTIVE_Pos)
-#define DMA_CH4_ACTIVE_STATUS_WRITE_ACTIVE               DMA_CH4_ACTIVE_STATUS_WRITE_ACTIVE_Msk
-
-/* Schools of DMA_CH4_TRANSFER_COUNT */
-#define DMA_CH4_TRANSFER_COUNT_COMMAND_COUNT_Pos         (0U)  /*!< Completed commands */
-#define DMA_CH4_TRANSFER_COUNT_COMMAND_COUNT_Msk         (0xFFFUL << DMA_CH4_TRANSFER_COUNT_COMMAND_COUNT_Pos)
-#define DMA_CH4_TRANSFER_COUNT_COMMAND_COUNT             DMA_CH4_TRANSFER_COUNT_COMMAND_COUNT_Msk
-#define DMA_CH4_TRANSFER_COUNT_PENDING_COUNT_Pos         (16U)  /*!< Pending events */
-#define DMA_CH4_TRANSFER_COUNT_PENDING_COUNT_Msk         (0xFUL << DMA_CH4_TRANSFER_COUNT_PENDING_COUNT_Pos)
-#define DMA_CH4_TRANSFER_COUNT_PENDING_COUNT             DMA_CH4_TRANSFER_COUNT_PENDING_COUNT_Msk
-
-/* Schools of DMA_CH4_INT_RAW_STATUS */
-#define DMA_CH4_INT_RAW_STATUS_CMD_DONE_Pos              (0U)  /*!< Command complete */
-#define DMA_CH4_INT_RAW_STATUS_CMD_DONE_Msk              (0x1UL << DMA_CH4_INT_RAW_STATUS_CMD_DONE_Pos)
-#define DMA_CH4_INT_RAW_STATUS_CMD_DONE                  DMA_CH4_INT_RAW_STATUS_CMD_DONE_Msk
-#define DMA_CH4_INT_RAW_STATUS_RD_SLVERR_Pos             (1U)  /*!< Read slave error */
-#define DMA_CH4_INT_RAW_STATUS_RD_SLVERR_Msk             (0x1UL << DMA_CH4_INT_RAW_STATUS_RD_SLVERR_Pos)
-#define DMA_CH4_INT_RAW_STATUS_RD_SLVERR                 DMA_CH4_INT_RAW_STATUS_RD_SLVERR_Msk
-#define DMA_CH4_INT_RAW_STATUS_WR_SLVERR_Pos             (2U)  /*!< Write slave error */
-#define DMA_CH4_INT_RAW_STATUS_WR_SLVERR_Msk             (0x1UL << DMA_CH4_INT_RAW_STATUS_WR_SLVERR_Pos)
-#define DMA_CH4_INT_RAW_STATUS_WR_SLVERR                 DMA_CH4_INT_RAW_STATUS_WR_SLVERR_Msk
-#define DMA_CH4_INT_RAW_STATUS_RD_DECERR_Pos             (3U)  /*!< Read decode error */
-#define DMA_CH4_INT_RAW_STATUS_RD_DECERR_Msk             (0x1UL << DMA_CH4_INT_RAW_STATUS_RD_DECERR_Pos)
-#define DMA_CH4_INT_RAW_STATUS_RD_DECERR                 DMA_CH4_INT_RAW_STATUS_RD_DECERR_Msk
-#define DMA_CH4_INT_RAW_STATUS_WR_DECERR_Pos             (4U)  /*!< Write decode error */
-#define DMA_CH4_INT_RAW_STATUS_WR_DECERR_Msk             (0x1UL << DMA_CH4_INT_RAW_STATUS_WR_DECERR_Pos)
-#define DMA_CH4_INT_RAW_STATUS_WR_DECERR                 DMA_CH4_INT_RAW_STATUS_WR_DECERR_Msk
-#define DMA_CH4_INT_RAW_STATUS_FIFO_OVF_Pos              (5U)  /*!< FIFO overflow */
-#define DMA_CH4_INT_RAW_STATUS_FIFO_OVF_Msk              (0x1UL << DMA_CH4_INT_RAW_STATUS_FIFO_OVF_Pos)
-#define DMA_CH4_INT_RAW_STATUS_FIFO_OVF                  DMA_CH4_INT_RAW_STATUS_FIFO_OVF_Msk
-#define DMA_CH4_INT_RAW_STATUS_FIFO_UNF_Pos              (6U)  /*!< FIFO underflow */
-#define DMA_CH4_INT_RAW_STATUS_FIFO_UNF_Msk              (0x1UL << DMA_CH4_INT_RAW_STATUS_FIFO_UNF_Pos)
-#define DMA_CH4_INT_RAW_STATUS_FIFO_UNF                  DMA_CH4_INT_RAW_STATUS_FIFO_UNF_Msk
-#define DMA_CH4_INT_RAW_STATUS_RD_DATA_TO_Pos            (7U)  /*!< Read data timeout */
-#define DMA_CH4_INT_RAW_STATUS_RD_DATA_TO_Msk            (0x1UL << DMA_CH4_INT_RAW_STATUS_RD_DATA_TO_Pos)
-#define DMA_CH4_INT_RAW_STATUS_RD_DATA_TO                DMA_CH4_INT_RAW_STATUS_RD_DATA_TO_Msk
-#define DMA_CH4_INT_RAW_STATUS_RD_ADDR_TO_Pos            (8U)  /*!< Read address timeout */
-#define DMA_CH4_INT_RAW_STATUS_RD_ADDR_TO_Msk            (0x1UL << DMA_CH4_INT_RAW_STATUS_RD_ADDR_TO_Pos)
-#define DMA_CH4_INT_RAW_STATUS_RD_ADDR_TO                DMA_CH4_INT_RAW_STATUS_RD_ADDR_TO_Msk
-#define DMA_CH4_INT_RAW_STATUS_WR_RESP_TO_Pos            (9U)  /*!< Write response timeout */
-#define DMA_CH4_INT_RAW_STATUS_WR_RESP_TO_Msk            (0x1UL << DMA_CH4_INT_RAW_STATUS_WR_RESP_TO_Pos)
-#define DMA_CH4_INT_RAW_STATUS_WR_RESP_TO                DMA_CH4_INT_RAW_STATUS_WR_RESP_TO_Msk
-#define DMA_CH4_INT_RAW_STATUS_WR_DATA_TO_Pos            (10U)  /*!< Write data timeout */
-#define DMA_CH4_INT_RAW_STATUS_WR_DATA_TO_Msk            (0x1UL << DMA_CH4_INT_RAW_STATUS_WR_DATA_TO_Pos)
-#define DMA_CH4_INT_RAW_STATUS_WR_DATA_TO                DMA_CH4_INT_RAW_STATUS_WR_DATA_TO_Msk
-#define DMA_CH4_INT_RAW_STATUS_WR_ADDR_TO_Pos            (11U)  /*!< Write address timeout */
-#define DMA_CH4_INT_RAW_STATUS_WR_ADDR_TO_Msk            (0x1UL << DMA_CH4_INT_RAW_STATUS_WR_ADDR_TO_Pos)
-#define DMA_CH4_INT_RAW_STATUS_WR_ADDR_TO                DMA_CH4_INT_RAW_STATUS_WR_ADDR_TO_Msk
-#define DMA_CH4_INT_RAW_STATUS_WATCHDOG_Pos              (12U)  /*!< Watchdog event */
-#define DMA_CH4_INT_RAW_STATUS_WATCHDOG_Msk              (0x1UL << DMA_CH4_INT_RAW_STATUS_WATCHDOG_Pos)
-#define DMA_CH4_INT_RAW_STATUS_WATCHDOG                  DMA_CH4_INT_RAW_STATUS_WATCHDOG_Msk
-
-/* Schools of DMA_CH4_INT_CLEAR */
-#define DMA_CH4_INT_CLEAR_CMD_DONE_Pos                   (0U)  /*!< Command complete */
-#define DMA_CH4_INT_CLEAR_CMD_DONE_Msk                   (0x1UL << DMA_CH4_INT_CLEAR_CMD_DONE_Pos)
-#define DMA_CH4_INT_CLEAR_CMD_DONE                       DMA_CH4_INT_CLEAR_CMD_DONE_Msk
-#define DMA_CH4_INT_CLEAR_RD_SLVERR_Pos                  (1U)  /*!< Read slave error */
-#define DMA_CH4_INT_CLEAR_RD_SLVERR_Msk                  (0x1UL << DMA_CH4_INT_CLEAR_RD_SLVERR_Pos)
-#define DMA_CH4_INT_CLEAR_RD_SLVERR                      DMA_CH4_INT_CLEAR_RD_SLVERR_Msk
-#define DMA_CH4_INT_CLEAR_WR_SLVERR_Pos                  (2U)  /*!< Write slave error */
-#define DMA_CH4_INT_CLEAR_WR_SLVERR_Msk                  (0x1UL << DMA_CH4_INT_CLEAR_WR_SLVERR_Pos)
-#define DMA_CH4_INT_CLEAR_WR_SLVERR                      DMA_CH4_INT_CLEAR_WR_SLVERR_Msk
-#define DMA_CH4_INT_CLEAR_RD_DECERR_Pos                  (3U)  /*!< Read decode error */
-#define DMA_CH4_INT_CLEAR_RD_DECERR_Msk                  (0x1UL << DMA_CH4_INT_CLEAR_RD_DECERR_Pos)
-#define DMA_CH4_INT_CLEAR_RD_DECERR                      DMA_CH4_INT_CLEAR_RD_DECERR_Msk
-#define DMA_CH4_INT_CLEAR_WR_DECERR_Pos                  (4U)  /*!< Write decode error */
-#define DMA_CH4_INT_CLEAR_WR_DECERR_Msk                  (0x1UL << DMA_CH4_INT_CLEAR_WR_DECERR_Pos)
-#define DMA_CH4_INT_CLEAR_WR_DECERR                      DMA_CH4_INT_CLEAR_WR_DECERR_Msk
-#define DMA_CH4_INT_CLEAR_FIFO_OVF_Pos                   (5U)  /*!< FIFO overflow */
-#define DMA_CH4_INT_CLEAR_FIFO_OVF_Msk                   (0x1UL << DMA_CH4_INT_CLEAR_FIFO_OVF_Pos)
-#define DMA_CH4_INT_CLEAR_FIFO_OVF                       DMA_CH4_INT_CLEAR_FIFO_OVF_Msk
-#define DMA_CH4_INT_CLEAR_FIFO_UNF_Pos                   (6U)  /*!< FIFO underflow */
-#define DMA_CH4_INT_CLEAR_FIFO_UNF_Msk                   (0x1UL << DMA_CH4_INT_CLEAR_FIFO_UNF_Pos)
-#define DMA_CH4_INT_CLEAR_FIFO_UNF                       DMA_CH4_INT_CLEAR_FIFO_UNF_Msk
-#define DMA_CH4_INT_CLEAR_RD_DATA_TO_Pos                 (7U)  /*!< Read data timeout */
-#define DMA_CH4_INT_CLEAR_RD_DATA_TO_Msk                 (0x1UL << DMA_CH4_INT_CLEAR_RD_DATA_TO_Pos)
-#define DMA_CH4_INT_CLEAR_RD_DATA_TO                     DMA_CH4_INT_CLEAR_RD_DATA_TO_Msk
-#define DMA_CH4_INT_CLEAR_RD_ADDR_TO_Pos                 (8U)  /*!< Read address timeout */
-#define DMA_CH4_INT_CLEAR_RD_ADDR_TO_Msk                 (0x1UL << DMA_CH4_INT_CLEAR_RD_ADDR_TO_Pos)
-#define DMA_CH4_INT_CLEAR_RD_ADDR_TO                     DMA_CH4_INT_CLEAR_RD_ADDR_TO_Msk
-#define DMA_CH4_INT_CLEAR_WR_RESP_TO_Pos                 (9U)  /*!< Write response timeout */
-#define DMA_CH4_INT_CLEAR_WR_RESP_TO_Msk                 (0x1UL << DMA_CH4_INT_CLEAR_WR_RESP_TO_Pos)
-#define DMA_CH4_INT_CLEAR_WR_RESP_TO                     DMA_CH4_INT_CLEAR_WR_RESP_TO_Msk
-#define DMA_CH4_INT_CLEAR_WR_DATA_TO_Pos                 (10U)  /*!< Write data timeout */
-#define DMA_CH4_INT_CLEAR_WR_DATA_TO_Msk                 (0x1UL << DMA_CH4_INT_CLEAR_WR_DATA_TO_Pos)
-#define DMA_CH4_INT_CLEAR_WR_DATA_TO                     DMA_CH4_INT_CLEAR_WR_DATA_TO_Msk
-#define DMA_CH4_INT_CLEAR_WR_ADDR_TO_Pos                 (11U)  /*!< Write address timeout */
-#define DMA_CH4_INT_CLEAR_WR_ADDR_TO_Msk                 (0x1UL << DMA_CH4_INT_CLEAR_WR_ADDR_TO_Pos)
-#define DMA_CH4_INT_CLEAR_WR_ADDR_TO                     DMA_CH4_INT_CLEAR_WR_ADDR_TO_Msk
-#define DMA_CH4_INT_CLEAR_WATCHDOG_Pos                   (12U)  /*!< Watchdog event */
-#define DMA_CH4_INT_CLEAR_WATCHDOG_Msk                   (0x1UL << DMA_CH4_INT_CLEAR_WATCHDOG_Pos)
-#define DMA_CH4_INT_CLEAR_WATCHDOG                       DMA_CH4_INT_CLEAR_WATCHDOG_Msk
-
-/* Schools of DMA_CH4_INT_ENABLE */
-#define DMA_CH4_INT_ENABLE_CMD_DONE_Pos                  (0U)  /*!< Command complete */
-#define DMA_CH4_INT_ENABLE_CMD_DONE_Msk                  (0x1UL << DMA_CH4_INT_ENABLE_CMD_DONE_Pos)
-#define DMA_CH4_INT_ENABLE_CMD_DONE                      DMA_CH4_INT_ENABLE_CMD_DONE_Msk
-#define DMA_CH4_INT_ENABLE_RD_SLVERR_Pos                 (1U)  /*!< Read slave error */
-#define DMA_CH4_INT_ENABLE_RD_SLVERR_Msk                 (0x1UL << DMA_CH4_INT_ENABLE_RD_SLVERR_Pos)
-#define DMA_CH4_INT_ENABLE_RD_SLVERR                     DMA_CH4_INT_ENABLE_RD_SLVERR_Msk
-#define DMA_CH4_INT_ENABLE_WR_SLVERR_Pos                 (2U)  /*!< Write slave error */
-#define DMA_CH4_INT_ENABLE_WR_SLVERR_Msk                 (0x1UL << DMA_CH4_INT_ENABLE_WR_SLVERR_Pos)
-#define DMA_CH4_INT_ENABLE_WR_SLVERR                     DMA_CH4_INT_ENABLE_WR_SLVERR_Msk
-#define DMA_CH4_INT_ENABLE_RD_DECERR_Pos                 (3U)  /*!< Read decode error */
-#define DMA_CH4_INT_ENABLE_RD_DECERR_Msk                 (0x1UL << DMA_CH4_INT_ENABLE_RD_DECERR_Pos)
-#define DMA_CH4_INT_ENABLE_RD_DECERR                     DMA_CH4_INT_ENABLE_RD_DECERR_Msk
-#define DMA_CH4_INT_ENABLE_WR_DECERR_Pos                 (4U)  /*!< Write decode error */
-#define DMA_CH4_INT_ENABLE_WR_DECERR_Msk                 (0x1UL << DMA_CH4_INT_ENABLE_WR_DECERR_Pos)
-#define DMA_CH4_INT_ENABLE_WR_DECERR                     DMA_CH4_INT_ENABLE_WR_DECERR_Msk
-#define DMA_CH4_INT_ENABLE_FIFO_OVF_Pos                  (5U)  /*!< FIFO overflow */
-#define DMA_CH4_INT_ENABLE_FIFO_OVF_Msk                  (0x1UL << DMA_CH4_INT_ENABLE_FIFO_OVF_Pos)
-#define DMA_CH4_INT_ENABLE_FIFO_OVF                      DMA_CH4_INT_ENABLE_FIFO_OVF_Msk
-#define DMA_CH4_INT_ENABLE_FIFO_UNF_Pos                  (6U)  /*!< FIFO underflow */
-#define DMA_CH4_INT_ENABLE_FIFO_UNF_Msk                  (0x1UL << DMA_CH4_INT_ENABLE_FIFO_UNF_Pos)
-#define DMA_CH4_INT_ENABLE_FIFO_UNF                      DMA_CH4_INT_ENABLE_FIFO_UNF_Msk
-#define DMA_CH4_INT_ENABLE_RD_DATA_TO_Pos                (7U)  /*!< Read data timeout */
-#define DMA_CH4_INT_ENABLE_RD_DATA_TO_Msk                (0x1UL << DMA_CH4_INT_ENABLE_RD_DATA_TO_Pos)
-#define DMA_CH4_INT_ENABLE_RD_DATA_TO                    DMA_CH4_INT_ENABLE_RD_DATA_TO_Msk
-#define DMA_CH4_INT_ENABLE_RD_ADDR_TO_Pos                (8U)  /*!< Read address timeout */
-#define DMA_CH4_INT_ENABLE_RD_ADDR_TO_Msk                (0x1UL << DMA_CH4_INT_ENABLE_RD_ADDR_TO_Pos)
-#define DMA_CH4_INT_ENABLE_RD_ADDR_TO                    DMA_CH4_INT_ENABLE_RD_ADDR_TO_Msk
-#define DMA_CH4_INT_ENABLE_WR_RESP_TO_Pos                (9U)  /*!< Write response timeout */
-#define DMA_CH4_INT_ENABLE_WR_RESP_TO_Msk                (0x1UL << DMA_CH4_INT_ENABLE_WR_RESP_TO_Pos)
-#define DMA_CH4_INT_ENABLE_WR_RESP_TO                    DMA_CH4_INT_ENABLE_WR_RESP_TO_Msk
-#define DMA_CH4_INT_ENABLE_WR_DATA_TO_Pos                (10U)  /*!< Write data timeout */
-#define DMA_CH4_INT_ENABLE_WR_DATA_TO_Msk                (0x1UL << DMA_CH4_INT_ENABLE_WR_DATA_TO_Pos)
-#define DMA_CH4_INT_ENABLE_WR_DATA_TO                    DMA_CH4_INT_ENABLE_WR_DATA_TO_Msk
-#define DMA_CH4_INT_ENABLE_WR_ADDR_TO_Pos                (11U)  /*!< Write address timeout */
-#define DMA_CH4_INT_ENABLE_WR_ADDR_TO_Msk                (0x1UL << DMA_CH4_INT_ENABLE_WR_ADDR_TO_Pos)
-#define DMA_CH4_INT_ENABLE_WR_ADDR_TO                    DMA_CH4_INT_ENABLE_WR_ADDR_TO_Msk
-#define DMA_CH4_INT_ENABLE_WATCHDOG_Pos                  (12U)  /*!< Watchdog event */
-#define DMA_CH4_INT_ENABLE_WATCHDOG_Msk                  (0x1UL << DMA_CH4_INT_ENABLE_WATCHDOG_Pos)
-#define DMA_CH4_INT_ENABLE_WATCHDOG                      DMA_CH4_INT_ENABLE_WATCHDOG_Msk
-
-/* Schools of DMA_CH4_INT_STATUS */
-#define DMA_CH4_INT_STATUS_CMD_DONE_Pos                  (0U)  /*!< Command complete */
-#define DMA_CH4_INT_STATUS_CMD_DONE_Msk                  (0x1UL << DMA_CH4_INT_STATUS_CMD_DONE_Pos)
-#define DMA_CH4_INT_STATUS_CMD_DONE                      DMA_CH4_INT_STATUS_CMD_DONE_Msk
-#define DMA_CH4_INT_STATUS_RD_SLVERR_Pos                 (1U)  /*!< Read slave error */
-#define DMA_CH4_INT_STATUS_RD_SLVERR_Msk                 (0x1UL << DMA_CH4_INT_STATUS_RD_SLVERR_Pos)
-#define DMA_CH4_INT_STATUS_RD_SLVERR                     DMA_CH4_INT_STATUS_RD_SLVERR_Msk
-#define DMA_CH4_INT_STATUS_WR_SLVERR_Pos                 (2U)  /*!< Write slave error */
-#define DMA_CH4_INT_STATUS_WR_SLVERR_Msk                 (0x1UL << DMA_CH4_INT_STATUS_WR_SLVERR_Pos)
-#define DMA_CH4_INT_STATUS_WR_SLVERR                     DMA_CH4_INT_STATUS_WR_SLVERR_Msk
-#define DMA_CH4_INT_STATUS_RD_DECERR_Pos                 (3U)  /*!< Read decode error */
-#define DMA_CH4_INT_STATUS_RD_DECERR_Msk                 (0x1UL << DMA_CH4_INT_STATUS_RD_DECERR_Pos)
-#define DMA_CH4_INT_STATUS_RD_DECERR                     DMA_CH4_INT_STATUS_RD_DECERR_Msk
-#define DMA_CH4_INT_STATUS_WR_DECERR_Pos                 (4U)  /*!< Write decode error */
-#define DMA_CH4_INT_STATUS_WR_DECERR_Msk                 (0x1UL << DMA_CH4_INT_STATUS_WR_DECERR_Pos)
-#define DMA_CH4_INT_STATUS_WR_DECERR                     DMA_CH4_INT_STATUS_WR_DECERR_Msk
-#define DMA_CH4_INT_STATUS_FIFO_OVF_Pos                  (5U)  /*!< FIFO overflow */
-#define DMA_CH4_INT_STATUS_FIFO_OVF_Msk                  (0x1UL << DMA_CH4_INT_STATUS_FIFO_OVF_Pos)
-#define DMA_CH4_INT_STATUS_FIFO_OVF                      DMA_CH4_INT_STATUS_FIFO_OVF_Msk
-#define DMA_CH4_INT_STATUS_FIFO_UNF_Pos                  (6U)  /*!< FIFO underflow */
-#define DMA_CH4_INT_STATUS_FIFO_UNF_Msk                  (0x1UL << DMA_CH4_INT_STATUS_FIFO_UNF_Pos)
-#define DMA_CH4_INT_STATUS_FIFO_UNF                      DMA_CH4_INT_STATUS_FIFO_UNF_Msk
-#define DMA_CH4_INT_STATUS_RD_DATA_TO_Pos                (7U)  /*!< Read data timeout */
-#define DMA_CH4_INT_STATUS_RD_DATA_TO_Msk                (0x1UL << DMA_CH4_INT_STATUS_RD_DATA_TO_Pos)
-#define DMA_CH4_INT_STATUS_RD_DATA_TO                    DMA_CH4_INT_STATUS_RD_DATA_TO_Msk
-#define DMA_CH4_INT_STATUS_RD_ADDR_TO_Pos                (8U)  /*!< Read address timeout */
-#define DMA_CH4_INT_STATUS_RD_ADDR_TO_Msk                (0x1UL << DMA_CH4_INT_STATUS_RD_ADDR_TO_Pos)
-#define DMA_CH4_INT_STATUS_RD_ADDR_TO                    DMA_CH4_INT_STATUS_RD_ADDR_TO_Msk
-#define DMA_CH4_INT_STATUS_WR_RESP_TO_Pos                (9U)  /*!< Write response timeout */
-#define DMA_CH4_INT_STATUS_WR_RESP_TO_Msk                (0x1UL << DMA_CH4_INT_STATUS_WR_RESP_TO_Pos)
-#define DMA_CH4_INT_STATUS_WR_RESP_TO                    DMA_CH4_INT_STATUS_WR_RESP_TO_Msk
-#define DMA_CH4_INT_STATUS_WR_DATA_TO_Pos                (10U)  /*!< Write data timeout */
-#define DMA_CH4_INT_STATUS_WR_DATA_TO_Msk                (0x1UL << DMA_CH4_INT_STATUS_WR_DATA_TO_Pos)
-#define DMA_CH4_INT_STATUS_WR_DATA_TO                    DMA_CH4_INT_STATUS_WR_DATA_TO_Msk
-#define DMA_CH4_INT_STATUS_WR_ADDR_TO_Pos                (11U)  /*!< Write address timeout */
-#define DMA_CH4_INT_STATUS_WR_ADDR_TO_Msk                (0x1UL << DMA_CH4_INT_STATUS_WR_ADDR_TO_Pos)
-#define DMA_CH4_INT_STATUS_WR_ADDR_TO                    DMA_CH4_INT_STATUS_WR_ADDR_TO_Msk
-#define DMA_CH4_INT_STATUS_WATCHDOG_Pos                  (12U)  /*!< Watchdog event */
-#define DMA_CH4_INT_STATUS_WATCHDOG_Msk                  (0x1UL << DMA_CH4_INT_STATUS_WATCHDOG_Pos)
-#define DMA_CH4_INT_STATUS_WATCHDOG                      DMA_CH4_INT_STATUS_WATCHDOG_Msk
-
-/* Schools of DMA_CH5_CMD_TRANSFER_SIZE */
-#define DMA_CH5_CMD_TRANSFER_SIZE_SIZE_Pos               (0U)  /*!< Transfer size */
-#define DMA_CH5_CMD_TRANSFER_SIZE_SIZE_Msk               (0x3FFUL << DMA_CH5_CMD_TRANSFER_SIZE_SIZE_Pos)
-#define DMA_CH5_CMD_TRANSFER_SIZE_SIZE                   DMA_CH5_CMD_TRANSFER_SIZE_SIZE_Msk
-
-/* Schools of DMA_CH5_READ_CONFIG */
-#define DMA_CH5_READ_CONFIG_BURST_SIZE_Pos               (0U)  /*!< Burst size in bytes */
-#define DMA_CH5_READ_CONFIG_BURST_SIZE_Msk               (0x7FUL << DMA_CH5_READ_CONFIG_BURST_SIZE_Pos)
-#define DMA_CH5_READ_CONFIG_BURST_SIZE                   DMA_CH5_READ_CONFIG_BURST_SIZE_Msk
-#define DMA_CH5_READ_CONFIG_TOKEN_COUNT_Pos              (16U)  /*!< Token count */
-#define DMA_CH5_READ_CONFIG_TOKEN_COUNT_Msk              (0x3FUL << DMA_CH5_READ_CONFIG_TOKEN_COUNT_Pos)
-#define DMA_CH5_READ_CONFIG_TOKEN_COUNT                  DMA_CH5_READ_CONFIG_TOKEN_COUNT_Msk
-#define DMA_CH5_READ_CONFIG_OUTSTANDING_LIMIT_Pos        (24U)  /*!< Outstanding limit */
-#define DMA_CH5_READ_CONFIG_OUTSTANDING_LIMIT_Msk        (0xFUL << DMA_CH5_READ_CONFIG_OUTSTANDING_LIMIT_Pos)
-#define DMA_CH5_READ_CONFIG_OUTSTANDING_LIMIT            DMA_CH5_READ_CONFIG_OUTSTANDING_LIMIT_Msk
-#define DMA_CH5_READ_CONFIG_OUTSTANDING_EN_Pos           (30U)  /*!< Enable outstanding transactions */
-#define DMA_CH5_READ_CONFIG_OUTSTANDING_EN_Msk           (0x1UL << DMA_CH5_READ_CONFIG_OUTSTANDING_EN_Pos)
-#define DMA_CH5_READ_CONFIG_OUTSTANDING_EN               DMA_CH5_READ_CONFIG_OUTSTANDING_EN_Msk
-#define DMA_CH5_READ_CONFIG_ADDR_INC_Pos                 (31U)  /*!< Increment address */
-#define DMA_CH5_READ_CONFIG_ADDR_INC_Msk                 (0x1UL << DMA_CH5_READ_CONFIG_ADDR_INC_Pos)
-#define DMA_CH5_READ_CONFIG_ADDR_INC                     DMA_CH5_READ_CONFIG_ADDR_INC_Msk
-
-/* Schools of DMA_CH5_WRITE_CONFIG */
-#define DMA_CH5_WRITE_CONFIG_BURST_SIZE_Pos              (0U)  /*!< Burst size in bytes */
-#define DMA_CH5_WRITE_CONFIG_BURST_SIZE_Msk              (0x7FUL << DMA_CH5_WRITE_CONFIG_BURST_SIZE_Pos)
-#define DMA_CH5_WRITE_CONFIG_BURST_SIZE                  DMA_CH5_WRITE_CONFIG_BURST_SIZE_Msk
-#define DMA_CH5_WRITE_CONFIG_TOKEN_COUNT_Pos             (16U)  /*!< Token count */
-#define DMA_CH5_WRITE_CONFIG_TOKEN_COUNT_Msk             (0x3FUL << DMA_CH5_WRITE_CONFIG_TOKEN_COUNT_Pos)
-#define DMA_CH5_WRITE_CONFIG_TOKEN_COUNT                 DMA_CH5_WRITE_CONFIG_TOKEN_COUNT_Msk
-#define DMA_CH5_WRITE_CONFIG_OUTSTANDING_LIMIT_Pos       (24U)  /*!< Outstanding limit */
-#define DMA_CH5_WRITE_CONFIG_OUTSTANDING_LIMIT_Msk       (0xFUL << DMA_CH5_WRITE_CONFIG_OUTSTANDING_LIMIT_Pos)
-#define DMA_CH5_WRITE_CONFIG_OUTSTANDING_LIMIT           DMA_CH5_WRITE_CONFIG_OUTSTANDING_LIMIT_Msk
-#define DMA_CH5_WRITE_CONFIG_OUTSTANDING_EN_Pos          (30U)  /*!< Enable outstanding transactions */
-#define DMA_CH5_WRITE_CONFIG_OUTSTANDING_EN_Msk          (0x1UL << DMA_CH5_WRITE_CONFIG_OUTSTANDING_EN_Pos)
-#define DMA_CH5_WRITE_CONFIG_OUTSTANDING_EN              DMA_CH5_WRITE_CONFIG_OUTSTANDING_EN_Msk
-#define DMA_CH5_WRITE_CONFIG_ADDR_INC_Pos                (31U)  /*!< Increment address */
-#define DMA_CH5_WRITE_CONFIG_ADDR_INC_Msk                (0x1UL << DMA_CH5_WRITE_CONFIG_ADDR_INC_Pos)
-#define DMA_CH5_WRITE_CONFIG_ADDR_INC                    DMA_CH5_WRITE_CONFIG_ADDR_INC_Msk
-
-/* Schools of DMA_CH5_MODE_CONFIG */
-#define DMA_CH5_MODE_CONFIG_END_SWAP_Pos                 (28U)  /*!< Endianness swap mode */
-#define DMA_CH5_MODE_CONFIG_END_SWAP_Msk                 (0x3UL << DMA_CH5_MODE_CONFIG_END_SWAP_Pos)
-#define DMA_CH5_MODE_CONFIG_END_SWAP                     DMA_CH5_MODE_CONFIG_END_SWAP_Msk
-
-/* Schools of DMA_CH5_PERIPHERAL_CONFIG */
-#define DMA_CH5_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Pos      (0U)  /*!< Read peripheral ID */
-#define DMA_CH5_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Msk      (0x1FUL << DMA_CH5_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Pos)
-#define DMA_CH5_PERIPHERAL_CONFIG_RD_PERIPH_NUM          DMA_CH5_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Msk
-#define DMA_CH5_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Pos    (8U)  /*!< Read request delay */
-#define DMA_CH5_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Msk    (0x7UL << DMA_CH5_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Pos)
-#define DMA_CH5_PERIPHERAL_CONFIG_RD_PERIPH_DELAY        DMA_CH5_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Msk
-#define DMA_CH5_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Pos      (16U)  /*!< Write peripheral ID */
-#define DMA_CH5_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Msk      (0x1FUL << DMA_CH5_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Pos)
-#define DMA_CH5_PERIPHERAL_CONFIG_WR_PERIPH_NUM          DMA_CH5_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Msk
-#define DMA_CH5_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Pos    (24U)  /*!< Write request delay */
-#define DMA_CH5_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Msk    (0x7UL << DMA_CH5_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Pos)
-#define DMA_CH5_PERIPHERAL_CONFIG_WR_PERIPH_DELAY        DMA_CH5_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Msk
-
-/* Schools of DMA_CH5_AXI_ATTR */
-#define DMA_CH5_AXI_ATTR_RD_CACHE_Pos                    (0U)  /*!< Read cache attribute */
-#define DMA_CH5_AXI_ATTR_RD_CACHE_Msk                    (0xFUL << DMA_CH5_AXI_ATTR_RD_CACHE_Pos)
-#define DMA_CH5_AXI_ATTR_RD_CACHE                        DMA_CH5_AXI_ATTR_RD_CACHE_Msk
-#define DMA_CH5_AXI_ATTR_RD_PROT_Pos                     (4U)  /*!< Read protection attribute */
-#define DMA_CH5_AXI_ATTR_RD_PROT_Msk                     (0x3UL << DMA_CH5_AXI_ATTR_RD_PROT_Pos)
-#define DMA_CH5_AXI_ATTR_RD_PROT                         DMA_CH5_AXI_ATTR_RD_PROT_Msk
-#define DMA_CH5_AXI_ATTR_RD_OVERRIDE_EN_Pos              (7U)  /*!< Override read attributes */
-#define DMA_CH5_AXI_ATTR_RD_OVERRIDE_EN_Msk              (0x1UL << DMA_CH5_AXI_ATTR_RD_OVERRIDE_EN_Pos)
-#define DMA_CH5_AXI_ATTR_RD_OVERRIDE_EN                  DMA_CH5_AXI_ATTR_RD_OVERRIDE_EN_Msk
-#define DMA_CH5_AXI_ATTR_WR_CACHE_Pos                    (8U)  /*!< Write cache attribute */
-#define DMA_CH5_AXI_ATTR_WR_CACHE_Msk                    (0xFUL << DMA_CH5_AXI_ATTR_WR_CACHE_Pos)
-#define DMA_CH5_AXI_ATTR_WR_CACHE                        DMA_CH5_AXI_ATTR_WR_CACHE_Msk
-#define DMA_CH5_AXI_ATTR_WR_PROT_Pos                     (12U)  /*!< Write protection attribute */
-#define DMA_CH5_AXI_ATTR_WR_PROT_Msk                     (0x3UL << DMA_CH5_AXI_ATTR_WR_PROT_Pos)
-#define DMA_CH5_AXI_ATTR_WR_PROT                         DMA_CH5_AXI_ATTR_WR_PROT_Msk
-#define DMA_CH5_AXI_ATTR_WR_OVERRIDE_EN_Pos              (15U)  /*!< Override write attributes */
-#define DMA_CH5_AXI_ATTR_WR_OVERRIDE_EN_Msk              (0x1UL << DMA_CH5_AXI_ATTR_WR_OVERRIDE_EN_Pos)
-#define DMA_CH5_AXI_ATTR_WR_OVERRIDE_EN                  DMA_CH5_AXI_ATTR_WR_OVERRIDE_EN_Msk
-
-/* Schools of DMA_CH5_ENABLE */
-#define DMA_CH5_ENABLE_EN_Pos                            (0U)  /*!< Enable channel */
-#define DMA_CH5_ENABLE_EN_Msk                            (0x1UL << DMA_CH5_ENABLE_EN_Pos)
-#define DMA_CH5_ENABLE_EN                                DMA_CH5_ENABLE_EN_Msk
-
-/* Schools of DMA_CH5_START */
-#define DMA_CH5_START_START_Pos                          (0U)  /*!< Start pulse */
-#define DMA_CH5_START_START_Msk                          (0x1UL << DMA_CH5_START_START_Pos)
-#define DMA_CH5_START_START                              DMA_CH5_START_START_Msk
-
-/* Schools of DMA_CH5_ACTIVE_STATUS */
-#define DMA_CH5_ACTIVE_STATUS_READ_ACTIVE_Pos            (0U)  /*!< Read side active */
-#define DMA_CH5_ACTIVE_STATUS_READ_ACTIVE_Msk            (0x1UL << DMA_CH5_ACTIVE_STATUS_READ_ACTIVE_Pos)
-#define DMA_CH5_ACTIVE_STATUS_READ_ACTIVE                DMA_CH5_ACTIVE_STATUS_READ_ACTIVE_Msk
-#define DMA_CH5_ACTIVE_STATUS_WRITE_ACTIVE_Pos           (1U)  /*!< Write side active */
-#define DMA_CH5_ACTIVE_STATUS_WRITE_ACTIVE_Msk           (0x1UL << DMA_CH5_ACTIVE_STATUS_WRITE_ACTIVE_Pos)
-#define DMA_CH5_ACTIVE_STATUS_WRITE_ACTIVE               DMA_CH5_ACTIVE_STATUS_WRITE_ACTIVE_Msk
-
-/* Schools of DMA_CH5_TRANSFER_COUNT */
-#define DMA_CH5_TRANSFER_COUNT_COMMAND_COUNT_Pos         (0U)  /*!< Completed commands */
-#define DMA_CH5_TRANSFER_COUNT_COMMAND_COUNT_Msk         (0xFFFUL << DMA_CH5_TRANSFER_COUNT_COMMAND_COUNT_Pos)
-#define DMA_CH5_TRANSFER_COUNT_COMMAND_COUNT             DMA_CH5_TRANSFER_COUNT_COMMAND_COUNT_Msk
-#define DMA_CH5_TRANSFER_COUNT_PENDING_COUNT_Pos         (16U)  /*!< Pending events */
-#define DMA_CH5_TRANSFER_COUNT_PENDING_COUNT_Msk         (0xFUL << DMA_CH5_TRANSFER_COUNT_PENDING_COUNT_Pos)
-#define DMA_CH5_TRANSFER_COUNT_PENDING_COUNT             DMA_CH5_TRANSFER_COUNT_PENDING_COUNT_Msk
-
-/* Schools of DMA_CH5_INT_RAW_STATUS */
-#define DMA_CH5_INT_RAW_STATUS_CMD_DONE_Pos              (0U)  /*!< Command complete */
-#define DMA_CH5_INT_RAW_STATUS_CMD_DONE_Msk              (0x1UL << DMA_CH5_INT_RAW_STATUS_CMD_DONE_Pos)
-#define DMA_CH5_INT_RAW_STATUS_CMD_DONE                  DMA_CH5_INT_RAW_STATUS_CMD_DONE_Msk
-#define DMA_CH5_INT_RAW_STATUS_RD_SLVERR_Pos             (1U)  /*!< Read slave error */
-#define DMA_CH5_INT_RAW_STATUS_RD_SLVERR_Msk             (0x1UL << DMA_CH5_INT_RAW_STATUS_RD_SLVERR_Pos)
-#define DMA_CH5_INT_RAW_STATUS_RD_SLVERR                 DMA_CH5_INT_RAW_STATUS_RD_SLVERR_Msk
-#define DMA_CH5_INT_RAW_STATUS_WR_SLVERR_Pos             (2U)  /*!< Write slave error */
-#define DMA_CH5_INT_RAW_STATUS_WR_SLVERR_Msk             (0x1UL << DMA_CH5_INT_RAW_STATUS_WR_SLVERR_Pos)
-#define DMA_CH5_INT_RAW_STATUS_WR_SLVERR                 DMA_CH5_INT_RAW_STATUS_WR_SLVERR_Msk
-#define DMA_CH5_INT_RAW_STATUS_RD_DECERR_Pos             (3U)  /*!< Read decode error */
-#define DMA_CH5_INT_RAW_STATUS_RD_DECERR_Msk             (0x1UL << DMA_CH5_INT_RAW_STATUS_RD_DECERR_Pos)
-#define DMA_CH5_INT_RAW_STATUS_RD_DECERR                 DMA_CH5_INT_RAW_STATUS_RD_DECERR_Msk
-#define DMA_CH5_INT_RAW_STATUS_WR_DECERR_Pos             (4U)  /*!< Write decode error */
-#define DMA_CH5_INT_RAW_STATUS_WR_DECERR_Msk             (0x1UL << DMA_CH5_INT_RAW_STATUS_WR_DECERR_Pos)
-#define DMA_CH5_INT_RAW_STATUS_WR_DECERR                 DMA_CH5_INT_RAW_STATUS_WR_DECERR_Msk
-#define DMA_CH5_INT_RAW_STATUS_FIFO_OVF_Pos              (5U)  /*!< FIFO overflow */
-#define DMA_CH5_INT_RAW_STATUS_FIFO_OVF_Msk              (0x1UL << DMA_CH5_INT_RAW_STATUS_FIFO_OVF_Pos)
-#define DMA_CH5_INT_RAW_STATUS_FIFO_OVF                  DMA_CH5_INT_RAW_STATUS_FIFO_OVF_Msk
-#define DMA_CH5_INT_RAW_STATUS_FIFO_UNF_Pos              (6U)  /*!< FIFO underflow */
-#define DMA_CH5_INT_RAW_STATUS_FIFO_UNF_Msk              (0x1UL << DMA_CH5_INT_RAW_STATUS_FIFO_UNF_Pos)
-#define DMA_CH5_INT_RAW_STATUS_FIFO_UNF                  DMA_CH5_INT_RAW_STATUS_FIFO_UNF_Msk
-#define DMA_CH5_INT_RAW_STATUS_RD_DATA_TO_Pos            (7U)  /*!< Read data timeout */
-#define DMA_CH5_INT_RAW_STATUS_RD_DATA_TO_Msk            (0x1UL << DMA_CH5_INT_RAW_STATUS_RD_DATA_TO_Pos)
-#define DMA_CH5_INT_RAW_STATUS_RD_DATA_TO                DMA_CH5_INT_RAW_STATUS_RD_DATA_TO_Msk
-#define DMA_CH5_INT_RAW_STATUS_RD_ADDR_TO_Pos            (8U)  /*!< Read address timeout */
-#define DMA_CH5_INT_RAW_STATUS_RD_ADDR_TO_Msk            (0x1UL << DMA_CH5_INT_RAW_STATUS_RD_ADDR_TO_Pos)
-#define DMA_CH5_INT_RAW_STATUS_RD_ADDR_TO                DMA_CH5_INT_RAW_STATUS_RD_ADDR_TO_Msk
-#define DMA_CH5_INT_RAW_STATUS_WR_RESP_TO_Pos            (9U)  /*!< Write response timeout */
-#define DMA_CH5_INT_RAW_STATUS_WR_RESP_TO_Msk            (0x1UL << DMA_CH5_INT_RAW_STATUS_WR_RESP_TO_Pos)
-#define DMA_CH5_INT_RAW_STATUS_WR_RESP_TO                DMA_CH5_INT_RAW_STATUS_WR_RESP_TO_Msk
-#define DMA_CH5_INT_RAW_STATUS_WR_DATA_TO_Pos            (10U)  /*!< Write data timeout */
-#define DMA_CH5_INT_RAW_STATUS_WR_DATA_TO_Msk            (0x1UL << DMA_CH5_INT_RAW_STATUS_WR_DATA_TO_Pos)
-#define DMA_CH5_INT_RAW_STATUS_WR_DATA_TO                DMA_CH5_INT_RAW_STATUS_WR_DATA_TO_Msk
-#define DMA_CH5_INT_RAW_STATUS_WR_ADDR_TO_Pos            (11U)  /*!< Write address timeout */
-#define DMA_CH5_INT_RAW_STATUS_WR_ADDR_TO_Msk            (0x1UL << DMA_CH5_INT_RAW_STATUS_WR_ADDR_TO_Pos)
-#define DMA_CH5_INT_RAW_STATUS_WR_ADDR_TO                DMA_CH5_INT_RAW_STATUS_WR_ADDR_TO_Msk
-#define DMA_CH5_INT_RAW_STATUS_WATCHDOG_Pos              (12U)  /*!< Watchdog event */
-#define DMA_CH5_INT_RAW_STATUS_WATCHDOG_Msk              (0x1UL << DMA_CH5_INT_RAW_STATUS_WATCHDOG_Pos)
-#define DMA_CH5_INT_RAW_STATUS_WATCHDOG                  DMA_CH5_INT_RAW_STATUS_WATCHDOG_Msk
-
-/* Schools of DMA_CH5_INT_CLEAR */
-#define DMA_CH5_INT_CLEAR_CMD_DONE_Pos                   (0U)  /*!< Command complete */
-#define DMA_CH5_INT_CLEAR_CMD_DONE_Msk                   (0x1UL << DMA_CH5_INT_CLEAR_CMD_DONE_Pos)
-#define DMA_CH5_INT_CLEAR_CMD_DONE                       DMA_CH5_INT_CLEAR_CMD_DONE_Msk
-#define DMA_CH5_INT_CLEAR_RD_SLVERR_Pos                  (1U)  /*!< Read slave error */
-#define DMA_CH5_INT_CLEAR_RD_SLVERR_Msk                  (0x1UL << DMA_CH5_INT_CLEAR_RD_SLVERR_Pos)
-#define DMA_CH5_INT_CLEAR_RD_SLVERR                      DMA_CH5_INT_CLEAR_RD_SLVERR_Msk
-#define DMA_CH5_INT_CLEAR_WR_SLVERR_Pos                  (2U)  /*!< Write slave error */
-#define DMA_CH5_INT_CLEAR_WR_SLVERR_Msk                  (0x1UL << DMA_CH5_INT_CLEAR_WR_SLVERR_Pos)
-#define DMA_CH5_INT_CLEAR_WR_SLVERR                      DMA_CH5_INT_CLEAR_WR_SLVERR_Msk
-#define DMA_CH5_INT_CLEAR_RD_DECERR_Pos                  (3U)  /*!< Read decode error */
-#define DMA_CH5_INT_CLEAR_RD_DECERR_Msk                  (0x1UL << DMA_CH5_INT_CLEAR_RD_DECERR_Pos)
-#define DMA_CH5_INT_CLEAR_RD_DECERR                      DMA_CH5_INT_CLEAR_RD_DECERR_Msk
-#define DMA_CH5_INT_CLEAR_WR_DECERR_Pos                  (4U)  /*!< Write decode error */
-#define DMA_CH5_INT_CLEAR_WR_DECERR_Msk                  (0x1UL << DMA_CH5_INT_CLEAR_WR_DECERR_Pos)
-#define DMA_CH5_INT_CLEAR_WR_DECERR                      DMA_CH5_INT_CLEAR_WR_DECERR_Msk
-#define DMA_CH5_INT_CLEAR_FIFO_OVF_Pos                   (5U)  /*!< FIFO overflow */
-#define DMA_CH5_INT_CLEAR_FIFO_OVF_Msk                   (0x1UL << DMA_CH5_INT_CLEAR_FIFO_OVF_Pos)
-#define DMA_CH5_INT_CLEAR_FIFO_OVF                       DMA_CH5_INT_CLEAR_FIFO_OVF_Msk
-#define DMA_CH5_INT_CLEAR_FIFO_UNF_Pos                   (6U)  /*!< FIFO underflow */
-#define DMA_CH5_INT_CLEAR_FIFO_UNF_Msk                   (0x1UL << DMA_CH5_INT_CLEAR_FIFO_UNF_Pos)
-#define DMA_CH5_INT_CLEAR_FIFO_UNF                       DMA_CH5_INT_CLEAR_FIFO_UNF_Msk
-#define DMA_CH5_INT_CLEAR_RD_DATA_TO_Pos                 (7U)  /*!< Read data timeout */
-#define DMA_CH5_INT_CLEAR_RD_DATA_TO_Msk                 (0x1UL << DMA_CH5_INT_CLEAR_RD_DATA_TO_Pos)
-#define DMA_CH5_INT_CLEAR_RD_DATA_TO                     DMA_CH5_INT_CLEAR_RD_DATA_TO_Msk
-#define DMA_CH5_INT_CLEAR_RD_ADDR_TO_Pos                 (8U)  /*!< Read address timeout */
-#define DMA_CH5_INT_CLEAR_RD_ADDR_TO_Msk                 (0x1UL << DMA_CH5_INT_CLEAR_RD_ADDR_TO_Pos)
-#define DMA_CH5_INT_CLEAR_RD_ADDR_TO                     DMA_CH5_INT_CLEAR_RD_ADDR_TO_Msk
-#define DMA_CH5_INT_CLEAR_WR_RESP_TO_Pos                 (9U)  /*!< Write response timeout */
-#define DMA_CH5_INT_CLEAR_WR_RESP_TO_Msk                 (0x1UL << DMA_CH5_INT_CLEAR_WR_RESP_TO_Pos)
-#define DMA_CH5_INT_CLEAR_WR_RESP_TO                     DMA_CH5_INT_CLEAR_WR_RESP_TO_Msk
-#define DMA_CH5_INT_CLEAR_WR_DATA_TO_Pos                 (10U)  /*!< Write data timeout */
-#define DMA_CH5_INT_CLEAR_WR_DATA_TO_Msk                 (0x1UL << DMA_CH5_INT_CLEAR_WR_DATA_TO_Pos)
-#define DMA_CH5_INT_CLEAR_WR_DATA_TO                     DMA_CH5_INT_CLEAR_WR_DATA_TO_Msk
-#define DMA_CH5_INT_CLEAR_WR_ADDR_TO_Pos                 (11U)  /*!< Write address timeout */
-#define DMA_CH5_INT_CLEAR_WR_ADDR_TO_Msk                 (0x1UL << DMA_CH5_INT_CLEAR_WR_ADDR_TO_Pos)
-#define DMA_CH5_INT_CLEAR_WR_ADDR_TO                     DMA_CH5_INT_CLEAR_WR_ADDR_TO_Msk
-#define DMA_CH5_INT_CLEAR_WATCHDOG_Pos                   (12U)  /*!< Watchdog event */
-#define DMA_CH5_INT_CLEAR_WATCHDOG_Msk                   (0x1UL << DMA_CH5_INT_CLEAR_WATCHDOG_Pos)
-#define DMA_CH5_INT_CLEAR_WATCHDOG                       DMA_CH5_INT_CLEAR_WATCHDOG_Msk
-
-/* Schools of DMA_CH5_INT_ENABLE */
-#define DMA_CH5_INT_ENABLE_CMD_DONE_Pos                  (0U)  /*!< Command complete */
-#define DMA_CH5_INT_ENABLE_CMD_DONE_Msk                  (0x1UL << DMA_CH5_INT_ENABLE_CMD_DONE_Pos)
-#define DMA_CH5_INT_ENABLE_CMD_DONE                      DMA_CH5_INT_ENABLE_CMD_DONE_Msk
-#define DMA_CH5_INT_ENABLE_RD_SLVERR_Pos                 (1U)  /*!< Read slave error */
-#define DMA_CH5_INT_ENABLE_RD_SLVERR_Msk                 (0x1UL << DMA_CH5_INT_ENABLE_RD_SLVERR_Pos)
-#define DMA_CH5_INT_ENABLE_RD_SLVERR                     DMA_CH5_INT_ENABLE_RD_SLVERR_Msk
-#define DMA_CH5_INT_ENABLE_WR_SLVERR_Pos                 (2U)  /*!< Write slave error */
-#define DMA_CH5_INT_ENABLE_WR_SLVERR_Msk                 (0x1UL << DMA_CH5_INT_ENABLE_WR_SLVERR_Pos)
-#define DMA_CH5_INT_ENABLE_WR_SLVERR                     DMA_CH5_INT_ENABLE_WR_SLVERR_Msk
-#define DMA_CH5_INT_ENABLE_RD_DECERR_Pos                 (3U)  /*!< Read decode error */
-#define DMA_CH5_INT_ENABLE_RD_DECERR_Msk                 (0x1UL << DMA_CH5_INT_ENABLE_RD_DECERR_Pos)
-#define DMA_CH5_INT_ENABLE_RD_DECERR                     DMA_CH5_INT_ENABLE_RD_DECERR_Msk
-#define DMA_CH5_INT_ENABLE_WR_DECERR_Pos                 (4U)  /*!< Write decode error */
-#define DMA_CH5_INT_ENABLE_WR_DECERR_Msk                 (0x1UL << DMA_CH5_INT_ENABLE_WR_DECERR_Pos)
-#define DMA_CH5_INT_ENABLE_WR_DECERR                     DMA_CH5_INT_ENABLE_WR_DECERR_Msk
-#define DMA_CH5_INT_ENABLE_FIFO_OVF_Pos                  (5U)  /*!< FIFO overflow */
-#define DMA_CH5_INT_ENABLE_FIFO_OVF_Msk                  (0x1UL << DMA_CH5_INT_ENABLE_FIFO_OVF_Pos)
-#define DMA_CH5_INT_ENABLE_FIFO_OVF                      DMA_CH5_INT_ENABLE_FIFO_OVF_Msk
-#define DMA_CH5_INT_ENABLE_FIFO_UNF_Pos                  (6U)  /*!< FIFO underflow */
-#define DMA_CH5_INT_ENABLE_FIFO_UNF_Msk                  (0x1UL << DMA_CH5_INT_ENABLE_FIFO_UNF_Pos)
-#define DMA_CH5_INT_ENABLE_FIFO_UNF                      DMA_CH5_INT_ENABLE_FIFO_UNF_Msk
-#define DMA_CH5_INT_ENABLE_RD_DATA_TO_Pos                (7U)  /*!< Read data timeout */
-#define DMA_CH5_INT_ENABLE_RD_DATA_TO_Msk                (0x1UL << DMA_CH5_INT_ENABLE_RD_DATA_TO_Pos)
-#define DMA_CH5_INT_ENABLE_RD_DATA_TO                    DMA_CH5_INT_ENABLE_RD_DATA_TO_Msk
-#define DMA_CH5_INT_ENABLE_RD_ADDR_TO_Pos                (8U)  /*!< Read address timeout */
-#define DMA_CH5_INT_ENABLE_RD_ADDR_TO_Msk                (0x1UL << DMA_CH5_INT_ENABLE_RD_ADDR_TO_Pos)
-#define DMA_CH5_INT_ENABLE_RD_ADDR_TO                    DMA_CH5_INT_ENABLE_RD_ADDR_TO_Msk
-#define DMA_CH5_INT_ENABLE_WR_RESP_TO_Pos                (9U)  /*!< Write response timeout */
-#define DMA_CH5_INT_ENABLE_WR_RESP_TO_Msk                (0x1UL << DMA_CH5_INT_ENABLE_WR_RESP_TO_Pos)
-#define DMA_CH5_INT_ENABLE_WR_RESP_TO                    DMA_CH5_INT_ENABLE_WR_RESP_TO_Msk
-#define DMA_CH5_INT_ENABLE_WR_DATA_TO_Pos                (10U)  /*!< Write data timeout */
-#define DMA_CH5_INT_ENABLE_WR_DATA_TO_Msk                (0x1UL << DMA_CH5_INT_ENABLE_WR_DATA_TO_Pos)
-#define DMA_CH5_INT_ENABLE_WR_DATA_TO                    DMA_CH5_INT_ENABLE_WR_DATA_TO_Msk
-#define DMA_CH5_INT_ENABLE_WR_ADDR_TO_Pos                (11U)  /*!< Write address timeout */
-#define DMA_CH5_INT_ENABLE_WR_ADDR_TO_Msk                (0x1UL << DMA_CH5_INT_ENABLE_WR_ADDR_TO_Pos)
-#define DMA_CH5_INT_ENABLE_WR_ADDR_TO                    DMA_CH5_INT_ENABLE_WR_ADDR_TO_Msk
-#define DMA_CH5_INT_ENABLE_WATCHDOG_Pos                  (12U)  /*!< Watchdog event */
-#define DMA_CH5_INT_ENABLE_WATCHDOG_Msk                  (0x1UL << DMA_CH5_INT_ENABLE_WATCHDOG_Pos)
-#define DMA_CH5_INT_ENABLE_WATCHDOG                      DMA_CH5_INT_ENABLE_WATCHDOG_Msk
-
-/* Schools of DMA_CH5_INT_STATUS */
-#define DMA_CH5_INT_STATUS_CMD_DONE_Pos                  (0U)  /*!< Command complete */
-#define DMA_CH5_INT_STATUS_CMD_DONE_Msk                  (0x1UL << DMA_CH5_INT_STATUS_CMD_DONE_Pos)
-#define DMA_CH5_INT_STATUS_CMD_DONE                      DMA_CH5_INT_STATUS_CMD_DONE_Msk
-#define DMA_CH5_INT_STATUS_RD_SLVERR_Pos                 (1U)  /*!< Read slave error */
-#define DMA_CH5_INT_STATUS_RD_SLVERR_Msk                 (0x1UL << DMA_CH5_INT_STATUS_RD_SLVERR_Pos)
-#define DMA_CH5_INT_STATUS_RD_SLVERR                     DMA_CH5_INT_STATUS_RD_SLVERR_Msk
-#define DMA_CH5_INT_STATUS_WR_SLVERR_Pos                 (2U)  /*!< Write slave error */
-#define DMA_CH5_INT_STATUS_WR_SLVERR_Msk                 (0x1UL << DMA_CH5_INT_STATUS_WR_SLVERR_Pos)
-#define DMA_CH5_INT_STATUS_WR_SLVERR                     DMA_CH5_INT_STATUS_WR_SLVERR_Msk
-#define DMA_CH5_INT_STATUS_RD_DECERR_Pos                 (3U)  /*!< Read decode error */
-#define DMA_CH5_INT_STATUS_RD_DECERR_Msk                 (0x1UL << DMA_CH5_INT_STATUS_RD_DECERR_Pos)
-#define DMA_CH5_INT_STATUS_RD_DECERR                     DMA_CH5_INT_STATUS_RD_DECERR_Msk
-#define DMA_CH5_INT_STATUS_WR_DECERR_Pos                 (4U)  /*!< Write decode error */
-#define DMA_CH5_INT_STATUS_WR_DECERR_Msk                 (0x1UL << DMA_CH5_INT_STATUS_WR_DECERR_Pos)
-#define DMA_CH5_INT_STATUS_WR_DECERR                     DMA_CH5_INT_STATUS_WR_DECERR_Msk
-#define DMA_CH5_INT_STATUS_FIFO_OVF_Pos                  (5U)  /*!< FIFO overflow */
-#define DMA_CH5_INT_STATUS_FIFO_OVF_Msk                  (0x1UL << DMA_CH5_INT_STATUS_FIFO_OVF_Pos)
-#define DMA_CH5_INT_STATUS_FIFO_OVF                      DMA_CH5_INT_STATUS_FIFO_OVF_Msk
-#define DMA_CH5_INT_STATUS_FIFO_UNF_Pos                  (6U)  /*!< FIFO underflow */
-#define DMA_CH5_INT_STATUS_FIFO_UNF_Msk                  (0x1UL << DMA_CH5_INT_STATUS_FIFO_UNF_Pos)
-#define DMA_CH5_INT_STATUS_FIFO_UNF                      DMA_CH5_INT_STATUS_FIFO_UNF_Msk
-#define DMA_CH5_INT_STATUS_RD_DATA_TO_Pos                (7U)  /*!< Read data timeout */
-#define DMA_CH5_INT_STATUS_RD_DATA_TO_Msk                (0x1UL << DMA_CH5_INT_STATUS_RD_DATA_TO_Pos)
-#define DMA_CH5_INT_STATUS_RD_DATA_TO                    DMA_CH5_INT_STATUS_RD_DATA_TO_Msk
-#define DMA_CH5_INT_STATUS_RD_ADDR_TO_Pos                (8U)  /*!< Read address timeout */
-#define DMA_CH5_INT_STATUS_RD_ADDR_TO_Msk                (0x1UL << DMA_CH5_INT_STATUS_RD_ADDR_TO_Pos)
-#define DMA_CH5_INT_STATUS_RD_ADDR_TO                    DMA_CH5_INT_STATUS_RD_ADDR_TO_Msk
-#define DMA_CH5_INT_STATUS_WR_RESP_TO_Pos                (9U)  /*!< Write response timeout */
-#define DMA_CH5_INT_STATUS_WR_RESP_TO_Msk                (0x1UL << DMA_CH5_INT_STATUS_WR_RESP_TO_Pos)
-#define DMA_CH5_INT_STATUS_WR_RESP_TO                    DMA_CH5_INT_STATUS_WR_RESP_TO_Msk
-#define DMA_CH5_INT_STATUS_WR_DATA_TO_Pos                (10U)  /*!< Write data timeout */
-#define DMA_CH5_INT_STATUS_WR_DATA_TO_Msk                (0x1UL << DMA_CH5_INT_STATUS_WR_DATA_TO_Pos)
-#define DMA_CH5_INT_STATUS_WR_DATA_TO                    DMA_CH5_INT_STATUS_WR_DATA_TO_Msk
-#define DMA_CH5_INT_STATUS_WR_ADDR_TO_Pos                (11U)  /*!< Write address timeout */
-#define DMA_CH5_INT_STATUS_WR_ADDR_TO_Msk                (0x1UL << DMA_CH5_INT_STATUS_WR_ADDR_TO_Pos)
-#define DMA_CH5_INT_STATUS_WR_ADDR_TO                    DMA_CH5_INT_STATUS_WR_ADDR_TO_Msk
-#define DMA_CH5_INT_STATUS_WATCHDOG_Pos                  (12U)  /*!< Watchdog event */
-#define DMA_CH5_INT_STATUS_WATCHDOG_Msk                  (0x1UL << DMA_CH5_INT_STATUS_WATCHDOG_Pos)
-#define DMA_CH5_INT_STATUS_WATCHDOG                      DMA_CH5_INT_STATUS_WATCHDOG_Msk
-
-/* Schools of DMA_CH6_CMD_TRANSFER_SIZE */
-#define DMA_CH6_CMD_TRANSFER_SIZE_SIZE_Pos               (0U)  /*!< Transfer size */
-#define DMA_CH6_CMD_TRANSFER_SIZE_SIZE_Msk               (0x3FFUL << DMA_CH6_CMD_TRANSFER_SIZE_SIZE_Pos)
-#define DMA_CH6_CMD_TRANSFER_SIZE_SIZE                   DMA_CH6_CMD_TRANSFER_SIZE_SIZE_Msk
-
-/* Schools of DMA_CH6_READ_CONFIG */
-#define DMA_CH6_READ_CONFIG_BURST_SIZE_Pos               (0U)  /*!< Burst size in bytes */
-#define DMA_CH6_READ_CONFIG_BURST_SIZE_Msk               (0x7FUL << DMA_CH6_READ_CONFIG_BURST_SIZE_Pos)
-#define DMA_CH6_READ_CONFIG_BURST_SIZE                   DMA_CH6_READ_CONFIG_BURST_SIZE_Msk
-#define DMA_CH6_READ_CONFIG_TOKEN_COUNT_Pos              (16U)  /*!< Token count */
-#define DMA_CH6_READ_CONFIG_TOKEN_COUNT_Msk              (0x3FUL << DMA_CH6_READ_CONFIG_TOKEN_COUNT_Pos)
-#define DMA_CH6_READ_CONFIG_TOKEN_COUNT                  DMA_CH6_READ_CONFIG_TOKEN_COUNT_Msk
-#define DMA_CH6_READ_CONFIG_OUTSTANDING_LIMIT_Pos        (24U)  /*!< Outstanding limit */
-#define DMA_CH6_READ_CONFIG_OUTSTANDING_LIMIT_Msk        (0xFUL << DMA_CH6_READ_CONFIG_OUTSTANDING_LIMIT_Pos)
-#define DMA_CH6_READ_CONFIG_OUTSTANDING_LIMIT            DMA_CH6_READ_CONFIG_OUTSTANDING_LIMIT_Msk
-#define DMA_CH6_READ_CONFIG_OUTSTANDING_EN_Pos           (30U)  /*!< Enable outstanding transactions */
-#define DMA_CH6_READ_CONFIG_OUTSTANDING_EN_Msk           (0x1UL << DMA_CH6_READ_CONFIG_OUTSTANDING_EN_Pos)
-#define DMA_CH6_READ_CONFIG_OUTSTANDING_EN               DMA_CH6_READ_CONFIG_OUTSTANDING_EN_Msk
-#define DMA_CH6_READ_CONFIG_ADDR_INC_Pos                 (31U)  /*!< Increment address */
-#define DMA_CH6_READ_CONFIG_ADDR_INC_Msk                 (0x1UL << DMA_CH6_READ_CONFIG_ADDR_INC_Pos)
-#define DMA_CH6_READ_CONFIG_ADDR_INC                     DMA_CH6_READ_CONFIG_ADDR_INC_Msk
-
-/* Schools of DMA_CH6_WRITE_CONFIG */
-#define DMA_CH6_WRITE_CONFIG_BURST_SIZE_Pos              (0U)  /*!< Burst size in bytes */
-#define DMA_CH6_WRITE_CONFIG_BURST_SIZE_Msk              (0x7FUL << DMA_CH6_WRITE_CONFIG_BURST_SIZE_Pos)
-#define DMA_CH6_WRITE_CONFIG_BURST_SIZE                  DMA_CH6_WRITE_CONFIG_BURST_SIZE_Msk
-#define DMA_CH6_WRITE_CONFIG_TOKEN_COUNT_Pos             (16U)  /*!< Token count */
-#define DMA_CH6_WRITE_CONFIG_TOKEN_COUNT_Msk             (0x3FUL << DMA_CH6_WRITE_CONFIG_TOKEN_COUNT_Pos)
-#define DMA_CH6_WRITE_CONFIG_TOKEN_COUNT                 DMA_CH6_WRITE_CONFIG_TOKEN_COUNT_Msk
-#define DMA_CH6_WRITE_CONFIG_OUTSTANDING_LIMIT_Pos       (24U)  /*!< Outstanding limit */
-#define DMA_CH6_WRITE_CONFIG_OUTSTANDING_LIMIT_Msk       (0xFUL << DMA_CH6_WRITE_CONFIG_OUTSTANDING_LIMIT_Pos)
-#define DMA_CH6_WRITE_CONFIG_OUTSTANDING_LIMIT           DMA_CH6_WRITE_CONFIG_OUTSTANDING_LIMIT_Msk
-#define DMA_CH6_WRITE_CONFIG_OUTSTANDING_EN_Pos          (30U)  /*!< Enable outstanding transactions */
-#define DMA_CH6_WRITE_CONFIG_OUTSTANDING_EN_Msk          (0x1UL << DMA_CH6_WRITE_CONFIG_OUTSTANDING_EN_Pos)
-#define DMA_CH6_WRITE_CONFIG_OUTSTANDING_EN              DMA_CH6_WRITE_CONFIG_OUTSTANDING_EN_Msk
-#define DMA_CH6_WRITE_CONFIG_ADDR_INC_Pos                (31U)  /*!< Increment address */
-#define DMA_CH6_WRITE_CONFIG_ADDR_INC_Msk                (0x1UL << DMA_CH6_WRITE_CONFIG_ADDR_INC_Pos)
-#define DMA_CH6_WRITE_CONFIG_ADDR_INC                    DMA_CH6_WRITE_CONFIG_ADDR_INC_Msk
-
-/* Schools of DMA_CH6_MODE_CONFIG */
-#define DMA_CH6_MODE_CONFIG_END_SWAP_Pos                 (28U)  /*!< Endianness swap mode */
-#define DMA_CH6_MODE_CONFIG_END_SWAP_Msk                 (0x3UL << DMA_CH6_MODE_CONFIG_END_SWAP_Pos)
-#define DMA_CH6_MODE_CONFIG_END_SWAP                     DMA_CH6_MODE_CONFIG_END_SWAP_Msk
-
-/* Schools of DMA_CH6_PERIPHERAL_CONFIG */
-#define DMA_CH6_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Pos      (0U)  /*!< Read peripheral ID */
-#define DMA_CH6_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Msk      (0x1FUL << DMA_CH6_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Pos)
-#define DMA_CH6_PERIPHERAL_CONFIG_RD_PERIPH_NUM          DMA_CH6_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Msk
-#define DMA_CH6_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Pos    (8U)  /*!< Read request delay */
-#define DMA_CH6_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Msk    (0x7UL << DMA_CH6_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Pos)
-#define DMA_CH6_PERIPHERAL_CONFIG_RD_PERIPH_DELAY        DMA_CH6_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Msk
-#define DMA_CH6_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Pos      (16U)  /*!< Write peripheral ID */
-#define DMA_CH6_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Msk      (0x1FUL << DMA_CH6_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Pos)
-#define DMA_CH6_PERIPHERAL_CONFIG_WR_PERIPH_NUM          DMA_CH6_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Msk
-#define DMA_CH6_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Pos    (24U)  /*!< Write request delay */
-#define DMA_CH6_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Msk    (0x7UL << DMA_CH6_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Pos)
-#define DMA_CH6_PERIPHERAL_CONFIG_WR_PERIPH_DELAY        DMA_CH6_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Msk
-
-/* Schools of DMA_CH6_AXI_ATTR */
-#define DMA_CH6_AXI_ATTR_RD_CACHE_Pos                    (0U)  /*!< Read cache attribute */
-#define DMA_CH6_AXI_ATTR_RD_CACHE_Msk                    (0xFUL << DMA_CH6_AXI_ATTR_RD_CACHE_Pos)
-#define DMA_CH6_AXI_ATTR_RD_CACHE                        DMA_CH6_AXI_ATTR_RD_CACHE_Msk
-#define DMA_CH6_AXI_ATTR_RD_PROT_Pos                     (4U)  /*!< Read protection attribute */
-#define DMA_CH6_AXI_ATTR_RD_PROT_Msk                     (0x3UL << DMA_CH6_AXI_ATTR_RD_PROT_Pos)
-#define DMA_CH6_AXI_ATTR_RD_PROT                         DMA_CH6_AXI_ATTR_RD_PROT_Msk
-#define DMA_CH6_AXI_ATTR_RD_OVERRIDE_EN_Pos              (7U)  /*!< Override read attributes */
-#define DMA_CH6_AXI_ATTR_RD_OVERRIDE_EN_Msk              (0x1UL << DMA_CH6_AXI_ATTR_RD_OVERRIDE_EN_Pos)
-#define DMA_CH6_AXI_ATTR_RD_OVERRIDE_EN                  DMA_CH6_AXI_ATTR_RD_OVERRIDE_EN_Msk
-#define DMA_CH6_AXI_ATTR_WR_CACHE_Pos                    (8U)  /*!< Write cache attribute */
-#define DMA_CH6_AXI_ATTR_WR_CACHE_Msk                    (0xFUL << DMA_CH6_AXI_ATTR_WR_CACHE_Pos)
-#define DMA_CH6_AXI_ATTR_WR_CACHE                        DMA_CH6_AXI_ATTR_WR_CACHE_Msk
-#define DMA_CH6_AXI_ATTR_WR_PROT_Pos                     (12U)  /*!< Write protection attribute */
-#define DMA_CH6_AXI_ATTR_WR_PROT_Msk                     (0x3UL << DMA_CH6_AXI_ATTR_WR_PROT_Pos)
-#define DMA_CH6_AXI_ATTR_WR_PROT                         DMA_CH6_AXI_ATTR_WR_PROT_Msk
-#define DMA_CH6_AXI_ATTR_WR_OVERRIDE_EN_Pos              (15U)  /*!< Override write attributes */
-#define DMA_CH6_AXI_ATTR_WR_OVERRIDE_EN_Msk              (0x1UL << DMA_CH6_AXI_ATTR_WR_OVERRIDE_EN_Pos)
-#define DMA_CH6_AXI_ATTR_WR_OVERRIDE_EN                  DMA_CH6_AXI_ATTR_WR_OVERRIDE_EN_Msk
-
-/* Schools of DMA_CH6_ENABLE */
-#define DMA_CH6_ENABLE_EN_Pos                            (0U)  /*!< Enable channel */
-#define DMA_CH6_ENABLE_EN_Msk                            (0x1UL << DMA_CH6_ENABLE_EN_Pos)
-#define DMA_CH6_ENABLE_EN                                DMA_CH6_ENABLE_EN_Msk
-
-/* Schools of DMA_CH6_START */
-#define DMA_CH6_START_START_Pos                          (0U)  /*!< Start pulse */
-#define DMA_CH6_START_START_Msk                          (0x1UL << DMA_CH6_START_START_Pos)
-#define DMA_CH6_START_START                              DMA_CH6_START_START_Msk
-
-/* Schools of DMA_CH6_ACTIVE_STATUS */
-#define DMA_CH6_ACTIVE_STATUS_READ_ACTIVE_Pos            (0U)  /*!< Read side active */
-#define DMA_CH6_ACTIVE_STATUS_READ_ACTIVE_Msk            (0x1UL << DMA_CH6_ACTIVE_STATUS_READ_ACTIVE_Pos)
-#define DMA_CH6_ACTIVE_STATUS_READ_ACTIVE                DMA_CH6_ACTIVE_STATUS_READ_ACTIVE_Msk
-#define DMA_CH6_ACTIVE_STATUS_WRITE_ACTIVE_Pos           (1U)  /*!< Write side active */
-#define DMA_CH6_ACTIVE_STATUS_WRITE_ACTIVE_Msk           (0x1UL << DMA_CH6_ACTIVE_STATUS_WRITE_ACTIVE_Pos)
-#define DMA_CH6_ACTIVE_STATUS_WRITE_ACTIVE               DMA_CH6_ACTIVE_STATUS_WRITE_ACTIVE_Msk
-
-/* Schools of DMA_CH6_TRANSFER_COUNT */
-#define DMA_CH6_TRANSFER_COUNT_COMMAND_COUNT_Pos         (0U)  /*!< Completed commands */
-#define DMA_CH6_TRANSFER_COUNT_COMMAND_COUNT_Msk         (0xFFFUL << DMA_CH6_TRANSFER_COUNT_COMMAND_COUNT_Pos)
-#define DMA_CH6_TRANSFER_COUNT_COMMAND_COUNT             DMA_CH6_TRANSFER_COUNT_COMMAND_COUNT_Msk
-#define DMA_CH6_TRANSFER_COUNT_PENDING_COUNT_Pos         (16U)  /*!< Pending events */
-#define DMA_CH6_TRANSFER_COUNT_PENDING_COUNT_Msk         (0xFUL << DMA_CH6_TRANSFER_COUNT_PENDING_COUNT_Pos)
-#define DMA_CH6_TRANSFER_COUNT_PENDING_COUNT             DMA_CH6_TRANSFER_COUNT_PENDING_COUNT_Msk
-
-/* Schools of DMA_CH6_INT_RAW_STATUS */
-#define DMA_CH6_INT_RAW_STATUS_CMD_DONE_Pos              (0U)  /*!< Command complete */
-#define DMA_CH6_INT_RAW_STATUS_CMD_DONE_Msk              (0x1UL << DMA_CH6_INT_RAW_STATUS_CMD_DONE_Pos)
-#define DMA_CH6_INT_RAW_STATUS_CMD_DONE                  DMA_CH6_INT_RAW_STATUS_CMD_DONE_Msk
-#define DMA_CH6_INT_RAW_STATUS_RD_SLVERR_Pos             (1U)  /*!< Read slave error */
-#define DMA_CH6_INT_RAW_STATUS_RD_SLVERR_Msk             (0x1UL << DMA_CH6_INT_RAW_STATUS_RD_SLVERR_Pos)
-#define DMA_CH6_INT_RAW_STATUS_RD_SLVERR                 DMA_CH6_INT_RAW_STATUS_RD_SLVERR_Msk
-#define DMA_CH6_INT_RAW_STATUS_WR_SLVERR_Pos             (2U)  /*!< Write slave error */
-#define DMA_CH6_INT_RAW_STATUS_WR_SLVERR_Msk             (0x1UL << DMA_CH6_INT_RAW_STATUS_WR_SLVERR_Pos)
-#define DMA_CH6_INT_RAW_STATUS_WR_SLVERR                 DMA_CH6_INT_RAW_STATUS_WR_SLVERR_Msk
-#define DMA_CH6_INT_RAW_STATUS_RD_DECERR_Pos             (3U)  /*!< Read decode error */
-#define DMA_CH6_INT_RAW_STATUS_RD_DECERR_Msk             (0x1UL << DMA_CH6_INT_RAW_STATUS_RD_DECERR_Pos)
-#define DMA_CH6_INT_RAW_STATUS_RD_DECERR                 DMA_CH6_INT_RAW_STATUS_RD_DECERR_Msk
-#define DMA_CH6_INT_RAW_STATUS_WR_DECERR_Pos             (4U)  /*!< Write decode error */
-#define DMA_CH6_INT_RAW_STATUS_WR_DECERR_Msk             (0x1UL << DMA_CH6_INT_RAW_STATUS_WR_DECERR_Pos)
-#define DMA_CH6_INT_RAW_STATUS_WR_DECERR                 DMA_CH6_INT_RAW_STATUS_WR_DECERR_Msk
-#define DMA_CH6_INT_RAW_STATUS_FIFO_OVF_Pos              (5U)  /*!< FIFO overflow */
-#define DMA_CH6_INT_RAW_STATUS_FIFO_OVF_Msk              (0x1UL << DMA_CH6_INT_RAW_STATUS_FIFO_OVF_Pos)
-#define DMA_CH6_INT_RAW_STATUS_FIFO_OVF                  DMA_CH6_INT_RAW_STATUS_FIFO_OVF_Msk
-#define DMA_CH6_INT_RAW_STATUS_FIFO_UNF_Pos              (6U)  /*!< FIFO underflow */
-#define DMA_CH6_INT_RAW_STATUS_FIFO_UNF_Msk              (0x1UL << DMA_CH6_INT_RAW_STATUS_FIFO_UNF_Pos)
-#define DMA_CH6_INT_RAW_STATUS_FIFO_UNF                  DMA_CH6_INT_RAW_STATUS_FIFO_UNF_Msk
-#define DMA_CH6_INT_RAW_STATUS_RD_DATA_TO_Pos            (7U)  /*!< Read data timeout */
-#define DMA_CH6_INT_RAW_STATUS_RD_DATA_TO_Msk            (0x1UL << DMA_CH6_INT_RAW_STATUS_RD_DATA_TO_Pos)
-#define DMA_CH6_INT_RAW_STATUS_RD_DATA_TO                DMA_CH6_INT_RAW_STATUS_RD_DATA_TO_Msk
-#define DMA_CH6_INT_RAW_STATUS_RD_ADDR_TO_Pos            (8U)  /*!< Read address timeout */
-#define DMA_CH6_INT_RAW_STATUS_RD_ADDR_TO_Msk            (0x1UL << DMA_CH6_INT_RAW_STATUS_RD_ADDR_TO_Pos)
-#define DMA_CH6_INT_RAW_STATUS_RD_ADDR_TO                DMA_CH6_INT_RAW_STATUS_RD_ADDR_TO_Msk
-#define DMA_CH6_INT_RAW_STATUS_WR_RESP_TO_Pos            (9U)  /*!< Write response timeout */
-#define DMA_CH6_INT_RAW_STATUS_WR_RESP_TO_Msk            (0x1UL << DMA_CH6_INT_RAW_STATUS_WR_RESP_TO_Pos)
-#define DMA_CH6_INT_RAW_STATUS_WR_RESP_TO                DMA_CH6_INT_RAW_STATUS_WR_RESP_TO_Msk
-#define DMA_CH6_INT_RAW_STATUS_WR_DATA_TO_Pos            (10U)  /*!< Write data timeout */
-#define DMA_CH6_INT_RAW_STATUS_WR_DATA_TO_Msk            (0x1UL << DMA_CH6_INT_RAW_STATUS_WR_DATA_TO_Pos)
-#define DMA_CH6_INT_RAW_STATUS_WR_DATA_TO                DMA_CH6_INT_RAW_STATUS_WR_DATA_TO_Msk
-#define DMA_CH6_INT_RAW_STATUS_WR_ADDR_TO_Pos            (11U)  /*!< Write address timeout */
-#define DMA_CH6_INT_RAW_STATUS_WR_ADDR_TO_Msk            (0x1UL << DMA_CH6_INT_RAW_STATUS_WR_ADDR_TO_Pos)
-#define DMA_CH6_INT_RAW_STATUS_WR_ADDR_TO                DMA_CH6_INT_RAW_STATUS_WR_ADDR_TO_Msk
-#define DMA_CH6_INT_RAW_STATUS_WATCHDOG_Pos              (12U)  /*!< Watchdog event */
-#define DMA_CH6_INT_RAW_STATUS_WATCHDOG_Msk              (0x1UL << DMA_CH6_INT_RAW_STATUS_WATCHDOG_Pos)
-#define DMA_CH6_INT_RAW_STATUS_WATCHDOG                  DMA_CH6_INT_RAW_STATUS_WATCHDOG_Msk
-
-/* Schools of DMA_CH6_INT_CLEAR */
-#define DMA_CH6_INT_CLEAR_CMD_DONE_Pos                   (0U)  /*!< Command complete */
-#define DMA_CH6_INT_CLEAR_CMD_DONE_Msk                   (0x1UL << DMA_CH6_INT_CLEAR_CMD_DONE_Pos)
-#define DMA_CH6_INT_CLEAR_CMD_DONE                       DMA_CH6_INT_CLEAR_CMD_DONE_Msk
-#define DMA_CH6_INT_CLEAR_RD_SLVERR_Pos                  (1U)  /*!< Read slave error */
-#define DMA_CH6_INT_CLEAR_RD_SLVERR_Msk                  (0x1UL << DMA_CH6_INT_CLEAR_RD_SLVERR_Pos)
-#define DMA_CH6_INT_CLEAR_RD_SLVERR                      DMA_CH6_INT_CLEAR_RD_SLVERR_Msk
-#define DMA_CH6_INT_CLEAR_WR_SLVERR_Pos                  (2U)  /*!< Write slave error */
-#define DMA_CH6_INT_CLEAR_WR_SLVERR_Msk                  (0x1UL << DMA_CH6_INT_CLEAR_WR_SLVERR_Pos)
-#define DMA_CH6_INT_CLEAR_WR_SLVERR                      DMA_CH6_INT_CLEAR_WR_SLVERR_Msk
-#define DMA_CH6_INT_CLEAR_RD_DECERR_Pos                  (3U)  /*!< Read decode error */
-#define DMA_CH6_INT_CLEAR_RD_DECERR_Msk                  (0x1UL << DMA_CH6_INT_CLEAR_RD_DECERR_Pos)
-#define DMA_CH6_INT_CLEAR_RD_DECERR                      DMA_CH6_INT_CLEAR_RD_DECERR_Msk
-#define DMA_CH6_INT_CLEAR_WR_DECERR_Pos                  (4U)  /*!< Write decode error */
-#define DMA_CH6_INT_CLEAR_WR_DECERR_Msk                  (0x1UL << DMA_CH6_INT_CLEAR_WR_DECERR_Pos)
-#define DMA_CH6_INT_CLEAR_WR_DECERR                      DMA_CH6_INT_CLEAR_WR_DECERR_Msk
-#define DMA_CH6_INT_CLEAR_FIFO_OVF_Pos                   (5U)  /*!< FIFO overflow */
-#define DMA_CH6_INT_CLEAR_FIFO_OVF_Msk                   (0x1UL << DMA_CH6_INT_CLEAR_FIFO_OVF_Pos)
-#define DMA_CH6_INT_CLEAR_FIFO_OVF                       DMA_CH6_INT_CLEAR_FIFO_OVF_Msk
-#define DMA_CH6_INT_CLEAR_FIFO_UNF_Pos                   (6U)  /*!< FIFO underflow */
-#define DMA_CH6_INT_CLEAR_FIFO_UNF_Msk                   (0x1UL << DMA_CH6_INT_CLEAR_FIFO_UNF_Pos)
-#define DMA_CH6_INT_CLEAR_FIFO_UNF                       DMA_CH6_INT_CLEAR_FIFO_UNF_Msk
-#define DMA_CH6_INT_CLEAR_RD_DATA_TO_Pos                 (7U)  /*!< Read data timeout */
-#define DMA_CH6_INT_CLEAR_RD_DATA_TO_Msk                 (0x1UL << DMA_CH6_INT_CLEAR_RD_DATA_TO_Pos)
-#define DMA_CH6_INT_CLEAR_RD_DATA_TO                     DMA_CH6_INT_CLEAR_RD_DATA_TO_Msk
-#define DMA_CH6_INT_CLEAR_RD_ADDR_TO_Pos                 (8U)  /*!< Read address timeout */
-#define DMA_CH6_INT_CLEAR_RD_ADDR_TO_Msk                 (0x1UL << DMA_CH6_INT_CLEAR_RD_ADDR_TO_Pos)
-#define DMA_CH6_INT_CLEAR_RD_ADDR_TO                     DMA_CH6_INT_CLEAR_RD_ADDR_TO_Msk
-#define DMA_CH6_INT_CLEAR_WR_RESP_TO_Pos                 (9U)  /*!< Write response timeout */
-#define DMA_CH6_INT_CLEAR_WR_RESP_TO_Msk                 (0x1UL << DMA_CH6_INT_CLEAR_WR_RESP_TO_Pos)
-#define DMA_CH6_INT_CLEAR_WR_RESP_TO                     DMA_CH6_INT_CLEAR_WR_RESP_TO_Msk
-#define DMA_CH6_INT_CLEAR_WR_DATA_TO_Pos                 (10U)  /*!< Write data timeout */
-#define DMA_CH6_INT_CLEAR_WR_DATA_TO_Msk                 (0x1UL << DMA_CH6_INT_CLEAR_WR_DATA_TO_Pos)
-#define DMA_CH6_INT_CLEAR_WR_DATA_TO                     DMA_CH6_INT_CLEAR_WR_DATA_TO_Msk
-#define DMA_CH6_INT_CLEAR_WR_ADDR_TO_Pos                 (11U)  /*!< Write address timeout */
-#define DMA_CH6_INT_CLEAR_WR_ADDR_TO_Msk                 (0x1UL << DMA_CH6_INT_CLEAR_WR_ADDR_TO_Pos)
-#define DMA_CH6_INT_CLEAR_WR_ADDR_TO                     DMA_CH6_INT_CLEAR_WR_ADDR_TO_Msk
-#define DMA_CH6_INT_CLEAR_WATCHDOG_Pos                   (12U)  /*!< Watchdog event */
-#define DMA_CH6_INT_CLEAR_WATCHDOG_Msk                   (0x1UL << DMA_CH6_INT_CLEAR_WATCHDOG_Pos)
-#define DMA_CH6_INT_CLEAR_WATCHDOG                       DMA_CH6_INT_CLEAR_WATCHDOG_Msk
-
-/* Schools of DMA_CH6_INT_ENABLE */
-#define DMA_CH6_INT_ENABLE_CMD_DONE_Pos                  (0U)  /*!< Command complete */
-#define DMA_CH6_INT_ENABLE_CMD_DONE_Msk                  (0x1UL << DMA_CH6_INT_ENABLE_CMD_DONE_Pos)
-#define DMA_CH6_INT_ENABLE_CMD_DONE                      DMA_CH6_INT_ENABLE_CMD_DONE_Msk
-#define DMA_CH6_INT_ENABLE_RD_SLVERR_Pos                 (1U)  /*!< Read slave error */
-#define DMA_CH6_INT_ENABLE_RD_SLVERR_Msk                 (0x1UL << DMA_CH6_INT_ENABLE_RD_SLVERR_Pos)
-#define DMA_CH6_INT_ENABLE_RD_SLVERR                     DMA_CH6_INT_ENABLE_RD_SLVERR_Msk
-#define DMA_CH6_INT_ENABLE_WR_SLVERR_Pos                 (2U)  /*!< Write slave error */
-#define DMA_CH6_INT_ENABLE_WR_SLVERR_Msk                 (0x1UL << DMA_CH6_INT_ENABLE_WR_SLVERR_Pos)
-#define DMA_CH6_INT_ENABLE_WR_SLVERR                     DMA_CH6_INT_ENABLE_WR_SLVERR_Msk
-#define DMA_CH6_INT_ENABLE_RD_DECERR_Pos                 (3U)  /*!< Read decode error */
-#define DMA_CH6_INT_ENABLE_RD_DECERR_Msk                 (0x1UL << DMA_CH6_INT_ENABLE_RD_DECERR_Pos)
-#define DMA_CH6_INT_ENABLE_RD_DECERR                     DMA_CH6_INT_ENABLE_RD_DECERR_Msk
-#define DMA_CH6_INT_ENABLE_WR_DECERR_Pos                 (4U)  /*!< Write decode error */
-#define DMA_CH6_INT_ENABLE_WR_DECERR_Msk                 (0x1UL << DMA_CH6_INT_ENABLE_WR_DECERR_Pos)
-#define DMA_CH6_INT_ENABLE_WR_DECERR                     DMA_CH6_INT_ENABLE_WR_DECERR_Msk
-#define DMA_CH6_INT_ENABLE_FIFO_OVF_Pos                  (5U)  /*!< FIFO overflow */
-#define DMA_CH6_INT_ENABLE_FIFO_OVF_Msk                  (0x1UL << DMA_CH6_INT_ENABLE_FIFO_OVF_Pos)
-#define DMA_CH6_INT_ENABLE_FIFO_OVF                      DMA_CH6_INT_ENABLE_FIFO_OVF_Msk
-#define DMA_CH6_INT_ENABLE_FIFO_UNF_Pos                  (6U)  /*!< FIFO underflow */
-#define DMA_CH6_INT_ENABLE_FIFO_UNF_Msk                  (0x1UL << DMA_CH6_INT_ENABLE_FIFO_UNF_Pos)
-#define DMA_CH6_INT_ENABLE_FIFO_UNF                      DMA_CH6_INT_ENABLE_FIFO_UNF_Msk
-#define DMA_CH6_INT_ENABLE_RD_DATA_TO_Pos                (7U)  /*!< Read data timeout */
-#define DMA_CH6_INT_ENABLE_RD_DATA_TO_Msk                (0x1UL << DMA_CH6_INT_ENABLE_RD_DATA_TO_Pos)
-#define DMA_CH6_INT_ENABLE_RD_DATA_TO                    DMA_CH6_INT_ENABLE_RD_DATA_TO_Msk
-#define DMA_CH6_INT_ENABLE_RD_ADDR_TO_Pos                (8U)  /*!< Read address timeout */
-#define DMA_CH6_INT_ENABLE_RD_ADDR_TO_Msk                (0x1UL << DMA_CH6_INT_ENABLE_RD_ADDR_TO_Pos)
-#define DMA_CH6_INT_ENABLE_RD_ADDR_TO                    DMA_CH6_INT_ENABLE_RD_ADDR_TO_Msk
-#define DMA_CH6_INT_ENABLE_WR_RESP_TO_Pos                (9U)  /*!< Write response timeout */
-#define DMA_CH6_INT_ENABLE_WR_RESP_TO_Msk                (0x1UL << DMA_CH6_INT_ENABLE_WR_RESP_TO_Pos)
-#define DMA_CH6_INT_ENABLE_WR_RESP_TO                    DMA_CH6_INT_ENABLE_WR_RESP_TO_Msk
-#define DMA_CH6_INT_ENABLE_WR_DATA_TO_Pos                (10U)  /*!< Write data timeout */
-#define DMA_CH6_INT_ENABLE_WR_DATA_TO_Msk                (0x1UL << DMA_CH6_INT_ENABLE_WR_DATA_TO_Pos)
-#define DMA_CH6_INT_ENABLE_WR_DATA_TO                    DMA_CH6_INT_ENABLE_WR_DATA_TO_Msk
-#define DMA_CH6_INT_ENABLE_WR_ADDR_TO_Pos                (11U)  /*!< Write address timeout */
-#define DMA_CH6_INT_ENABLE_WR_ADDR_TO_Msk                (0x1UL << DMA_CH6_INT_ENABLE_WR_ADDR_TO_Pos)
-#define DMA_CH6_INT_ENABLE_WR_ADDR_TO                    DMA_CH6_INT_ENABLE_WR_ADDR_TO_Msk
-#define DMA_CH6_INT_ENABLE_WATCHDOG_Pos                  (12U)  /*!< Watchdog event */
-#define DMA_CH6_INT_ENABLE_WATCHDOG_Msk                  (0x1UL << DMA_CH6_INT_ENABLE_WATCHDOG_Pos)
-#define DMA_CH6_INT_ENABLE_WATCHDOG                      DMA_CH6_INT_ENABLE_WATCHDOG_Msk
-
-/* Schools of DMA_CH6_INT_STATUS */
-#define DMA_CH6_INT_STATUS_CMD_DONE_Pos                  (0U)  /*!< Command complete */
-#define DMA_CH6_INT_STATUS_CMD_DONE_Msk                  (0x1UL << DMA_CH6_INT_STATUS_CMD_DONE_Pos)
-#define DMA_CH6_INT_STATUS_CMD_DONE                      DMA_CH6_INT_STATUS_CMD_DONE_Msk
-#define DMA_CH6_INT_STATUS_RD_SLVERR_Pos                 (1U)  /*!< Read slave error */
-#define DMA_CH6_INT_STATUS_RD_SLVERR_Msk                 (0x1UL << DMA_CH6_INT_STATUS_RD_SLVERR_Pos)
-#define DMA_CH6_INT_STATUS_RD_SLVERR                     DMA_CH6_INT_STATUS_RD_SLVERR_Msk
-#define DMA_CH6_INT_STATUS_WR_SLVERR_Pos                 (2U)  /*!< Write slave error */
-#define DMA_CH6_INT_STATUS_WR_SLVERR_Msk                 (0x1UL << DMA_CH6_INT_STATUS_WR_SLVERR_Pos)
-#define DMA_CH6_INT_STATUS_WR_SLVERR                     DMA_CH6_INT_STATUS_WR_SLVERR_Msk
-#define DMA_CH6_INT_STATUS_RD_DECERR_Pos                 (3U)  /*!< Read decode error */
-#define DMA_CH6_INT_STATUS_RD_DECERR_Msk                 (0x1UL << DMA_CH6_INT_STATUS_RD_DECERR_Pos)
-#define DMA_CH6_INT_STATUS_RD_DECERR                     DMA_CH6_INT_STATUS_RD_DECERR_Msk
-#define DMA_CH6_INT_STATUS_WR_DECERR_Pos                 (4U)  /*!< Write decode error */
-#define DMA_CH6_INT_STATUS_WR_DECERR_Msk                 (0x1UL << DMA_CH6_INT_STATUS_WR_DECERR_Pos)
-#define DMA_CH6_INT_STATUS_WR_DECERR                     DMA_CH6_INT_STATUS_WR_DECERR_Msk
-#define DMA_CH6_INT_STATUS_FIFO_OVF_Pos                  (5U)  /*!< FIFO overflow */
-#define DMA_CH6_INT_STATUS_FIFO_OVF_Msk                  (0x1UL << DMA_CH6_INT_STATUS_FIFO_OVF_Pos)
-#define DMA_CH6_INT_STATUS_FIFO_OVF                      DMA_CH6_INT_STATUS_FIFO_OVF_Msk
-#define DMA_CH6_INT_STATUS_FIFO_UNF_Pos                  (6U)  /*!< FIFO underflow */
-#define DMA_CH6_INT_STATUS_FIFO_UNF_Msk                  (0x1UL << DMA_CH6_INT_STATUS_FIFO_UNF_Pos)
-#define DMA_CH6_INT_STATUS_FIFO_UNF                      DMA_CH6_INT_STATUS_FIFO_UNF_Msk
-#define DMA_CH6_INT_STATUS_RD_DATA_TO_Pos                (7U)  /*!< Read data timeout */
-#define DMA_CH6_INT_STATUS_RD_DATA_TO_Msk                (0x1UL << DMA_CH6_INT_STATUS_RD_DATA_TO_Pos)
-#define DMA_CH6_INT_STATUS_RD_DATA_TO                    DMA_CH6_INT_STATUS_RD_DATA_TO_Msk
-#define DMA_CH6_INT_STATUS_RD_ADDR_TO_Pos                (8U)  /*!< Read address timeout */
-#define DMA_CH6_INT_STATUS_RD_ADDR_TO_Msk                (0x1UL << DMA_CH6_INT_STATUS_RD_ADDR_TO_Pos)
-#define DMA_CH6_INT_STATUS_RD_ADDR_TO                    DMA_CH6_INT_STATUS_RD_ADDR_TO_Msk
-#define DMA_CH6_INT_STATUS_WR_RESP_TO_Pos                (9U)  /*!< Write response timeout */
-#define DMA_CH6_INT_STATUS_WR_RESP_TO_Msk                (0x1UL << DMA_CH6_INT_STATUS_WR_RESP_TO_Pos)
-#define DMA_CH6_INT_STATUS_WR_RESP_TO                    DMA_CH6_INT_STATUS_WR_RESP_TO_Msk
-#define DMA_CH6_INT_STATUS_WR_DATA_TO_Pos                (10U)  /*!< Write data timeout */
-#define DMA_CH6_INT_STATUS_WR_DATA_TO_Msk                (0x1UL << DMA_CH6_INT_STATUS_WR_DATA_TO_Pos)
-#define DMA_CH6_INT_STATUS_WR_DATA_TO                    DMA_CH6_INT_STATUS_WR_DATA_TO_Msk
-#define DMA_CH6_INT_STATUS_WR_ADDR_TO_Pos                (11U)  /*!< Write address timeout */
-#define DMA_CH6_INT_STATUS_WR_ADDR_TO_Msk                (0x1UL << DMA_CH6_INT_STATUS_WR_ADDR_TO_Pos)
-#define DMA_CH6_INT_STATUS_WR_ADDR_TO                    DMA_CH6_INT_STATUS_WR_ADDR_TO_Msk
-#define DMA_CH6_INT_STATUS_WATCHDOG_Pos                  (12U)  /*!< Watchdog event */
-#define DMA_CH6_INT_STATUS_WATCHDOG_Msk                  (0x1UL << DMA_CH6_INT_STATUS_WATCHDOG_Pos)
-#define DMA_CH6_INT_STATUS_WATCHDOG                      DMA_CH6_INT_STATUS_WATCHDOG_Msk
-
-/* Schools of DMA_CH7_CMD_TRANSFER_SIZE */
-#define DMA_CH7_CMD_TRANSFER_SIZE_SIZE_Pos               (0U)  /*!< Transfer size */
-#define DMA_CH7_CMD_TRANSFER_SIZE_SIZE_Msk               (0x3FFUL << DMA_CH7_CMD_TRANSFER_SIZE_SIZE_Pos)
-#define DMA_CH7_CMD_TRANSFER_SIZE_SIZE                   DMA_CH7_CMD_TRANSFER_SIZE_SIZE_Msk
-
-/* Schools of DMA_CH7_READ_CONFIG */
-#define DMA_CH7_READ_CONFIG_BURST_SIZE_Pos               (0U)  /*!< Burst size in bytes */
-#define DMA_CH7_READ_CONFIG_BURST_SIZE_Msk               (0x7FUL << DMA_CH7_READ_CONFIG_BURST_SIZE_Pos)
-#define DMA_CH7_READ_CONFIG_BURST_SIZE                   DMA_CH7_READ_CONFIG_BURST_SIZE_Msk
-#define DMA_CH7_READ_CONFIG_TOKEN_COUNT_Pos              (16U)  /*!< Token count */
-#define DMA_CH7_READ_CONFIG_TOKEN_COUNT_Msk              (0x3FUL << DMA_CH7_READ_CONFIG_TOKEN_COUNT_Pos)
-#define DMA_CH7_READ_CONFIG_TOKEN_COUNT                  DMA_CH7_READ_CONFIG_TOKEN_COUNT_Msk
-#define DMA_CH7_READ_CONFIG_OUTSTANDING_LIMIT_Pos        (24U)  /*!< Outstanding limit */
-#define DMA_CH7_READ_CONFIG_OUTSTANDING_LIMIT_Msk        (0xFUL << DMA_CH7_READ_CONFIG_OUTSTANDING_LIMIT_Pos)
-#define DMA_CH7_READ_CONFIG_OUTSTANDING_LIMIT            DMA_CH7_READ_CONFIG_OUTSTANDING_LIMIT_Msk
-#define DMA_CH7_READ_CONFIG_OUTSTANDING_EN_Pos           (30U)  /*!< Enable outstanding transactions */
-#define DMA_CH7_READ_CONFIG_OUTSTANDING_EN_Msk           (0x1UL << DMA_CH7_READ_CONFIG_OUTSTANDING_EN_Pos)
-#define DMA_CH7_READ_CONFIG_OUTSTANDING_EN               DMA_CH7_READ_CONFIG_OUTSTANDING_EN_Msk
-#define DMA_CH7_READ_CONFIG_ADDR_INC_Pos                 (31U)  /*!< Increment address */
-#define DMA_CH7_READ_CONFIG_ADDR_INC_Msk                 (0x1UL << DMA_CH7_READ_CONFIG_ADDR_INC_Pos)
-#define DMA_CH7_READ_CONFIG_ADDR_INC                     DMA_CH7_READ_CONFIG_ADDR_INC_Msk
-
-/* Schools of DMA_CH7_WRITE_CONFIG */
-#define DMA_CH7_WRITE_CONFIG_BURST_SIZE_Pos              (0U)  /*!< Burst size in bytes */
-#define DMA_CH7_WRITE_CONFIG_BURST_SIZE_Msk              (0x7FUL << DMA_CH7_WRITE_CONFIG_BURST_SIZE_Pos)
-#define DMA_CH7_WRITE_CONFIG_BURST_SIZE                  DMA_CH7_WRITE_CONFIG_BURST_SIZE_Msk
-#define DMA_CH7_WRITE_CONFIG_TOKEN_COUNT_Pos             (16U)  /*!< Token count */
-#define DMA_CH7_WRITE_CONFIG_TOKEN_COUNT_Msk             (0x3FUL << DMA_CH7_WRITE_CONFIG_TOKEN_COUNT_Pos)
-#define DMA_CH7_WRITE_CONFIG_TOKEN_COUNT                 DMA_CH7_WRITE_CONFIG_TOKEN_COUNT_Msk
-#define DMA_CH7_WRITE_CONFIG_OUTSTANDING_LIMIT_Pos       (24U)  /*!< Outstanding limit */
-#define DMA_CH7_WRITE_CONFIG_OUTSTANDING_LIMIT_Msk       (0xFUL << DMA_CH7_WRITE_CONFIG_OUTSTANDING_LIMIT_Pos)
-#define DMA_CH7_WRITE_CONFIG_OUTSTANDING_LIMIT           DMA_CH7_WRITE_CONFIG_OUTSTANDING_LIMIT_Msk
-#define DMA_CH7_WRITE_CONFIG_OUTSTANDING_EN_Pos          (30U)  /*!< Enable outstanding transactions */
-#define DMA_CH7_WRITE_CONFIG_OUTSTANDING_EN_Msk          (0x1UL << DMA_CH7_WRITE_CONFIG_OUTSTANDING_EN_Pos)
-#define DMA_CH7_WRITE_CONFIG_OUTSTANDING_EN              DMA_CH7_WRITE_CONFIG_OUTSTANDING_EN_Msk
-#define DMA_CH7_WRITE_CONFIG_ADDR_INC_Pos                (31U)  /*!< Increment address */
-#define DMA_CH7_WRITE_CONFIG_ADDR_INC_Msk                (0x1UL << DMA_CH7_WRITE_CONFIG_ADDR_INC_Pos)
-#define DMA_CH7_WRITE_CONFIG_ADDR_INC                    DMA_CH7_WRITE_CONFIG_ADDR_INC_Msk
-
-/* Schools of DMA_CH7_MODE_CONFIG */
-#define DMA_CH7_MODE_CONFIG_END_SWAP_Pos                 (28U)  /*!< Endianness swap mode */
-#define DMA_CH7_MODE_CONFIG_END_SWAP_Msk                 (0x3UL << DMA_CH7_MODE_CONFIG_END_SWAP_Pos)
-#define DMA_CH7_MODE_CONFIG_END_SWAP                     DMA_CH7_MODE_CONFIG_END_SWAP_Msk
-
-/* Schools of DMA_CH7_PERIPHERAL_CONFIG */
-#define DMA_CH7_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Pos      (0U)  /*!< Read peripheral ID */
-#define DMA_CH7_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Msk      (0x1FUL << DMA_CH7_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Pos)
-#define DMA_CH7_PERIPHERAL_CONFIG_RD_PERIPH_NUM          DMA_CH7_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Msk
-#define DMA_CH7_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Pos    (8U)  /*!< Read request delay */
-#define DMA_CH7_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Msk    (0x7UL << DMA_CH7_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Pos)
-#define DMA_CH7_PERIPHERAL_CONFIG_RD_PERIPH_DELAY        DMA_CH7_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Msk
-#define DMA_CH7_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Pos      (16U)  /*!< Write peripheral ID */
-#define DMA_CH7_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Msk      (0x1FUL << DMA_CH7_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Pos)
-#define DMA_CH7_PERIPHERAL_CONFIG_WR_PERIPH_NUM          DMA_CH7_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Msk
-#define DMA_CH7_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Pos    (24U)  /*!< Write request delay */
-#define DMA_CH7_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Msk    (0x7UL << DMA_CH7_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Pos)
-#define DMA_CH7_PERIPHERAL_CONFIG_WR_PERIPH_DELAY        DMA_CH7_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Msk
-
-/* Schools of DMA_CH7_AXI_ATTR */
-#define DMA_CH7_AXI_ATTR_RD_CACHE_Pos                    (0U)  /*!< Read cache attribute */
-#define DMA_CH7_AXI_ATTR_RD_CACHE_Msk                    (0xFUL << DMA_CH7_AXI_ATTR_RD_CACHE_Pos)
-#define DMA_CH7_AXI_ATTR_RD_CACHE                        DMA_CH7_AXI_ATTR_RD_CACHE_Msk
-#define DMA_CH7_AXI_ATTR_RD_PROT_Pos                     (4U)  /*!< Read protection attribute */
-#define DMA_CH7_AXI_ATTR_RD_PROT_Msk                     (0x3UL << DMA_CH7_AXI_ATTR_RD_PROT_Pos)
-#define DMA_CH7_AXI_ATTR_RD_PROT                         DMA_CH7_AXI_ATTR_RD_PROT_Msk
-#define DMA_CH7_AXI_ATTR_RD_OVERRIDE_EN_Pos              (7U)  /*!< Override read attributes */
-#define DMA_CH7_AXI_ATTR_RD_OVERRIDE_EN_Msk              (0x1UL << DMA_CH7_AXI_ATTR_RD_OVERRIDE_EN_Pos)
-#define DMA_CH7_AXI_ATTR_RD_OVERRIDE_EN                  DMA_CH7_AXI_ATTR_RD_OVERRIDE_EN_Msk
-#define DMA_CH7_AXI_ATTR_WR_CACHE_Pos                    (8U)  /*!< Write cache attribute */
-#define DMA_CH7_AXI_ATTR_WR_CACHE_Msk                    (0xFUL << DMA_CH7_AXI_ATTR_WR_CACHE_Pos)
-#define DMA_CH7_AXI_ATTR_WR_CACHE                        DMA_CH7_AXI_ATTR_WR_CACHE_Msk
-#define DMA_CH7_AXI_ATTR_WR_PROT_Pos                     (12U)  /*!< Write protection attribute */
-#define DMA_CH7_AXI_ATTR_WR_PROT_Msk                     (0x3UL << DMA_CH7_AXI_ATTR_WR_PROT_Pos)
-#define DMA_CH7_AXI_ATTR_WR_PROT                         DMA_CH7_AXI_ATTR_WR_PROT_Msk
-#define DMA_CH7_AXI_ATTR_WR_OVERRIDE_EN_Pos              (15U)  /*!< Override write attributes */
-#define DMA_CH7_AXI_ATTR_WR_OVERRIDE_EN_Msk              (0x1UL << DMA_CH7_AXI_ATTR_WR_OVERRIDE_EN_Pos)
-#define DMA_CH7_AXI_ATTR_WR_OVERRIDE_EN                  DMA_CH7_AXI_ATTR_WR_OVERRIDE_EN_Msk
-
-/* Schools of DMA_CH7_ENABLE */
-#define DMA_CH7_ENABLE_EN_Pos                            (0U)  /*!< Enable channel */
-#define DMA_CH7_ENABLE_EN_Msk                            (0x1UL << DMA_CH7_ENABLE_EN_Pos)
-#define DMA_CH7_ENABLE_EN                                DMA_CH7_ENABLE_EN_Msk
-
-/* Schools of DMA_CH7_START */
-#define DMA_CH7_START_START_Pos                          (0U)  /*!< Start pulse */
-#define DMA_CH7_START_START_Msk                          (0x1UL << DMA_CH7_START_START_Pos)
-#define DMA_CH7_START_START                              DMA_CH7_START_START_Msk
-
-/* Schools of DMA_CH7_ACTIVE_STATUS */
-#define DMA_CH7_ACTIVE_STATUS_READ_ACTIVE_Pos            (0U)  /*!< Read side active */
-#define DMA_CH7_ACTIVE_STATUS_READ_ACTIVE_Msk            (0x1UL << DMA_CH7_ACTIVE_STATUS_READ_ACTIVE_Pos)
-#define DMA_CH7_ACTIVE_STATUS_READ_ACTIVE                DMA_CH7_ACTIVE_STATUS_READ_ACTIVE_Msk
-#define DMA_CH7_ACTIVE_STATUS_WRITE_ACTIVE_Pos           (1U)  /*!< Write side active */
-#define DMA_CH7_ACTIVE_STATUS_WRITE_ACTIVE_Msk           (0x1UL << DMA_CH7_ACTIVE_STATUS_WRITE_ACTIVE_Pos)
-#define DMA_CH7_ACTIVE_STATUS_WRITE_ACTIVE               DMA_CH7_ACTIVE_STATUS_WRITE_ACTIVE_Msk
-
-/* Schools of DMA_CH7_TRANSFER_COUNT */
-#define DMA_CH7_TRANSFER_COUNT_COMMAND_COUNT_Pos         (0U)  /*!< Completed commands */
-#define DMA_CH7_TRANSFER_COUNT_COMMAND_COUNT_Msk         (0xFFFUL << DMA_CH7_TRANSFER_COUNT_COMMAND_COUNT_Pos)
-#define DMA_CH7_TRANSFER_COUNT_COMMAND_COUNT             DMA_CH7_TRANSFER_COUNT_COMMAND_COUNT_Msk
-#define DMA_CH7_TRANSFER_COUNT_PENDING_COUNT_Pos         (16U)  /*!< Pending events */
-#define DMA_CH7_TRANSFER_COUNT_PENDING_COUNT_Msk         (0xFUL << DMA_CH7_TRANSFER_COUNT_PENDING_COUNT_Pos)
-#define DMA_CH7_TRANSFER_COUNT_PENDING_COUNT             DMA_CH7_TRANSFER_COUNT_PENDING_COUNT_Msk
-
-/* Schools of DMA_CH7_INT_RAW_STATUS */
-#define DMA_CH7_INT_RAW_STATUS_CMD_DONE_Pos              (0U)  /*!< Command complete */
-#define DMA_CH7_INT_RAW_STATUS_CMD_DONE_Msk              (0x1UL << DMA_CH7_INT_RAW_STATUS_CMD_DONE_Pos)
-#define DMA_CH7_INT_RAW_STATUS_CMD_DONE                  DMA_CH7_INT_RAW_STATUS_CMD_DONE_Msk
-#define DMA_CH7_INT_RAW_STATUS_RD_SLVERR_Pos             (1U)  /*!< Read slave error */
-#define DMA_CH7_INT_RAW_STATUS_RD_SLVERR_Msk             (0x1UL << DMA_CH7_INT_RAW_STATUS_RD_SLVERR_Pos)
-#define DMA_CH7_INT_RAW_STATUS_RD_SLVERR                 DMA_CH7_INT_RAW_STATUS_RD_SLVERR_Msk
-#define DMA_CH7_INT_RAW_STATUS_WR_SLVERR_Pos             (2U)  /*!< Write slave error */
-#define DMA_CH7_INT_RAW_STATUS_WR_SLVERR_Msk             (0x1UL << DMA_CH7_INT_RAW_STATUS_WR_SLVERR_Pos)
-#define DMA_CH7_INT_RAW_STATUS_WR_SLVERR                 DMA_CH7_INT_RAW_STATUS_WR_SLVERR_Msk
-#define DMA_CH7_INT_RAW_STATUS_RD_DECERR_Pos             (3U)  /*!< Read decode error */
-#define DMA_CH7_INT_RAW_STATUS_RD_DECERR_Msk             (0x1UL << DMA_CH7_INT_RAW_STATUS_RD_DECERR_Pos)
-#define DMA_CH7_INT_RAW_STATUS_RD_DECERR                 DMA_CH7_INT_RAW_STATUS_RD_DECERR_Msk
-#define DMA_CH7_INT_RAW_STATUS_WR_DECERR_Pos             (4U)  /*!< Write decode error */
-#define DMA_CH7_INT_RAW_STATUS_WR_DECERR_Msk             (0x1UL << DMA_CH7_INT_RAW_STATUS_WR_DECERR_Pos)
-#define DMA_CH7_INT_RAW_STATUS_WR_DECERR                 DMA_CH7_INT_RAW_STATUS_WR_DECERR_Msk
-#define DMA_CH7_INT_RAW_STATUS_FIFO_OVF_Pos              (5U)  /*!< FIFO overflow */
-#define DMA_CH7_INT_RAW_STATUS_FIFO_OVF_Msk              (0x1UL << DMA_CH7_INT_RAW_STATUS_FIFO_OVF_Pos)
-#define DMA_CH7_INT_RAW_STATUS_FIFO_OVF                  DMA_CH7_INT_RAW_STATUS_FIFO_OVF_Msk
-#define DMA_CH7_INT_RAW_STATUS_FIFO_UNF_Pos              (6U)  /*!< FIFO underflow */
-#define DMA_CH7_INT_RAW_STATUS_FIFO_UNF_Msk              (0x1UL << DMA_CH7_INT_RAW_STATUS_FIFO_UNF_Pos)
-#define DMA_CH7_INT_RAW_STATUS_FIFO_UNF                  DMA_CH7_INT_RAW_STATUS_FIFO_UNF_Msk
-#define DMA_CH7_INT_RAW_STATUS_RD_DATA_TO_Pos            (7U)  /*!< Read data timeout */
-#define DMA_CH7_INT_RAW_STATUS_RD_DATA_TO_Msk            (0x1UL << DMA_CH7_INT_RAW_STATUS_RD_DATA_TO_Pos)
-#define DMA_CH7_INT_RAW_STATUS_RD_DATA_TO                DMA_CH7_INT_RAW_STATUS_RD_DATA_TO_Msk
-#define DMA_CH7_INT_RAW_STATUS_RD_ADDR_TO_Pos            (8U)  /*!< Read address timeout */
-#define DMA_CH7_INT_RAW_STATUS_RD_ADDR_TO_Msk            (0x1UL << DMA_CH7_INT_RAW_STATUS_RD_ADDR_TO_Pos)
-#define DMA_CH7_INT_RAW_STATUS_RD_ADDR_TO                DMA_CH7_INT_RAW_STATUS_RD_ADDR_TO_Msk
-#define DMA_CH7_INT_RAW_STATUS_WR_RESP_TO_Pos            (9U)  /*!< Write response timeout */
-#define DMA_CH7_INT_RAW_STATUS_WR_RESP_TO_Msk            (0x1UL << DMA_CH7_INT_RAW_STATUS_WR_RESP_TO_Pos)
-#define DMA_CH7_INT_RAW_STATUS_WR_RESP_TO                DMA_CH7_INT_RAW_STATUS_WR_RESP_TO_Msk
-#define DMA_CH7_INT_RAW_STATUS_WR_DATA_TO_Pos            (10U)  /*!< Write data timeout */
-#define DMA_CH7_INT_RAW_STATUS_WR_DATA_TO_Msk            (0x1UL << DMA_CH7_INT_RAW_STATUS_WR_DATA_TO_Pos)
-#define DMA_CH7_INT_RAW_STATUS_WR_DATA_TO                DMA_CH7_INT_RAW_STATUS_WR_DATA_TO_Msk
-#define DMA_CH7_INT_RAW_STATUS_WR_ADDR_TO_Pos            (11U)  /*!< Write address timeout */
-#define DMA_CH7_INT_RAW_STATUS_WR_ADDR_TO_Msk            (0x1UL << DMA_CH7_INT_RAW_STATUS_WR_ADDR_TO_Pos)
-#define DMA_CH7_INT_RAW_STATUS_WR_ADDR_TO                DMA_CH7_INT_RAW_STATUS_WR_ADDR_TO_Msk
-#define DMA_CH7_INT_RAW_STATUS_WATCHDOG_Pos              (12U)  /*!< Watchdog event */
-#define DMA_CH7_INT_RAW_STATUS_WATCHDOG_Msk              (0x1UL << DMA_CH7_INT_RAW_STATUS_WATCHDOG_Pos)
-#define DMA_CH7_INT_RAW_STATUS_WATCHDOG                  DMA_CH7_INT_RAW_STATUS_WATCHDOG_Msk
-
-/* Schools of DMA_CH7_INT_CLEAR */
-#define DMA_CH7_INT_CLEAR_CMD_DONE_Pos                   (0U)  /*!< Command complete */
-#define DMA_CH7_INT_CLEAR_CMD_DONE_Msk                   (0x1UL << DMA_CH7_INT_CLEAR_CMD_DONE_Pos)
-#define DMA_CH7_INT_CLEAR_CMD_DONE                       DMA_CH7_INT_CLEAR_CMD_DONE_Msk
-#define DMA_CH7_INT_CLEAR_RD_SLVERR_Pos                  (1U)  /*!< Read slave error */
-#define DMA_CH7_INT_CLEAR_RD_SLVERR_Msk                  (0x1UL << DMA_CH7_INT_CLEAR_RD_SLVERR_Pos)
-#define DMA_CH7_INT_CLEAR_RD_SLVERR                      DMA_CH7_INT_CLEAR_RD_SLVERR_Msk
-#define DMA_CH7_INT_CLEAR_WR_SLVERR_Pos                  (2U)  /*!< Write slave error */
-#define DMA_CH7_INT_CLEAR_WR_SLVERR_Msk                  (0x1UL << DMA_CH7_INT_CLEAR_WR_SLVERR_Pos)
-#define DMA_CH7_INT_CLEAR_WR_SLVERR                      DMA_CH7_INT_CLEAR_WR_SLVERR_Msk
-#define DMA_CH7_INT_CLEAR_RD_DECERR_Pos                  (3U)  /*!< Read decode error */
-#define DMA_CH7_INT_CLEAR_RD_DECERR_Msk                  (0x1UL << DMA_CH7_INT_CLEAR_RD_DECERR_Pos)
-#define DMA_CH7_INT_CLEAR_RD_DECERR                      DMA_CH7_INT_CLEAR_RD_DECERR_Msk
-#define DMA_CH7_INT_CLEAR_WR_DECERR_Pos                  (4U)  /*!< Write decode error */
-#define DMA_CH7_INT_CLEAR_WR_DECERR_Msk                  (0x1UL << DMA_CH7_INT_CLEAR_WR_DECERR_Pos)
-#define DMA_CH7_INT_CLEAR_WR_DECERR                      DMA_CH7_INT_CLEAR_WR_DECERR_Msk
-#define DMA_CH7_INT_CLEAR_FIFO_OVF_Pos                   (5U)  /*!< FIFO overflow */
-#define DMA_CH7_INT_CLEAR_FIFO_OVF_Msk                   (0x1UL << DMA_CH7_INT_CLEAR_FIFO_OVF_Pos)
-#define DMA_CH7_INT_CLEAR_FIFO_OVF                       DMA_CH7_INT_CLEAR_FIFO_OVF_Msk
-#define DMA_CH7_INT_CLEAR_FIFO_UNF_Pos                   (6U)  /*!< FIFO underflow */
-#define DMA_CH7_INT_CLEAR_FIFO_UNF_Msk                   (0x1UL << DMA_CH7_INT_CLEAR_FIFO_UNF_Pos)
-#define DMA_CH7_INT_CLEAR_FIFO_UNF                       DMA_CH7_INT_CLEAR_FIFO_UNF_Msk
-#define DMA_CH7_INT_CLEAR_RD_DATA_TO_Pos                 (7U)  /*!< Read data timeout */
-#define DMA_CH7_INT_CLEAR_RD_DATA_TO_Msk                 (0x1UL << DMA_CH7_INT_CLEAR_RD_DATA_TO_Pos)
-#define DMA_CH7_INT_CLEAR_RD_DATA_TO                     DMA_CH7_INT_CLEAR_RD_DATA_TO_Msk
-#define DMA_CH7_INT_CLEAR_RD_ADDR_TO_Pos                 (8U)  /*!< Read address timeout */
-#define DMA_CH7_INT_CLEAR_RD_ADDR_TO_Msk                 (0x1UL << DMA_CH7_INT_CLEAR_RD_ADDR_TO_Pos)
-#define DMA_CH7_INT_CLEAR_RD_ADDR_TO                     DMA_CH7_INT_CLEAR_RD_ADDR_TO_Msk
-#define DMA_CH7_INT_CLEAR_WR_RESP_TO_Pos                 (9U)  /*!< Write response timeout */
-#define DMA_CH7_INT_CLEAR_WR_RESP_TO_Msk                 (0x1UL << DMA_CH7_INT_CLEAR_WR_RESP_TO_Pos)
-#define DMA_CH7_INT_CLEAR_WR_RESP_TO                     DMA_CH7_INT_CLEAR_WR_RESP_TO_Msk
-#define DMA_CH7_INT_CLEAR_WR_DATA_TO_Pos                 (10U)  /*!< Write data timeout */
-#define DMA_CH7_INT_CLEAR_WR_DATA_TO_Msk                 (0x1UL << DMA_CH7_INT_CLEAR_WR_DATA_TO_Pos)
-#define DMA_CH7_INT_CLEAR_WR_DATA_TO                     DMA_CH7_INT_CLEAR_WR_DATA_TO_Msk
-#define DMA_CH7_INT_CLEAR_WR_ADDR_TO_Pos                 (11U)  /*!< Write address timeout */
-#define DMA_CH7_INT_CLEAR_WR_ADDR_TO_Msk                 (0x1UL << DMA_CH7_INT_CLEAR_WR_ADDR_TO_Pos)
-#define DMA_CH7_INT_CLEAR_WR_ADDR_TO                     DMA_CH7_INT_CLEAR_WR_ADDR_TO_Msk
-#define DMA_CH7_INT_CLEAR_WATCHDOG_Pos                   (12U)  /*!< Watchdog event */
-#define DMA_CH7_INT_CLEAR_WATCHDOG_Msk                   (0x1UL << DMA_CH7_INT_CLEAR_WATCHDOG_Pos)
-#define DMA_CH7_INT_CLEAR_WATCHDOG                       DMA_CH7_INT_CLEAR_WATCHDOG_Msk
-
-/* Schools of DMA_CH7_INT_ENABLE */
-#define DMA_CH7_INT_ENABLE_CMD_DONE_Pos                  (0U)  /*!< Command complete */
-#define DMA_CH7_INT_ENABLE_CMD_DONE_Msk                  (0x1UL << DMA_CH7_INT_ENABLE_CMD_DONE_Pos)
-#define DMA_CH7_INT_ENABLE_CMD_DONE                      DMA_CH7_INT_ENABLE_CMD_DONE_Msk
-#define DMA_CH7_INT_ENABLE_RD_SLVERR_Pos                 (1U)  /*!< Read slave error */
-#define DMA_CH7_INT_ENABLE_RD_SLVERR_Msk                 (0x1UL << DMA_CH7_INT_ENABLE_RD_SLVERR_Pos)
-#define DMA_CH7_INT_ENABLE_RD_SLVERR                     DMA_CH7_INT_ENABLE_RD_SLVERR_Msk
-#define DMA_CH7_INT_ENABLE_WR_SLVERR_Pos                 (2U)  /*!< Write slave error */
-#define DMA_CH7_INT_ENABLE_WR_SLVERR_Msk                 (0x1UL << DMA_CH7_INT_ENABLE_WR_SLVERR_Pos)
-#define DMA_CH7_INT_ENABLE_WR_SLVERR                     DMA_CH7_INT_ENABLE_WR_SLVERR_Msk
-#define DMA_CH7_INT_ENABLE_RD_DECERR_Pos                 (3U)  /*!< Read decode error */
-#define DMA_CH7_INT_ENABLE_RD_DECERR_Msk                 (0x1UL << DMA_CH7_INT_ENABLE_RD_DECERR_Pos)
-#define DMA_CH7_INT_ENABLE_RD_DECERR                     DMA_CH7_INT_ENABLE_RD_DECERR_Msk
-#define DMA_CH7_INT_ENABLE_WR_DECERR_Pos                 (4U)  /*!< Write decode error */
-#define DMA_CH7_INT_ENABLE_WR_DECERR_Msk                 (0x1UL << DMA_CH7_INT_ENABLE_WR_DECERR_Pos)
-#define DMA_CH7_INT_ENABLE_WR_DECERR                     DMA_CH7_INT_ENABLE_WR_DECERR_Msk
-#define DMA_CH7_INT_ENABLE_FIFO_OVF_Pos                  (5U)  /*!< FIFO overflow */
-#define DMA_CH7_INT_ENABLE_FIFO_OVF_Msk                  (0x1UL << DMA_CH7_INT_ENABLE_FIFO_OVF_Pos)
-#define DMA_CH7_INT_ENABLE_FIFO_OVF                      DMA_CH7_INT_ENABLE_FIFO_OVF_Msk
-#define DMA_CH7_INT_ENABLE_FIFO_UNF_Pos                  (6U)  /*!< FIFO underflow */
-#define DMA_CH7_INT_ENABLE_FIFO_UNF_Msk                  (0x1UL << DMA_CH7_INT_ENABLE_FIFO_UNF_Pos)
-#define DMA_CH7_INT_ENABLE_FIFO_UNF                      DMA_CH7_INT_ENABLE_FIFO_UNF_Msk
-#define DMA_CH7_INT_ENABLE_RD_DATA_TO_Pos                (7U)  /*!< Read data timeout */
-#define DMA_CH7_INT_ENABLE_RD_DATA_TO_Msk                (0x1UL << DMA_CH7_INT_ENABLE_RD_DATA_TO_Pos)
-#define DMA_CH7_INT_ENABLE_RD_DATA_TO                    DMA_CH7_INT_ENABLE_RD_DATA_TO_Msk
-#define DMA_CH7_INT_ENABLE_RD_ADDR_TO_Pos                (8U)  /*!< Read address timeout */
-#define DMA_CH7_INT_ENABLE_RD_ADDR_TO_Msk                (0x1UL << DMA_CH7_INT_ENABLE_RD_ADDR_TO_Pos)
-#define DMA_CH7_INT_ENABLE_RD_ADDR_TO                    DMA_CH7_INT_ENABLE_RD_ADDR_TO_Msk
-#define DMA_CH7_INT_ENABLE_WR_RESP_TO_Pos                (9U)  /*!< Write response timeout */
-#define DMA_CH7_INT_ENABLE_WR_RESP_TO_Msk                (0x1UL << DMA_CH7_INT_ENABLE_WR_RESP_TO_Pos)
-#define DMA_CH7_INT_ENABLE_WR_RESP_TO                    DMA_CH7_INT_ENABLE_WR_RESP_TO_Msk
-#define DMA_CH7_INT_ENABLE_WR_DATA_TO_Pos                (10U)  /*!< Write data timeout */
-#define DMA_CH7_INT_ENABLE_WR_DATA_TO_Msk                (0x1UL << DMA_CH7_INT_ENABLE_WR_DATA_TO_Pos)
-#define DMA_CH7_INT_ENABLE_WR_DATA_TO                    DMA_CH7_INT_ENABLE_WR_DATA_TO_Msk
-#define DMA_CH7_INT_ENABLE_WR_ADDR_TO_Pos                (11U)  /*!< Write address timeout */
-#define DMA_CH7_INT_ENABLE_WR_ADDR_TO_Msk                (0x1UL << DMA_CH7_INT_ENABLE_WR_ADDR_TO_Pos)
-#define DMA_CH7_INT_ENABLE_WR_ADDR_TO                    DMA_CH7_INT_ENABLE_WR_ADDR_TO_Msk
-#define DMA_CH7_INT_ENABLE_WATCHDOG_Pos                  (12U)  /*!< Watchdog event */
-#define DMA_CH7_INT_ENABLE_WATCHDOG_Msk                  (0x1UL << DMA_CH7_INT_ENABLE_WATCHDOG_Pos)
-#define DMA_CH7_INT_ENABLE_WATCHDOG                      DMA_CH7_INT_ENABLE_WATCHDOG_Msk
-
-/* Schools of DMA_CH7_INT_STATUS */
-#define DMA_CH7_INT_STATUS_CMD_DONE_Pos                  (0U)  /*!< Command complete */
-#define DMA_CH7_INT_STATUS_CMD_DONE_Msk                  (0x1UL << DMA_CH7_INT_STATUS_CMD_DONE_Pos)
-#define DMA_CH7_INT_STATUS_CMD_DONE                      DMA_CH7_INT_STATUS_CMD_DONE_Msk
-#define DMA_CH7_INT_STATUS_RD_SLVERR_Pos                 (1U)  /*!< Read slave error */
-#define DMA_CH7_INT_STATUS_RD_SLVERR_Msk                 (0x1UL << DMA_CH7_INT_STATUS_RD_SLVERR_Pos)
-#define DMA_CH7_INT_STATUS_RD_SLVERR                     DMA_CH7_INT_STATUS_RD_SLVERR_Msk
-#define DMA_CH7_INT_STATUS_WR_SLVERR_Pos                 (2U)  /*!< Write slave error */
-#define DMA_CH7_INT_STATUS_WR_SLVERR_Msk                 (0x1UL << DMA_CH7_INT_STATUS_WR_SLVERR_Pos)
-#define DMA_CH7_INT_STATUS_WR_SLVERR                     DMA_CH7_INT_STATUS_WR_SLVERR_Msk
-#define DMA_CH7_INT_STATUS_RD_DECERR_Pos                 (3U)  /*!< Read decode error */
-#define DMA_CH7_INT_STATUS_RD_DECERR_Msk                 (0x1UL << DMA_CH7_INT_STATUS_RD_DECERR_Pos)
-#define DMA_CH7_INT_STATUS_RD_DECERR                     DMA_CH7_INT_STATUS_RD_DECERR_Msk
-#define DMA_CH7_INT_STATUS_WR_DECERR_Pos                 (4U)  /*!< Write decode error */
-#define DMA_CH7_INT_STATUS_WR_DECERR_Msk                 (0x1UL << DMA_CH7_INT_STATUS_WR_DECERR_Pos)
-#define DMA_CH7_INT_STATUS_WR_DECERR                     DMA_CH7_INT_STATUS_WR_DECERR_Msk
-#define DMA_CH7_INT_STATUS_FIFO_OVF_Pos                  (5U)  /*!< FIFO overflow */
-#define DMA_CH7_INT_STATUS_FIFO_OVF_Msk                  (0x1UL << DMA_CH7_INT_STATUS_FIFO_OVF_Pos)
-#define DMA_CH7_INT_STATUS_FIFO_OVF                      DMA_CH7_INT_STATUS_FIFO_OVF_Msk
-#define DMA_CH7_INT_STATUS_FIFO_UNF_Pos                  (6U)  /*!< FIFO underflow */
-#define DMA_CH7_INT_STATUS_FIFO_UNF_Msk                  (0x1UL << DMA_CH7_INT_STATUS_FIFO_UNF_Pos)
-#define DMA_CH7_INT_STATUS_FIFO_UNF                      DMA_CH7_INT_STATUS_FIFO_UNF_Msk
-#define DMA_CH7_INT_STATUS_RD_DATA_TO_Pos                (7U)  /*!< Read data timeout */
-#define DMA_CH7_INT_STATUS_RD_DATA_TO_Msk                (0x1UL << DMA_CH7_INT_STATUS_RD_DATA_TO_Pos)
-#define DMA_CH7_INT_STATUS_RD_DATA_TO                    DMA_CH7_INT_STATUS_RD_DATA_TO_Msk
-#define DMA_CH7_INT_STATUS_RD_ADDR_TO_Pos                (8U)  /*!< Read address timeout */
-#define DMA_CH7_INT_STATUS_RD_ADDR_TO_Msk                (0x1UL << DMA_CH7_INT_STATUS_RD_ADDR_TO_Pos)
-#define DMA_CH7_INT_STATUS_RD_ADDR_TO                    DMA_CH7_INT_STATUS_RD_ADDR_TO_Msk
-#define DMA_CH7_INT_STATUS_WR_RESP_TO_Pos                (9U)  /*!< Write response timeout */
-#define DMA_CH7_INT_STATUS_WR_RESP_TO_Msk                (0x1UL << DMA_CH7_INT_STATUS_WR_RESP_TO_Pos)
-#define DMA_CH7_INT_STATUS_WR_RESP_TO                    DMA_CH7_INT_STATUS_WR_RESP_TO_Msk
-#define DMA_CH7_INT_STATUS_WR_DATA_TO_Pos                (10U)  /*!< Write data timeout */
-#define DMA_CH7_INT_STATUS_WR_DATA_TO_Msk                (0x1UL << DMA_CH7_INT_STATUS_WR_DATA_TO_Pos)
-#define DMA_CH7_INT_STATUS_WR_DATA_TO                    DMA_CH7_INT_STATUS_WR_DATA_TO_Msk
-#define DMA_CH7_INT_STATUS_WR_ADDR_TO_Pos                (11U)  /*!< Write address timeout */
-#define DMA_CH7_INT_STATUS_WR_ADDR_TO_Msk                (0x1UL << DMA_CH7_INT_STATUS_WR_ADDR_TO_Pos)
-#define DMA_CH7_INT_STATUS_WR_ADDR_TO                    DMA_CH7_INT_STATUS_WR_ADDR_TO_Msk
-#define DMA_CH7_INT_STATUS_WATCHDOG_Pos                  (12U)  /*!< Watchdog event */
-#define DMA_CH7_INT_STATUS_WATCHDOG_Msk                  (0x1UL << DMA_CH7_INT_STATUS_WATCHDOG_Pos)
-#define DMA_CH7_INT_STATUS_WATCHDOG                      DMA_CH7_INT_STATUS_WATCHDOG_Msk
-
-/* Schools of DMA_CORE_PRIORITY_CONFIG */
-#define DMA_CORE_PRIORITY_CONFIG_READ_HIGH_Pos           (4U)  /*!< Read high priority */
-#define DMA_CORE_PRIORITY_CONFIG_READ_HIGH_Msk           (0xFUL << DMA_CORE_PRIORITY_CONFIG_READ_HIGH_Pos)
-#define DMA_CORE_PRIORITY_CONFIG_READ_HIGH               DMA_CORE_PRIORITY_CONFIG_READ_HIGH_Msk
-#define DMA_CORE_PRIORITY_CONFIG_WRITE_HIGH_Pos          (12U)  /*!< Write high priority */
-#define DMA_CORE_PRIORITY_CONFIG_WRITE_HIGH_Msk          (0xFUL << DMA_CORE_PRIORITY_CONFIG_WRITE_HIGH_Pos)
-#define DMA_CORE_PRIORITY_CONFIG_WRITE_HIGH              DMA_CORE_PRIORITY_CONFIG_WRITE_HIGH_Msk
-
-/* Schools of DMA_CORE_CHANNEL_START */
-#define DMA_CORE_CHANNEL_START_CHANNELS_Pos              (0U)  /*!< Channel start mask */
-#define DMA_CORE_CHANNEL_START_CHANNELS_Msk              (0xFFUL << DMA_CORE_CHANNEL_START_CHANNELS_Pos)
-#define DMA_CORE_CHANNEL_START_CHANNELS                  DMA_CORE_CHANNEL_START_CHANNELS_Msk
-
-/* Schools of DMA_PERIPHERAL_RX_REQUEST */
-#define DMA_PERIPHERAL_RX_REQUEST_REQUEST_Pos            (1U)  /*!< Peripheral IDs 1..31 */
-#define DMA_PERIPHERAL_RX_REQUEST_REQUEST_Msk            (0x7FFFFFFFUL << DMA_PERIPHERAL_RX_REQUEST_REQUEST_Pos)
-#define DMA_PERIPHERAL_RX_REQUEST_REQUEST                DMA_PERIPHERAL_RX_REQUEST_REQUEST_Msk
-
-/* Schools of DMA_PERIPHERAL_TX_REQUEST */
-#define DMA_PERIPHERAL_TX_REQUEST_REQUEST_Pos            (1U)  /*!< Peripheral IDs 1..31 */
-#define DMA_PERIPHERAL_TX_REQUEST_REQUEST_Msk            (0x7FFFFFFFUL << DMA_PERIPHERAL_TX_REQUEST_REQUEST_Pos)
-#define DMA_PERIPHERAL_TX_REQUEST_REQUEST                DMA_PERIPHERAL_TX_REQUEST_REQUEST_Msk
-
-/* Schools of DMA_CORE_IDLE_STATUS */
-#define DMA_CORE_IDLE_STATUS_IDLE_Pos                    (0U)  /*!< All channels idle */
-#define DMA_CORE_IDLE_STATUS_IDLE_Msk                    (0x1UL << DMA_CORE_IDLE_STATUS_IDLE_Pos)
-#define DMA_CORE_IDLE_STATUS_IDLE                        DMA_CORE_IDLE_STATUS_IDLE_Msk
-
-/* Schools of RNG_REC */
+/* Bit definitions for AES_VERSION */
+#define AES_VERSION_VERSION_Pos     (0U)  /*!< AES module revision number */
+#define AES_VERSION_VERSION_Msk     (0xFFFFFFFFUL << AES_VERSION_VERSION_Pos)
+#define AES_VERSION_VERSION         AES_VERSION_VERSION_Msk
+
+/* Bit definitions for AES_CTRL */
+#define AES_CTRL_CIPHER_EN_Pos      (0U)  /*!< Start encryption (self-clearing) */
+#define AES_CTRL_CIPHER_EN_Msk      (0x1UL << AES_CTRL_CIPHER_EN_Pos)
+#define AES_CTRL_CIPHER_EN          AES_CTRL_CIPHER_EN_Msk
+#define AES_CTRL_DECIPHER_EN_Pos    (1U)  /*!< Start decryption (self-clearing) */
+#define AES_CTRL_DECIPHER_EN_Msk    (0x1UL << AES_CTRL_DECIPHER_EN_Pos)
+#define AES_CTRL_DECIPHER_EN        AES_CTRL_DECIPHER_EN_Msk
+#define AES_CTRL_CHAIN_EN_Pos       (2U)  /*!< Chained operation enable: 0=load IV/CTR, 1=continue internal state */
+#define AES_CTRL_CHAIN_EN_Msk       (0x1UL << AES_CTRL_CHAIN_EN_Pos)
+#define AES_CTRL_CHAIN_EN           AES_CTRL_CHAIN_EN_Msk
+#define AES_CTRL_MODE_Pos           (3U)  /*!< Mode: 000=ECB, 001=CBC, 010=CFB, 011=OFB, 100=CTR */
+#define AES_CTRL_MODE_Msk           (0x7UL << AES_CTRL_MODE_Pos)
+#define AES_CTRL_MODE               AES_CTRL_MODE_Msk
+
+/* Bit definitions for AES_STATUS */
+#define AES_STATUS_READY_Pos        (0U)  /*!< Module ready: 0=processing, 1=idle or complete */
+#define AES_STATUS_READY_Msk        (0x1UL << AES_STATUS_READY_Pos)
+#define AES_STATUS_READY            AES_STATUS_READY_Msk
+#define AES_STATUS_DONE_INT_Pos     (1U)  /*!< Operation complete interrupt status */
+#define AES_STATUS_DONE_INT_Msk     (0x1UL << AES_STATUS_DONE_INT_Pos)
+#define AES_STATUS_DONE_INT         AES_STATUS_DONE_INT_Msk
+
+/* Bit definitions for AES_KEY0 */
+#define AES_KEY0_KEY_WORD0_Pos      (0U)  /*!< Key word 0 (bits [31:0]) */
+#define AES_KEY0_KEY_WORD0_Msk      (0xFFFFFFFFUL << AES_KEY0_KEY_WORD0_Pos)
+#define AES_KEY0_KEY_WORD0          AES_KEY0_KEY_WORD0_Msk
+
+/* Bit definitions for AES_KEY1 */
+#define AES_KEY1_KEY_WORD1_Pos      (0U)  /*!< Key word 1 (bits [63:32]) */
+#define AES_KEY1_KEY_WORD1_Msk      (0xFFFFFFFFUL << AES_KEY1_KEY_WORD1_Pos)
+#define AES_KEY1_KEY_WORD1          AES_KEY1_KEY_WORD1_Msk
+
+/* Bit definitions for AES_KEY2 */
+#define AES_KEY2_KEY_WORD2_Pos      (0U)  /*!< Key word 2 (bits [95:64]) */
+#define AES_KEY2_KEY_WORD2_Msk      (0xFFFFFFFFUL << AES_KEY2_KEY_WORD2_Pos)
+#define AES_KEY2_KEY_WORD2          AES_KEY2_KEY_WORD2_Msk
+
+/* Bit definitions for AES_KEY3 */
+#define AES_KEY3_KEY_WORD3_Pos      (0U)  /*!< Key word 3 (bits [127:96]) */
+#define AES_KEY3_KEY_WORD3_Msk      (0xFFFFFFFFUL << AES_KEY3_KEY_WORD3_Pos)
+#define AES_KEY3_KEY_WORD3          AES_KEY3_KEY_WORD3_Msk
+
+/* Bit definitions for AES_IV0 */
+#define AES_IV0_IV_WORD0_Pos        (0U)  /*!< Initialization vector word 0 (bits [31:0]) */
+#define AES_IV0_IV_WORD0_Msk        (0xFFFFFFFFUL << AES_IV0_IV_WORD0_Pos)
+#define AES_IV0_IV_WORD0            AES_IV0_IV_WORD0_Msk
+
+/* Bit definitions for AES_IV1 */
+#define AES_IV1_IV_WORD1_Pos        (0U)  /*!< Initialization vector word 1 (bits [63:32]) */
+#define AES_IV1_IV_WORD1_Msk        (0xFFFFFFFFUL << AES_IV1_IV_WORD1_Pos)
+#define AES_IV1_IV_WORD1            AES_IV1_IV_WORD1_Msk
+
+/* Bit definitions for AES_IV2 */
+#define AES_IV2_IV_WORD2_Pos        (0U)  /*!< Initialization vector word 2 (bits [95:64]) */
+#define AES_IV2_IV_WORD2_Msk        (0xFFFFFFFFUL << AES_IV2_IV_WORD2_Pos)
+#define AES_IV2_IV_WORD2            AES_IV2_IV_WORD2_Msk
+
+/* Bit definitions for AES_IV3 */
+#define AES_IV3_IV_WORD3_Pos        (0U)  /*!< Initialization vector word 3 (bits [127:96]) */
+#define AES_IV3_IV_WORD3_Msk        (0xFFFFFFFFUL << AES_IV3_IV_WORD3_Pos)
+#define AES_IV3_IV_WORD3            AES_IV3_IV_WORD3_Msk
+
+/* Bit definitions for AES_DIN0 */
+#define AES_DIN0_DIN_WORD0_Pos      (0U)  /*!< Input data word 0 (bits [31:0]) */
+#define AES_DIN0_DIN_WORD0_Msk      (0xFFFFFFFFUL << AES_DIN0_DIN_WORD0_Pos)
+#define AES_DIN0_DIN_WORD0          AES_DIN0_DIN_WORD0_Msk
+
+/* Bit definitions for AES_DIN1 */
+#define AES_DIN1_DIN_WORD1_Pos      (0U)  /*!< Input data word 1 (bits [63:32]) */
+#define AES_DIN1_DIN_WORD1_Msk      (0xFFFFFFFFUL << AES_DIN1_DIN_WORD1_Pos)
+#define AES_DIN1_DIN_WORD1          AES_DIN1_DIN_WORD1_Msk
+
+/* Bit definitions for AES_DIN2 */
+#define AES_DIN2_DIN_WORD2_Pos      (0U)  /*!< Input data word 2 (bits [95:64]) */
+#define AES_DIN2_DIN_WORD2_Msk      (0xFFFFFFFFUL << AES_DIN2_DIN_WORD2_Pos)
+#define AES_DIN2_DIN_WORD2          AES_DIN2_DIN_WORD2_Msk
+
+/* Bit definitions for AES_DIN3 */
+#define AES_DIN3_DIN_WORD3_Pos      (0U)  /*!< Input data word 3 (bits [127:96]) */
+#define AES_DIN3_DIN_WORD3_Msk      (0xFFFFFFFFUL << AES_DIN3_DIN_WORD3_Pos)
+#define AES_DIN3_DIN_WORD3          AES_DIN3_DIN_WORD3_Msk
+
+/* Bit definitions for AES_DOUT0 */
+#define AES_DOUT0_DOUT_WORD0_Pos    (0U)  /*!< Output data word 0 (bits [31:0]) */
+#define AES_DOUT0_DOUT_WORD0_Msk    (0xFFFFFFFFUL << AES_DOUT0_DOUT_WORD0_Pos)
+#define AES_DOUT0_DOUT_WORD0        AES_DOUT0_DOUT_WORD0_Msk
+
+/* Bit definitions for AES_DOUT1 */
+#define AES_DOUT1_DOUT_WORD1_Pos    (0U)  /*!< Output data word 1 (bits [63:32]) */
+#define AES_DOUT1_DOUT_WORD1_Msk    (0xFFFFFFFFUL << AES_DOUT1_DOUT_WORD1_Pos)
+#define AES_DOUT1_DOUT_WORD1        AES_DOUT1_DOUT_WORD1_Msk
+
+/* Bit definitions for AES_DOUT2 */
+#define AES_DOUT2_DOUT_WORD2_Pos    (0U)  /*!< Output data word 2 (bits [95:64]) */
+#define AES_DOUT2_DOUT_WORD2_Msk    (0xFFFFFFFFUL << AES_DOUT2_DOUT_WORD2_Pos)
+#define AES_DOUT2_DOUT_WORD2        AES_DOUT2_DOUT_WORD2_Msk
+
+/* Bit definitions for AES_DOUT3 */
+#define AES_DOUT3_DOUT_WORD3_Pos    (0U)  /*!< Output data word 3 (bits [127:96]) */
+#define AES_DOUT3_DOUT_WORD3_Msk    (0xFFFFFFFFUL << AES_DOUT3_DOUT_WORD3_Pos)
+#define AES_DOUT3_DOUT_WORD3        AES_DOUT3_DOUT_WORD3_Msk
+
+/* Bit definitions for AES_CTR0 */
+#define AES_CTR0_CTR_WORD0_Pos      (0U)  /*!< Counter word 0 (CTR mode); bits [3:0] select CFB segment size */
+#define AES_CTR0_CTR_WORD0_Msk      (0xFFFFFFFFUL << AES_CTR0_CTR_WORD0_Pos)
+#define AES_CTR0_CTR_WORD0          AES_CTR0_CTR_WORD0_Msk
+
+/* Bit definitions for AES_CTR1 */
+#define AES_CTR1_CTR_WORD1_Pos      (0U)  /*!< Counter word 1 (bits [63:32]) */
+#define AES_CTR1_CTR_WORD1_Msk      (0xFFFFFFFFUL << AES_CTR1_CTR_WORD1_Pos)
+#define AES_CTR1_CTR_WORD1          AES_CTR1_CTR_WORD1_Msk
+
+/* Bit definitions for AES_CTR2 */
+#define AES_CTR2_CTR_WORD2_Pos      (0U)  /*!< Counter word 2 (bits [95:64]) */
+#define AES_CTR2_CTR_WORD2_Msk      (0xFFFFFFFFUL << AES_CTR2_CTR_WORD2_Pos)
+#define AES_CTR2_CTR_WORD2          AES_CTR2_CTR_WORD2_Msk
+
+/* Bit definitions for AES_CTR3 */
+#define AES_CTR3_CTR_WORD3_Pos      (0U)  /*!< Counter word 3 (bits [127:96]) */
+#define AES_CTR3_CTR_WORD3_Msk      (0xFFFFFFFFUL << AES_CTR3_CTR_WORD3_Pos)
+#define AES_CTR3_CTR_WORD3          AES_CTR3_CTR_WORD3_Msk
+
+/* Bit definitions for QSPI_TX */
+#define QSPI_TX_TX_DATA_Pos                   (0U)  /*!< Transmit data word; first byte sent is in bits [7:0] */
+#define QSPI_TX_TX_DATA_Msk                   (0xFFFFFFFFUL << QSPI_TX_TX_DATA_Pos)
+#define QSPI_TX_TX_DATA                       QSPI_TX_TX_DATA_Msk
+
+/* Bit definitions for QSPI_CCR */
+#define QSPI_CCR_INST_Pos                     (0U)  /*!< 8-bit instruction opcode */
+#define QSPI_CCR_INST_Msk                     (0xFFUL << QSPI_CCR_INST_Pos)
+#define QSPI_CCR_INST                         QSPI_CCR_INST_Msk
+#define QSPI_CCR_INST_MODE_Pos                (8U)  /*!< Instruction phase width: 00=none, 01=1-line, 10=2-line, 11=4-line */
+#define QSPI_CCR_INST_MODE_Msk                (0x3UL << QSPI_CCR_INST_MODE_Pos)
+#define QSPI_CCR_INST_MODE                    QSPI_CCR_INST_MODE_Msk
+#define QSPI_CCR_ADDR_MODE_Pos                (10U)  /*!< Address phase width: 00=none, 01=1-line, 10=2-line, 11=4-line */
+#define QSPI_CCR_ADDR_MODE_Msk                (0x3UL << QSPI_CCR_ADDR_MODE_Pos)
+#define QSPI_CCR_ADDR_MODE                    QSPI_CCR_ADDR_MODE_Msk
+#define QSPI_CCR_ADSIZE_Pos                   (12U)  /*!< Address size: 00=1B, 01=2B, 10=3B, 11=4B */
+#define QSPI_CCR_ADSIZE_Msk                   (0x3UL << QSPI_CCR_ADSIZE_Pos)
+#define QSPI_CCR_ADSIZE                       QSPI_CCR_ADSIZE_Msk
+#define QSPI_CCR_ALT_MODE_Pos                 (14U)  /*!< Alternate-byte phase width: 00=none, 01=1-line, 10=2-line, 11=4-line */
+#define QSPI_CCR_ALT_MODE_Msk                 (0x3UL << QSPI_CCR_ALT_MODE_Pos)
+#define QSPI_CCR_ALT_MODE                     QSPI_CCR_ALT_MODE_Msk
+#define QSPI_CCR_ABSIZE_Pos                   (16U)  /*!< Alternate-byte size: 00=1B, 01=2B, 10=3B, 11=4B */
+#define QSPI_CCR_ABSIZE_Msk                   (0x3UL << QSPI_CCR_ABSIZE_Pos)
+#define QSPI_CCR_ABSIZE                       QSPI_CCR_ABSIZE_Msk
+#define QSPI_CCR_DCYC_Pos                     (18U)  /*!< Dummy-cycle count (0-31) */
+#define QSPI_CCR_DCYC_Msk                     (0x1FUL << QSPI_CCR_DCYC_Pos)
+#define QSPI_CCR_DCYC                         QSPI_CCR_DCYC_Msk
+#define QSPI_CCR_DATA_MODE_Pos                (23U)  /*!< Data phase width: 00=none, 01=1-line, 10=2-line, 11=4-line */
+#define QSPI_CCR_DATA_MODE_Msk                (0x3UL << QSPI_CCR_DATA_MODE_Pos)
+#define QSPI_CCR_DATA_MODE                    QSPI_CCR_DATA_MODE_Msk
+#define QSPI_CCR_RX_EN_Pos                    (25U)  /*!< Data direction: 0=transmit (TX), 1=receive (RX) */
+#define QSPI_CCR_RX_EN_Msk                    (0x1UL << QSPI_CCR_RX_EN_Pos)
+#define QSPI_CCR_RX_EN                        QSPI_CCR_RX_EN_Msk
+#define QSPI_CCR_SIOO_Pos                     (26U)  /*!< Send instruction only once: 0=every command, 1=first command only */
+#define QSPI_CCR_SIOO_Msk                     (0x1UL << QSPI_CCR_SIOO_Pos)
+#define QSPI_CCR_SIOO                         QSPI_CCR_SIOO_Msk
+
+/* Bit definitions for QSPI_DLR */
+#define QSPI_DLR_DATA_LEN_Pos                 (0U)  /*!< Number of data bytes minus 1 (0xFFFFFFFF=undefined length) */
+#define QSPI_DLR_DATA_LEN_Msk                 (0xFFFFFFFFUL << QSPI_DLR_DATA_LEN_Pos)
+#define QSPI_DLR_DATA_LEN                     QSPI_DLR_DATA_LEN_Msk
+
+/* Bit definitions for QSPI_AR */
+#define QSPI_AR_ADDR_Pos                      (0U)  /*!< Address sent in the address phase */
+#define QSPI_AR_ADDR_Msk                      (0xFFFFFFFFUL << QSPI_AR_ADDR_Pos)
+#define QSPI_AR_ADDR                          QSPI_AR_ADDR_Msk
+
+/* Bit definitions for QSPI_ABR */
+#define QSPI_ABR_ALT_BYTE_Pos                 (0U)  /*!< Alternate bytes sent in the alternate-byte phase */
+#define QSPI_ABR_ALT_BYTE_Msk                 (0xFFFFFFFFUL << QSPI_ABR_ALT_BYTE_Pos)
+#define QSPI_ABR_ALT_BYTE                     QSPI_ABR_ALT_BYTE_Msk
+
+/* Bit definitions for QSPI_SSR */
+#define QSPI_SSR_SS_Pos                       (0U)  /*!< Active-low one-hot slave select vector (keep reset 0b10 for QSSN) */
+#define QSPI_SSR_SS_Msk                       (0x3UL << QSPI_SSR_SS_Pos)
+#define QSPI_SSR_SS                           QSPI_SSR_SS_Msk
+
+/* Bit definitions for QSPI_SMR */
+#define QSPI_SMR_STATUS_MASK_Pos              (0U)  /*!< Mask for received status bits in auto-polling mode */
+#define QSPI_SMR_STATUS_MASK_Msk              (0xFFFFUL << QSPI_SMR_STATUS_MASK_Pos)
+#define QSPI_SMR_STATUS_MASK                  QSPI_SMR_STATUS_MASK_Msk
+
+/* Bit definitions for QSPI_SMPR */
+#define QSPI_SMPR_STATUS_MATCH_Pos            (0U)  /*!< Expected match pattern in auto-polling mode */
+#define QSPI_SMPR_STATUS_MATCH_Msk            (0xFFFFUL << QSPI_SMPR_STATUS_MATCH_Pos)
+#define QSPI_SMPR_STATUS_MATCH                QSPI_SMPR_STATUS_MATCH_Msk
+
+/* Bit definitions for QSPI_CFG */
+#define QSPI_CFG_CPOL_Pos                     (0U)  /*!< Clock polarity: 0=idle low, 1=idle high (match CPHA) */
+#define QSPI_CFG_CPOL_Msk                     (0x1UL << QSPI_CFG_CPOL_Pos)
+#define QSPI_CFG_CPOL                         QSPI_CFG_CPOL_Msk
+#define QSPI_CFG_CPHA_Pos                     (1U)  /*!< Clock phase: 0=sample leading edge, 1=sample trailing edge (match CPOL) */
+#define QSPI_CFG_CPHA_Msk                     (0x1UL << QSPI_CFG_CPHA_Pos)
+#define QSPI_CFG_CPHA                         QSPI_CFG_CPHA_Msk
+#define QSPI_CFG_DDR_Pos                      (2U)  /*!< Data rate: 00=SDR all, 01=SDR inst/DDR rest, 11=DDR all */
+#define QSPI_CFG_DDR_Msk                      (0x3UL << QSPI_CFG_DDR_Pos)
+#define QSPI_CFG_DDR                          QSPI_CFG_DDR_Msk
+#define QSPI_CFG_FMODE_Pos                    (4U)  /*!< Functional mode: 01=indirect, 10=auto-polling, 11=memory-mapped */
+#define QSPI_CFG_FMODE_Msk                    (0x3UL << QSPI_CFG_FMODE_Pos)
+#define QSPI_CFG_FMODE                        QSPI_CFG_FMODE_Msk
+#define QSPI_CFG_STATUS_MMODE_Pos             (6U)  /*!< Polling match mode: 0=AND all bits, 1=OR any bit */
+#define QSPI_CFG_STATUS_MMODE_Msk             (0x1UL << QSPI_CFG_STATUS_MMODE_Pos)
+#define QSPI_CFG_STATUS_MMODE                 QSPI_CFG_STATUS_MMODE_Msk
+#define QSPI_CFG_DMA_EN_Pos                   (7U)  /*!< DMA enable in indirect mode */
+#define QSPI_CFG_DMA_EN_Msk                   (0x1UL << QSPI_CFG_DMA_EN_Pos)
+#define QSPI_CFG_DMA_EN                       QSPI_CFG_DMA_EN_Msk
+#define QSPI_CFG_TC_EN_Pos                    (8U)  /*!< Memory-mapped timeout counter enable */
+#define QSPI_CFG_TC_EN_Msk                    (0x1UL << QSPI_CFG_TC_EN_Pos)
+#define QSPI_CFG_TC_EN                        QSPI_CFG_TC_EN_Msk
+#define QSPI_CFG_WRAP_Pos                     (10U)  /*!< Wrap size: 000=8B, 001=16B, 010=32B, 011=64B, 1xx=continuous */
+#define QSPI_CFG_WRAP_Msk                     (0x7UL << QSPI_CFG_WRAP_Pos)
+#define QSPI_CFG_WRAP                         QSPI_CFG_WRAP_Msk
+#define QSPI_CFG_SSHIFT_Pos                   (13U)  /*!< Sample shift (+0.5 SCK delay; keep 0 in DDR mode) */
+#define QSPI_CFG_SSHIFT_Msk                   (0x1UL << QSPI_CFG_SSHIFT_Pos)
+#define QSPI_CFG_SSHIFT                       QSPI_CFG_SSHIFT_Msk
+#define QSPI_CFG_DDR_SSHIFT_Pos               (14U)  /*!< DDR receive sample shift in half SCK cycles */
+#define QSPI_CFG_DDR_SSHIFT_Msk               (0x3UL << QSPI_CFG_DDR_SSHIFT_Pos)
+#define QSPI_CFG_DDR_SSHIFT                   QSPI_CFG_DDR_SSHIFT_Msk
+#define QSPI_CFG_CSBOUND_Pos                  (16U)  /*!< Chip-select boundary 2^N bytes in memory-mapped mode (0=off, >=3) */
+#define QSPI_CFG_CSBOUND_Msk                  (0x1FUL << QSPI_CFG_CSBOUND_Pos)
+#define QSPI_CFG_CSBOUND                      QSPI_CFG_CSBOUND_Msk
+
+/* Bit definitions for QSPI_CAR */
+#define QSPI_CAR_ABORT_Pos                    (0U)  /*!< Abort active sequence and flush FIFOs (self-clearing) */
+#define QSPI_CAR_ABORT_Msk                    (0x1UL << QSPI_CAR_ABORT_Pos)
+#define QSPI_CAR_ABORT                        QSPI_CAR_ABORT_Msk
+
+/* Bit definitions for QSPI_STT */
+#define QSPI_STT_BUSY_Pos                     (0U)  /*!< Command sequence active flag */
+#define QSPI_STT_BUSY_Msk                     (0x1UL << QSPI_STT_BUSY_Pos)
+#define QSPI_STT_BUSY                         QSPI_STT_BUSY_Msk
+
+/* Bit definitions for QSPI_IMR */
+#define QSPI_IMR_SMIM_Pos                     (0U)  /*!< Status match interrupt mask */
+#define QSPI_IMR_SMIM_Msk                     (0x1UL << QSPI_IMR_SMIM_Pos)
+#define QSPI_IMR_SMIM                         QSPI_IMR_SMIM_Msk
+#define QSPI_IMR_TCIM_Pos                     (1U)  /*!< Transfer complete interrupt mask */
+#define QSPI_IMR_TCIM_Msk                     (0x1UL << QSPI_IMR_TCIM_Pos)
+#define QSPI_IMR_TCIM                         QSPI_IMR_TCIM_Msk
+#define QSPI_IMR_TXFF_FULL_IM_Pos             (3U)  /*!< TX FIFO full interrupt mask */
+#define QSPI_IMR_TXFF_FULL_IM_Msk             (0x1UL << QSPI_IMR_TXFF_FULL_IM_Pos)
+#define QSPI_IMR_TXFF_FULL_IM                 QSPI_IMR_TXFF_FULL_IM_Msk
+#define QSPI_IMR_TXFF_EMPTY_IM_Pos            (4U)  /*!< TX FIFO empty interrupt mask */
+#define QSPI_IMR_TXFF_EMPTY_IM_Msk            (0x1UL << QSPI_IMR_TXFF_EMPTY_IM_Pos)
+#define QSPI_IMR_TXFF_EMPTY_IM                QSPI_IMR_TXFF_EMPTY_IM_Msk
+#define QSPI_IMR_RXFF_FULL_IM_Pos             (5U)  /*!< RX FIFO full interrupt mask */
+#define QSPI_IMR_RXFF_FULL_IM_Msk             (0x1UL << QSPI_IMR_RXFF_FULL_IM_Pos)
+#define QSPI_IMR_RXFF_FULL_IM                 QSPI_IMR_RXFF_FULL_IM_Msk
+#define QSPI_IMR_RXFF_EMPTY_IM_Pos            (6U)  /*!< RX FIFO empty interrupt mask */
+#define QSPI_IMR_RXFF_EMPTY_IM_Msk            (0x1UL << QSPI_IMR_RXFF_EMPTY_IM_Pos)
+#define QSPI_IMR_RXFF_EMPTY_IM                QSPI_IMR_RXFF_EMPTY_IM_Msk
+#define QSPI_IMR_CMDFF_FULL_IM_Pos            (7U)  /*!< Command FIFO full interrupt mask */
+#define QSPI_IMR_CMDFF_FULL_IM_Msk            (0x1UL << QSPI_IMR_CMDFF_FULL_IM_Pos)
+#define QSPI_IMR_CMDFF_FULL_IM                QSPI_IMR_CMDFF_FULL_IM_Msk
+#define QSPI_IMR_CMDFF_EMPTY_IM_Pos           (8U)  /*!< Command FIFO empty interrupt mask */
+#define QSPI_IMR_CMDFF_EMPTY_IM_Msk           (0x1UL << QSPI_IMR_CMDFF_EMPTY_IM_Pos)
+#define QSPI_IMR_CMDFF_EMPTY_IM               QSPI_IMR_CMDFF_EMPTY_IM_Msk
+#define QSPI_IMR_TXFF_PROG_FULL_IM_Pos        (9U)  /*!< TX FIFO programmed full level interrupt mask */
+#define QSPI_IMR_TXFF_PROG_FULL_IM_Msk        (0x1UL << QSPI_IMR_TXFF_PROG_FULL_IM_Pos)
+#define QSPI_IMR_TXFF_PROG_FULL_IM            QSPI_IMR_TXFF_PROG_FULL_IM_Msk
+#define QSPI_IMR_TXFF_PROG_EMPTY_IM_Pos       (10U)  /*!< TX FIFO programmed empty level interrupt mask */
+#define QSPI_IMR_TXFF_PROG_EMPTY_IM_Msk       (0x1UL << QSPI_IMR_TXFF_PROG_EMPTY_IM_Pos)
+#define QSPI_IMR_TXFF_PROG_EMPTY_IM           QSPI_IMR_TXFF_PROG_EMPTY_IM_Msk
+#define QSPI_IMR_RXFF_PROG_FULL_IM_Pos        (11U)  /*!< RX FIFO programmed full level interrupt mask */
+#define QSPI_IMR_RXFF_PROG_FULL_IM_Msk        (0x1UL << QSPI_IMR_RXFF_PROG_FULL_IM_Pos)
+#define QSPI_IMR_RXFF_PROG_FULL_IM            QSPI_IMR_RXFF_PROG_FULL_IM_Msk
+#define QSPI_IMR_RXFF_PROG_EMPTY_IM_Pos       (12U)  /*!< RX FIFO programmed empty level interrupt mask */
+#define QSPI_IMR_RXFF_PROG_EMPTY_IM_Msk       (0x1UL << QSPI_IMR_RXFF_PROG_EMPTY_IM_Pos)
+#define QSPI_IMR_RXFF_PROG_EMPTY_IM           QSPI_IMR_RXFF_PROG_EMPTY_IM_Msk
+#define QSPI_IMR_CMDFF_PROG_FULL_IM_Pos       (13U)  /*!< Command FIFO programmed full level interrupt mask */
+#define QSPI_IMR_CMDFF_PROG_FULL_IM_Msk       (0x1UL << QSPI_IMR_CMDFF_PROG_FULL_IM_Pos)
+#define QSPI_IMR_CMDFF_PROG_FULL_IM           QSPI_IMR_CMDFF_PROG_FULL_IM_Msk
+#define QSPI_IMR_CMDFF_PROG_EMPTY_IM_Pos      (14U)  /*!< Command FIFO programmed empty level interrupt mask */
+#define QSPI_IMR_CMDFF_PROG_EMPTY_IM_Msk      (0x1UL << QSPI_IMR_CMDFF_PROG_EMPTY_IM_Pos)
+#define QSPI_IMR_CMDFF_PROG_EMPTY_IM          QSPI_IMR_CMDFF_PROG_EMPTY_IM_Msk
+
+/* Bit definitions for QSPI_RISR */
+#define QSPI_RISR_SMRIS_Pos                   (0U)  /*!< Status match raw interrupt status */
+#define QSPI_RISR_SMRIS_Msk                   (0x1UL << QSPI_RISR_SMRIS_Pos)
+#define QSPI_RISR_SMRIS                       QSPI_RISR_SMRIS_Msk
+#define QSPI_RISR_TCRIS_Pos                   (1U)  /*!< Transfer complete raw interrupt status */
+#define QSPI_RISR_TCRIS_Msk                   (0x1UL << QSPI_RISR_TCRIS_Pos)
+#define QSPI_RISR_TCRIS                       QSPI_RISR_TCRIS_Msk
+#define QSPI_RISR_TXFF_FULL_RIS_Pos           (2U)  /*!< TX FIFO full raw status */
+#define QSPI_RISR_TXFF_FULL_RIS_Msk           (0x1UL << QSPI_RISR_TXFF_FULL_RIS_Pos)
+#define QSPI_RISR_TXFF_FULL_RIS               QSPI_RISR_TXFF_FULL_RIS_Msk
+#define QSPI_RISR_TXFF_EMPTY_RIS_Pos          (3U)  /*!< TX FIFO empty raw status */
+#define QSPI_RISR_TXFF_EMPTY_RIS_Msk          (0x1UL << QSPI_RISR_TXFF_EMPTY_RIS_Pos)
+#define QSPI_RISR_TXFF_EMPTY_RIS              QSPI_RISR_TXFF_EMPTY_RIS_Msk
+#define QSPI_RISR_RXFF_FULL_RIS_Pos           (4U)  /*!< RX FIFO full raw status */
+#define QSPI_RISR_RXFF_FULL_RIS_Msk           (0x1UL << QSPI_RISR_RXFF_FULL_RIS_Pos)
+#define QSPI_RISR_RXFF_FULL_RIS               QSPI_RISR_RXFF_FULL_RIS_Msk
+#define QSPI_RISR_RXFF_EMPTY_RIS_Pos          (5U)  /*!< RX FIFO empty raw status */
+#define QSPI_RISR_RXFF_EMPTY_RIS_Msk          (0x1UL << QSPI_RISR_RXFF_EMPTY_RIS_Pos)
+#define QSPI_RISR_RXFF_EMPTY_RIS              QSPI_RISR_RXFF_EMPTY_RIS_Msk
+#define QSPI_RISR_CMDFF_FULL_RIS_Pos          (6U)  /*!< Command FIFO full raw status */
+#define QSPI_RISR_CMDFF_FULL_RIS_Msk          (0x1UL << QSPI_RISR_CMDFF_FULL_RIS_Pos)
+#define QSPI_RISR_CMDFF_FULL_RIS              QSPI_RISR_CMDFF_FULL_RIS_Msk
+#define QSPI_RISR_CMDFF_EMPTY_RIS_Pos         (7U)  /*!< Command FIFO empty raw status */
+#define QSPI_RISR_CMDFF_EMPTY_RIS_Msk         (0x1UL << QSPI_RISR_CMDFF_EMPTY_RIS_Pos)
+#define QSPI_RISR_CMDFF_EMPTY_RIS             QSPI_RISR_CMDFF_EMPTY_RIS_Msk
+#define QSPI_RISR_TXFF_PROG_FULL_RIS_Pos      (8U)  /*!< TX FIFO programmed full level raw status */
+#define QSPI_RISR_TXFF_PROG_FULL_RIS_Msk      (0x1UL << QSPI_RISR_TXFF_PROG_FULL_RIS_Pos)
+#define QSPI_RISR_TXFF_PROG_FULL_RIS          QSPI_RISR_TXFF_PROG_FULL_RIS_Msk
+#define QSPI_RISR_TXFF_PROG_EMPTY_RIS_Pos     (9U)  /*!< TX FIFO programmed empty level raw status */
+#define QSPI_RISR_TXFF_PROG_EMPTY_RIS_Msk     (0x1UL << QSPI_RISR_TXFF_PROG_EMPTY_RIS_Pos)
+#define QSPI_RISR_TXFF_PROG_EMPTY_RIS         QSPI_RISR_TXFF_PROG_EMPTY_RIS_Msk
+#define QSPI_RISR_RXFF_PROG_FULL_RIS_Pos      (10U)  /*!< RX FIFO programmed full level raw status */
+#define QSPI_RISR_RXFF_PROG_FULL_RIS_Msk      (0x1UL << QSPI_RISR_RXFF_PROG_FULL_RIS_Pos)
+#define QSPI_RISR_RXFF_PROG_FULL_RIS          QSPI_RISR_RXFF_PROG_FULL_RIS_Msk
+#define QSPI_RISR_RXFF_PROG_EMPTY_RIS_Pos     (11U)  /*!< RX FIFO programmed empty level raw status */
+#define QSPI_RISR_RXFF_PROG_EMPTY_RIS_Msk     (0x1UL << QSPI_RISR_RXFF_PROG_EMPTY_RIS_Pos)
+#define QSPI_RISR_RXFF_PROG_EMPTY_RIS         QSPI_RISR_RXFF_PROG_EMPTY_RIS_Msk
+#define QSPI_RISR_CMDFF_PROG_FULL_RIS_Pos     (12U)  /*!< Command FIFO programmed full level raw status */
+#define QSPI_RISR_CMDFF_PROG_FULL_RIS_Msk     (0x1UL << QSPI_RISR_CMDFF_PROG_FULL_RIS_Pos)
+#define QSPI_RISR_CMDFF_PROG_FULL_RIS         QSPI_RISR_CMDFF_PROG_FULL_RIS_Msk
+#define QSPI_RISR_CMDFF_PROG_EMPTY_RIS_Pos    (13U)  /*!< Command FIFO programmed empty level raw status */
+#define QSPI_RISR_CMDFF_PROG_EMPTY_RIS_Msk    (0x1UL << QSPI_RISR_CMDFF_PROG_EMPTY_RIS_Pos)
+#define QSPI_RISR_CMDFF_PROG_EMPTY_RIS        QSPI_RISR_CMDFF_PROG_EMPTY_RIS_Msk
+
+/* Bit definitions for QSPI_MISR */
+#define QSPI_MISR_SMMIS_Pos                   (0U)  /*!< Status match masked interrupt status */
+#define QSPI_MISR_SMMIS_Msk                   (0x1UL << QSPI_MISR_SMMIS_Pos)
+#define QSPI_MISR_SMMIS                       QSPI_MISR_SMMIS_Msk
+#define QSPI_MISR_TCMIS_Pos                   (1U)  /*!< Transfer complete masked interrupt status */
+#define QSPI_MISR_TCMIS_Msk                   (0x1UL << QSPI_MISR_TCMIS_Pos)
+#define QSPI_MISR_TCMIS                       QSPI_MISR_TCMIS_Msk
+#define QSPI_MISR_TXFF_FULL_MIS_Pos           (2U)  /*!< TX FIFO full masked interrupt status */
+#define QSPI_MISR_TXFF_FULL_MIS_Msk           (0x1UL << QSPI_MISR_TXFF_FULL_MIS_Pos)
+#define QSPI_MISR_TXFF_FULL_MIS               QSPI_MISR_TXFF_FULL_MIS_Msk
+#define QSPI_MISR_TXFF_EMPTY_MIS_Pos          (3U)  /*!< TX FIFO empty masked interrupt status */
+#define QSPI_MISR_TXFF_EMPTY_MIS_Msk          (0x1UL << QSPI_MISR_TXFF_EMPTY_MIS_Pos)
+#define QSPI_MISR_TXFF_EMPTY_MIS              QSPI_MISR_TXFF_EMPTY_MIS_Msk
+#define QSPI_MISR_RXFF_FULL_MIS_Pos           (4U)  /*!< RX FIFO full masked interrupt status */
+#define QSPI_MISR_RXFF_FULL_MIS_Msk           (0x1UL << QSPI_MISR_RXFF_FULL_MIS_Pos)
+#define QSPI_MISR_RXFF_FULL_MIS               QSPI_MISR_RXFF_FULL_MIS_Msk
+#define QSPI_MISR_RXFF_EMPTY_MIS_Pos          (5U)  /*!< RX FIFO empty masked interrupt status */
+#define QSPI_MISR_RXFF_EMPTY_MIS_Msk          (0x1UL << QSPI_MISR_RXFF_EMPTY_MIS_Pos)
+#define QSPI_MISR_RXFF_EMPTY_MIS              QSPI_MISR_RXFF_EMPTY_MIS_Msk
+#define QSPI_MISR_CMDFF_FULL_MIS_Pos          (6U)  /*!< Command FIFO full masked interrupt status */
+#define QSPI_MISR_CMDFF_FULL_MIS_Msk          (0x1UL << QSPI_MISR_CMDFF_FULL_MIS_Pos)
+#define QSPI_MISR_CMDFF_FULL_MIS              QSPI_MISR_CMDFF_FULL_MIS_Msk
+#define QSPI_MISR_CMDFF_EMPTY_MIS_Pos         (7U)  /*!< Command FIFO empty masked interrupt status */
+#define QSPI_MISR_CMDFF_EMPTY_MIS_Msk         (0x1UL << QSPI_MISR_CMDFF_EMPTY_MIS_Pos)
+#define QSPI_MISR_CMDFF_EMPTY_MIS             QSPI_MISR_CMDFF_EMPTY_MIS_Msk
+#define QSPI_MISR_TXFF_PROG_FULL_MIS_Pos      (8U)  /*!< TX FIFO programmed full level masked status */
+#define QSPI_MISR_TXFF_PROG_FULL_MIS_Msk      (0x1UL << QSPI_MISR_TXFF_PROG_FULL_MIS_Pos)
+#define QSPI_MISR_TXFF_PROG_FULL_MIS          QSPI_MISR_TXFF_PROG_FULL_MIS_Msk
+#define QSPI_MISR_TXFF_PROG_EMPTY_MIS_Pos     (9U)  /*!< TX FIFO programmed empty level masked status */
+#define QSPI_MISR_TXFF_PROG_EMPTY_MIS_Msk     (0x1UL << QSPI_MISR_TXFF_PROG_EMPTY_MIS_Pos)
+#define QSPI_MISR_TXFF_PROG_EMPTY_MIS         QSPI_MISR_TXFF_PROG_EMPTY_MIS_Msk
+#define QSPI_MISR_RXFF_PROG_FULL_MIS_Pos      (10U)  /*!< RX FIFO programmed full level masked status */
+#define QSPI_MISR_RXFF_PROG_FULL_MIS_Msk      (0x1UL << QSPI_MISR_RXFF_PROG_FULL_MIS_Pos)
+#define QSPI_MISR_RXFF_PROG_FULL_MIS          QSPI_MISR_RXFF_PROG_FULL_MIS_Msk
+#define QSPI_MISR_RXFF_PROG_EMPTY_MIS_Pos     (11U)  /*!< RX FIFO programmed empty level masked status */
+#define QSPI_MISR_RXFF_PROG_EMPTY_MIS_Msk     (0x1UL << QSPI_MISR_RXFF_PROG_EMPTY_MIS_Pos)
+#define QSPI_MISR_RXFF_PROG_EMPTY_MIS         QSPI_MISR_RXFF_PROG_EMPTY_MIS_Msk
+#define QSPI_MISR_CMDFF_PROG_FULL_MIS_Pos     (12U)  /*!< Command FIFO programmed full level masked status */
+#define QSPI_MISR_CMDFF_PROG_FULL_MIS_Msk     (0x1UL << QSPI_MISR_CMDFF_PROG_FULL_MIS_Pos)
+#define QSPI_MISR_CMDFF_PROG_FULL_MIS         QSPI_MISR_CMDFF_PROG_FULL_MIS_Msk
+#define QSPI_MISR_CMDFF_PROG_EMPTY_MIS_Pos    (13U)  /*!< Command FIFO programmed empty level masked status */
+#define QSPI_MISR_CMDFF_PROG_EMPTY_MIS_Msk    (0x1UL << QSPI_MISR_CMDFF_PROG_EMPTY_MIS_Pos)
+#define QSPI_MISR_CMDFF_PROG_EMPTY_MIS        QSPI_MISR_CMDFF_PROG_EMPTY_MIS_Msk
+
+/* Bit definitions for QSPI_ICR */
+#define QSPI_ICR_SMIC_Pos                     (0U)  /*!< Clear SMRIS flag in RISR */
+#define QSPI_ICR_SMIC_Msk                     (0x1UL << QSPI_ICR_SMIC_Pos)
+#define QSPI_ICR_SMIC                         QSPI_ICR_SMIC_Msk
+#define QSPI_ICR_TCIC_Pos                     (1U)  /*!< Clear TCRIS flag in RISR */
+#define QSPI_ICR_TCIC_Msk                     (0x1UL << QSPI_ICR_TCIC_Pos)
+#define QSPI_ICR_TCIC                         QSPI_ICR_TCIC_Msk
+#define QSPI_ICR_DMADIC_Pos                   (2U)  /*!< Clear DMA_TRAN_DONE flag in DMASTT */
+#define QSPI_ICR_DMADIC_Msk                   (0x1UL << QSPI_ICR_DMADIC_Pos)
+#define QSPI_ICR_DMADIC                       QSPI_ICR_DMADIC_Msk
+
+/* Bit definitions for QSPI_FIFO */
+#define QSPI_FIFO_TXFF_PROG_FLVL_Pos          (0U)  /*!< TX FIFO programmed full level */
+#define QSPI_FIFO_TXFF_PROG_FLVL_Msk          (0x7FUL << QSPI_FIFO_TXFF_PROG_FLVL_Pos)
+#define QSPI_FIFO_TXFF_PROG_FLVL              QSPI_FIFO_TXFF_PROG_FLVL_Msk
+#define QSPI_FIFO_TXFF_PROG_ELVL_Pos          (7U)  /*!< TX FIFO programmed empty level */
+#define QSPI_FIFO_TXFF_PROG_ELVL_Msk          (0x7FUL << QSPI_FIFO_TXFF_PROG_ELVL_Pos)
+#define QSPI_FIFO_TXFF_PROG_ELVL              QSPI_FIFO_TXFF_PROG_ELVL_Msk
+#define QSPI_FIFO_RXFF_PROG_FLVL_Pos          (14U)  /*!< RX FIFO programmed full level */
+#define QSPI_FIFO_RXFF_PROG_FLVL_Msk          (0x7FUL << QSPI_FIFO_RXFF_PROG_FLVL_Pos)
+#define QSPI_FIFO_RXFF_PROG_FLVL              QSPI_FIFO_RXFF_PROG_FLVL_Msk
+#define QSPI_FIFO_RXFF_PROG_ELVL_Pos          (21U)  /*!< RX FIFO programmed empty level */
+#define QSPI_FIFO_RXFF_PROG_ELVL_Msk          (0x7FUL << QSPI_FIFO_RXFF_PROG_ELVL_Pos)
+#define QSPI_FIFO_RXFF_PROG_ELVL              QSPI_FIFO_RXFF_PROG_ELVL_Msk
+#define QSPI_FIFO_CMDFF_PROG_FLVL_Pos         (28U)  /*!< Command FIFO programmed full level */
+#define QSPI_FIFO_CMDFF_PROG_FLVL_Msk         (0x3UL << QSPI_FIFO_CMDFF_PROG_FLVL_Pos)
+#define QSPI_FIFO_CMDFF_PROG_FLVL             QSPI_FIFO_CMDFF_PROG_FLVL_Msk
+#define QSPI_FIFO_CMDFF_PROG_ELVL_Pos         (30U)  /*!< Command FIFO programmed empty level */
+#define QSPI_FIFO_CMDFF_PROG_ELVL_Msk         (0x3UL << QSPI_FIFO_CMDFF_PROG_ELVL_Pos)
+#define QSPI_FIFO_CMDFF_PROG_ELVL             QSPI_FIFO_CMDFF_PROG_ELVL_Msk
+
+/* Bit definitions for QSPI_SCLK */
+#define QSPI_SCLK_DIV_Pos                     (0U)  /*!< Serial clock divider: 2^(DIV+1) (0=div2 .. 7=div256) */
+#define QSPI_SCLK_DIV_Msk                     (0x7UL << QSPI_SCLK_DIV_Pos)
+#define QSPI_SCLK_DIV                         QSPI_SCLK_DIV_Msk
+
+/* Bit definitions for QSPI_TREG0 */
+#define QSPI_TREG0_T_SS2CK_Pos                (0U)  /*!< Chip-select assertion to first SCK edge delay */
+#define QSPI_TREG0_T_SS2CK_Msk                (0xFFFFUL << QSPI_TREG0_T_SS2CK_Pos)
+#define QSPI_TREG0_T_SS2CK                    QSPI_TREG0_T_SS2CK_Msk
+#define QSPI_TREG0_T_CK2SS_Pos                (16U)  /*!< Last SCK edge to chip-select release delay */
+#define QSPI_TREG0_T_CK2SS_Msk                (0xFFFFUL << QSPI_TREG0_T_CK2SS_Pos)
+#define QSPI_TREG0_T_CK2SS                    QSPI_TREG0_T_CK2SS_Msk
+
+/* Bit definitions for QSPI_TREG1 */
+#define QSPI_TREG1_T_CMD2CMD_Pos              (0U)  /*!< Minimum delay between two commands */
+#define QSPI_TREG1_T_CMD2CMD_Msk              (0xFFFFUL << QSPI_TREG1_T_CMD2CMD_Pos)
+#define QSPI_TREG1_T_CMD2CMD                  QSPI_TREG1_T_CMD2CMD_Msk
+#define QSPI_TREG1_T_POLLING_RATE_Pos         (16U)  /*!< Interval between status reads in auto-polling mode */
+#define QSPI_TREG1_T_POLLING_RATE_Msk         (0xFFFFUL << QSPI_TREG1_T_POLLING_RATE_Pos)
+#define QSPI_TREG1_T_POLLING_RATE             QSPI_TREG1_T_POLLING_RATE_Msk
+
+/* Bit definitions for QSPI_TREG2 */
+#define QSPI_TREG2_T_TIMEOUT_Pos              (0U)  /*!< Memory-mapped prefetch chip-select release timeout */
+#define QSPI_TREG2_T_TIMEOUT_Msk              (0xFFFFUL << QSPI_TREG2_T_TIMEOUT_Pos)
+#define QSPI_TREG2_T_TIMEOUT                  QSPI_TREG2_T_TIMEOUT_Msk
+
+/* Bit definitions for QSPI_RX */
+#define QSPI_RX_RX_DATA_Pos                   (0U)  /*!< Received data word; first byte received is in bits [7:0] */
+#define QSPI_RX_RX_DATA_Msk                   (0xFFFFFFFFUL << QSPI_RX_RX_DATA_Pos)
+#define QSPI_RX_RX_DATA                       QSPI_RX_RX_DATA_Msk
+
+/* Bit definitions for QSPI_DMACTRL */
+#define QSPI_DMACTRL_DMA_DIRECTION_Pos        (0U)  /*!< DMA direction: 0=transmit (TX), 1=receive (RX) */
+#define QSPI_DMACTRL_DMA_DIRECTION_Msk        (0x1UL << QSPI_DMACTRL_DMA_DIRECTION_Pos)
+#define QSPI_DMACTRL_DMA_DIRECTION            QSPI_DMACTRL_DMA_DIRECTION_Msk
+#define QSPI_DMACTRL_MAX_BURST_LEN_Pos        (1U)  /*!< Burst length: 00=2, 01=4, 10=8, 11=16 transfers */
+#define QSPI_DMACTRL_MAX_BURST_LEN_Msk        (0x3UL << QSPI_DMACTRL_MAX_BURST_LEN_Pos)
+#define QSPI_DMACTRL_MAX_BURST_LEN            QSPI_DMACTRL_MAX_BURST_LEN_Msk
+#define QSPI_DMACTRL_BURST_MODE_Pos           (3U)  /*!< Burst mode: 0=single transfers, 1=burst transfers */
+#define QSPI_DMACTRL_BURST_MODE_Msk           (0x1UL << QSPI_DMACTRL_BURST_MODE_Pos)
+#define QSPI_DMACTRL_BURST_MODE               QSPI_DMACTRL_BURST_MODE_Msk
+#define QSPI_DMACTRL_TOTAL_BYTES_Pos          (4U)  /*!< Total DMA transfer bytes (multiple of 4) */
+#define QSPI_DMACTRL_TOTAL_BYTES_Msk          (0xFFFFFFFUL << QSPI_DMACTRL_TOTAL_BYTES_Pos)
+#define QSPI_DMACTRL_TOTAL_BYTES              QSPI_DMACTRL_TOTAL_BYTES_Msk
+
+/* Bit definitions for QSPI_DMASTT */
+#define QSPI_DMASTT_DMA_TRAN_DONE_Pos         (0U)  /*!< DMA transfer complete; clear via ICR.DMADIC */
+#define QSPI_DMASTT_DMA_TRAN_DONE_Msk         (0x1UL << QSPI_DMASTT_DMA_TRAN_DONE_Pos)
+#define QSPI_DMASTT_DMA_TRAN_DONE             QSPI_DMASTT_DMA_TRAN_DONE_Msk
+
+/* Bit definitions for SYSCSR_VERSION */
+#define SYSCSR_VERSION_MINOR_Pos                   (0U)  /*!< Minor version number in bits [15:0] */
+#define SYSCSR_VERSION_MINOR_Msk                   (0xFFFFUL << SYSCSR_VERSION_MINOR_Pos)
+#define SYSCSR_VERSION_MINOR                       SYSCSR_VERSION_MINOR_Msk
+#define SYSCSR_VERSION_MAJOR_Pos                   (16U)  /*!< Major version number in bits [31:16] */
+#define SYSCSR_VERSION_MAJOR_Msk                   (0xFFFFUL << SYSCSR_VERSION_MAJOR_Pos)
+#define SYSCSR_VERSION_MAJOR                       SYSCSR_VERSION_MAJOR_Msk
+
+/* Bit definitions for SYSCSR_LEFT_IO_CFG */
+#define SYSCSR_LEFT_IO_CFG_GPIOA_0_Pos             (10U)  /*!< Pin 6 mux: 00=TDI, 01=GPIOA_0, 10=PWM_T4 */
+#define SYSCSR_LEFT_IO_CFG_GPIOA_0_Msk             (0x3UL << SYSCSR_LEFT_IO_CFG_GPIOA_0_Pos)
+#define SYSCSR_LEFT_IO_CFG_GPIOA_0                 SYSCSR_LEFT_IO_CFG_GPIOA_0_Msk
+#define SYSCSR_LEFT_IO_CFG_GPIOA_1_Pos             (22U)  /*!< Pin 11 mux: 00=TSM, 01=GPIOA_1, 10=PWM_T5 */
+#define SYSCSR_LEFT_IO_CFG_GPIOA_1_Msk             (0x3UL << SYSCSR_LEFT_IO_CFG_GPIOA_1_Pos)
+#define SYSCSR_LEFT_IO_CFG_GPIOA_1                 SYSCSR_LEFT_IO_CFG_GPIOA_1_Msk
+#define SYSCSR_LEFT_IO_CFG_GPIOA_2_Pos             (24U)  /*!< Pin 12 mux: 00=TDO, 01=GPIOA_2, 10=TXD_2 */
+#define SYSCSR_LEFT_IO_CFG_GPIOA_2_Msk             (0x3UL << SYSCSR_LEFT_IO_CFG_GPIOA_2_Pos)
+#define SYSCSR_LEFT_IO_CFG_GPIOA_2                 SYSCSR_LEFT_IO_CFG_GPIOA_2_Msk
+#define SYSCSR_LEFT_IO_CFG_GPIOA_3_Pos             (26U)  /*!< Pin 13 mux: 00=TRSTN, 01=GPIOA_3, 10=RXD_2 */
+#define SYSCSR_LEFT_IO_CFG_GPIOA_3_Msk             (0x3UL << SYSCSR_LEFT_IO_CFG_GPIOA_3_Pos)
+#define SYSCSR_LEFT_IO_CFG_GPIOA_3                 SYSCSR_LEFT_IO_CFG_GPIOA_3_Msk
+#define SYSCSR_LEFT_IO_CFG_GPIOA_4_Pos             (28U)  /*!< Pin 14 mux: 00=TCLK, 01=GPIOA_4 */
+#define SYSCSR_LEFT_IO_CFG_GPIOA_4_Msk             (0x3UL << SYSCSR_LEFT_IO_CFG_GPIOA_4_Pos)
+#define SYSCSR_LEFT_IO_CFG_GPIOA_4                 SYSCSR_LEFT_IO_CFG_GPIOA_4_Msk
+
+/* Bit definitions for SYSCSR_BOT_IO_CFG */
+#define SYSCSR_BOT_IO_CFG_GPIOB_0_Pos              (0U)  /*!< Pin 21 mux: 00=GPIOB_0, 01=MISO_1 */
+#define SYSCSR_BOT_IO_CFG_GPIOB_0_Msk              (0x3UL << SYSCSR_BOT_IO_CFG_GPIOB_0_Pos)
+#define SYSCSR_BOT_IO_CFG_GPIOB_0                  SYSCSR_BOT_IO_CFG_GPIOB_0_Msk
+#define SYSCSR_BOT_IO_CFG_GPIOB_1_Pos              (2U)  /*!< Pin 22 mux: 00=GPIOB_1, 01=MOSI_1 */
+#define SYSCSR_BOT_IO_CFG_GPIOB_1_Msk              (0x3UL << SYSCSR_BOT_IO_CFG_GPIOB_1_Pos)
+#define SYSCSR_BOT_IO_CFG_GPIOB_1                  SYSCSR_BOT_IO_CFG_GPIOB_1_Msk
+#define SYSCSR_BOT_IO_CFG_GPIOB_2_Pos              (4U)  /*!< Pin 23 mux: 00=GPIOB_2, 01=SSN_1 */
+#define SYSCSR_BOT_IO_CFG_GPIOB_2_Msk              (0x3UL << SYSCSR_BOT_IO_CFG_GPIOB_2_Pos)
+#define SYSCSR_BOT_IO_CFG_GPIOB_2                  SYSCSR_BOT_IO_CFG_GPIOB_2_Msk
+#define SYSCSR_BOT_IO_CFG_GPIOB_3_Pos              (6U)  /*!< Pin 24 mux: 00=GPIOB_3, 01=TXD_3 */
+#define SYSCSR_BOT_IO_CFG_GPIOB_3_Msk              (0x3UL << SYSCSR_BOT_IO_CFG_GPIOB_3_Pos)
+#define SYSCSR_BOT_IO_CFG_GPIOB_3                  SYSCSR_BOT_IO_CFG_GPIOB_3_Msk
+#define SYSCSR_BOT_IO_CFG_GPIOB_4_Pos              (8U)  /*!< Pin 25 mux: 00=GPIOB_4, 01=RXD_3 */
+#define SYSCSR_BOT_IO_CFG_GPIOB_4_Msk              (0x3UL << SYSCSR_BOT_IO_CFG_GPIOB_4_Pos)
+#define SYSCSR_BOT_IO_CFG_GPIOB_4                  SYSCSR_BOT_IO_CFG_GPIOB_4_Msk
+#define SYSCSR_BOT_IO_CFG_GPIOB_5_Pos              (10U)  /*!< Pin 26 mux: 00=GPIOB_5, 01=TXD_4 */
+#define SYSCSR_BOT_IO_CFG_GPIOB_5_Msk              (0x3UL << SYSCSR_BOT_IO_CFG_GPIOB_5_Pos)
+#define SYSCSR_BOT_IO_CFG_GPIOB_5                  SYSCSR_BOT_IO_CFG_GPIOB_5_Msk
+#define SYSCSR_BOT_IO_CFG_GPIOE_4_Pos              (12U)  /*!< Pin 27 mux: 00=GPIOE_4 */
+#define SYSCSR_BOT_IO_CFG_GPIOE_4_Msk              (0x3UL << SYSCSR_BOT_IO_CFG_GPIOE_4_Pos)
+#define SYSCSR_BOT_IO_CFG_GPIOE_4                  SYSCSR_BOT_IO_CFG_GPIOE_4_Msk
+
+/* Bit definitions for SYSCSR_RIGHT_IO_CFG */
+#define SYSCSR_RIGHT_IO_CFG_GPIOB_6_Pos            (14U)  /*!< Pin 48 mux: 00=GPIOB_6, 01=RXD_4, 10=PWM_T0 */
+#define SYSCSR_RIGHT_IO_CFG_GPIOB_6_Msk            (0x3UL << SYSCSR_RIGHT_IO_CFG_GPIOB_6_Pos)
+#define SYSCSR_RIGHT_IO_CFG_GPIOB_6                SYSCSR_RIGHT_IO_CFG_GPIOB_6_Msk
+#define SYSCSR_RIGHT_IO_CFG_GPIOB_7_Pos            (16U)  /*!< Pin 49 mux: 00=GPIOB_7, 01=PWM_T1 */
+#define SYSCSR_RIGHT_IO_CFG_GPIOB_7_Msk            (0x3UL << SYSCSR_RIGHT_IO_CFG_GPIOB_7_Pos)
+#define SYSCSR_RIGHT_IO_CFG_GPIOB_7                SYSCSR_RIGHT_IO_CFG_GPIOB_7_Msk
+#define SYSCSR_RIGHT_IO_CFG_GPIOC_0_Pos            (18U)  /*!< Pin 51 mux: 00=TXD_0, 01=GPIOC_0 */
+#define SYSCSR_RIGHT_IO_CFG_GPIOC_0_Msk            (0x3UL << SYSCSR_RIGHT_IO_CFG_GPIOC_0_Pos)
+#define SYSCSR_RIGHT_IO_CFG_GPIOC_0                SYSCSR_RIGHT_IO_CFG_GPIOC_0_Msk
+#define SYSCSR_RIGHT_IO_CFG_GPIOC_1_Pos            (20U)  /*!< Pin 52 mux: 00=RXD_0, 01=GPIOC_1 */
+#define SYSCSR_RIGHT_IO_CFG_GPIOC_1_Msk            (0x3UL << SYSCSR_RIGHT_IO_CFG_GPIOC_1_Pos)
+#define SYSCSR_RIGHT_IO_CFG_GPIOC_1                SYSCSR_RIGHT_IO_CFG_GPIOC_1_Msk
+
+/* Bit definitions for SYSCSR_TOP_IO_CFG */
+#define SYSCSR_TOP_IO_CFG_GPIOC_5_Pos              (0U)  /*!< Pin 61 mux: 00=GPIOC_5, 01=MISO_0 */
+#define SYSCSR_TOP_IO_CFG_GPIOC_5_Msk              (0x3UL << SYSCSR_TOP_IO_CFG_GPIOC_5_Pos)
+#define SYSCSR_TOP_IO_CFG_GPIOC_5                  SYSCSR_TOP_IO_CFG_GPIOC_5_Msk
+#define SYSCSR_TOP_IO_CFG_GPIOC_6_Pos              (2U)  /*!< Pin 62 mux: 00=GPIOC_6, 01=MOSI_0 */
+#define SYSCSR_TOP_IO_CFG_GPIOC_6_Msk              (0x3UL << SYSCSR_TOP_IO_CFG_GPIOC_6_Pos)
+#define SYSCSR_TOP_IO_CFG_GPIOC_6                  SYSCSR_TOP_IO_CFG_GPIOC_6_Msk
+#define SYSCSR_TOP_IO_CFG_GPIOC_7_Pos              (4U)  /*!< Pin 63 mux: 00=GPIOC_7, 01=SSN_0 */
+#define SYSCSR_TOP_IO_CFG_GPIOC_7_Msk              (0x3UL << SYSCSR_TOP_IO_CFG_GPIOC_7_Pos)
+#define SYSCSR_TOP_IO_CFG_GPIOC_7                  SYSCSR_TOP_IO_CFG_GPIOC_7_Msk
+#define SYSCSR_TOP_IO_CFG_GPIOD_0_Pos              (6U)  /*!< Pin 67 mux: 00=QSD_3, 01=GPIOD_0 */
+#define SYSCSR_TOP_IO_CFG_GPIOD_0_Msk              (0x3UL << SYSCSR_TOP_IO_CFG_GPIOD_0_Pos)
+#define SYSCSR_TOP_IO_CFG_GPIOD_0                  SYSCSR_TOP_IO_CFG_GPIOD_0_Msk
+#define SYSCSR_TOP_IO_CFG_GPIOD_1_Pos              (16U)  /*!< Pin 68 mux: 00=QSCK, 01=GPIOD_1 */
+#define SYSCSR_TOP_IO_CFG_GPIOD_1_Msk              (0x3UL << SYSCSR_TOP_IO_CFG_GPIOD_1_Pos)
+#define SYSCSR_TOP_IO_CFG_GPIOD_1                  SYSCSR_TOP_IO_CFG_GPIOD_1_Msk
+#define SYSCSR_TOP_IO_CFG_GPIOD_2_Pos              (18U)  /*!< Pin 69 mux: 00=QSD_2, 01=GPIOD_2 */
+#define SYSCSR_TOP_IO_CFG_GPIOD_2_Msk              (0x3UL << SYSCSR_TOP_IO_CFG_GPIOD_2_Pos)
+#define SYSCSR_TOP_IO_CFG_GPIOD_2                  SYSCSR_TOP_IO_CFG_GPIOD_2_Msk
+#define SYSCSR_TOP_IO_CFG_GPIOD_3_Pos              (20U)  /*!< Pin 70 mux: 00=QSD_1, 01=GPIOD_3 */
+#define SYSCSR_TOP_IO_CFG_GPIOD_3_Msk              (0x3UL << SYSCSR_TOP_IO_CFG_GPIOD_3_Pos)
+#define SYSCSR_TOP_IO_CFG_GPIOD_3                  SYSCSR_TOP_IO_CFG_GPIOD_3_Msk
+#define SYSCSR_TOP_IO_CFG_GPIOD_4_Pos              (22U)  /*!< Pin 71 mux: 00=QSD_0, 01=GPIOD_4 */
+#define SYSCSR_TOP_IO_CFG_GPIOD_4_Msk              (0x3UL << SYSCSR_TOP_IO_CFG_GPIOD_4_Pos)
+#define SYSCSR_TOP_IO_CFG_GPIOD_4                  SYSCSR_TOP_IO_CFG_GPIOD_4_Msk
+#define SYSCSR_TOP_IO_CFG_GPIOD_5_Pos              (24U)  /*!< Pin 72 mux: 00=QSSN, 01=GPIOD_5 */
+#define SYSCSR_TOP_IO_CFG_GPIOD_5_Msk              (0x3UL << SYSCSR_TOP_IO_CFG_GPIOD_5_Pos)
+#define SYSCSR_TOP_IO_CFG_GPIOD_5                  SYSCSR_TOP_IO_CFG_GPIOD_5_Msk
+#define SYSCSR_TOP_IO_CFG_GPIOD_6_Pos              (26U)  /*!< Pin 73 mux: 00=GPIOD_6, 01=PWM_0 */
+#define SYSCSR_TOP_IO_CFG_GPIOD_6_Msk              (0x3UL << SYSCSR_TOP_IO_CFG_GPIOD_6_Pos)
+#define SYSCSR_TOP_IO_CFG_GPIOD_6                  SYSCSR_TOP_IO_CFG_GPIOD_6_Msk
+#define SYSCSR_TOP_IO_CFG_GPIOD_7_Pos              (28U)  /*!< Pin 74 mux: 00=GPIOD_7, 01=PWM_1 */
+#define SYSCSR_TOP_IO_CFG_GPIOD_7_Msk              (0x3UL << SYSCSR_TOP_IO_CFG_GPIOD_7_Pos)
+#define SYSCSR_TOP_IO_CFG_GPIOD_7                  SYSCSR_TOP_IO_CFG_GPIOD_7_Msk
+#define SYSCSR_TOP_IO_CFG_GPIOE_0_Pos              (30U)  /*!< Pin 75 mux: 00=PLL_CLK_OUT, 01=GPIOE_0 */
+#define SYSCSR_TOP_IO_CFG_GPIOE_0_Msk              (0x3UL << SYSCSR_TOP_IO_CFG_GPIOE_0_Pos)
+#define SYSCSR_TOP_IO_CFG_GPIOE_0                  SYSCSR_TOP_IO_CFG_GPIOE_0_Msk
+
+/* Bit definitions for SYSCSR_LEFT_PAD_CTRL0 */
+#define SYSCSR_LEFT_PAD_CTRL0_IE_GPIOA_0_Pos       (5U)  /*!< Pin 6 digital input enable */
+#define SYSCSR_LEFT_PAD_CTRL0_IE_GPIOA_0_Msk       (0x1UL << SYSCSR_LEFT_PAD_CTRL0_IE_GPIOA_0_Pos)
+#define SYSCSR_LEFT_PAD_CTRL0_IE_GPIOA_0           SYSCSR_LEFT_PAD_CTRL0_IE_GPIOA_0_Msk
+#define SYSCSR_LEFT_PAD_CTRL0_IE_GPIOA_1_Pos       (11U)  /*!< Pin 11 digital input enable */
+#define SYSCSR_LEFT_PAD_CTRL0_IE_GPIOA_1_Msk       (0x1UL << SYSCSR_LEFT_PAD_CTRL0_IE_GPIOA_1_Pos)
+#define SYSCSR_LEFT_PAD_CTRL0_IE_GPIOA_1           SYSCSR_LEFT_PAD_CTRL0_IE_GPIOA_1_Msk
+#define SYSCSR_LEFT_PAD_CTRL0_PE_GPIOA_0_Pos       (17U)  /*!< Pin 6 pull disable (active-low: 0=enabled, 1=no pull) */
+#define SYSCSR_LEFT_PAD_CTRL0_PE_GPIOA_0_Msk       (0x1UL << SYSCSR_LEFT_PAD_CTRL0_PE_GPIOA_0_Pos)
+#define SYSCSR_LEFT_PAD_CTRL0_PE_GPIOA_0           SYSCSR_LEFT_PAD_CTRL0_PE_GPIOA_0_Msk
+#define SYSCSR_LEFT_PAD_CTRL0_PE_GPIOA_1_Pos       (23U)  /*!< Pin 11 pull disable (active-low: 0=enabled, 1=no pull) */
+#define SYSCSR_LEFT_PAD_CTRL0_PE_GPIOA_1_Msk       (0x1UL << SYSCSR_LEFT_PAD_CTRL0_PE_GPIOA_1_Pos)
+#define SYSCSR_LEFT_PAD_CTRL0_PE_GPIOA_1           SYSCSR_LEFT_PAD_CTRL0_PE_GPIOA_1_Msk
+
+/* Bit definitions for SYSCSR_LEFT_PAD_CTRL1 */
+#define SYSCSR_LEFT_PAD_CTRL1_DS_GPIOA_0_Pos       (5U)  /*!< Pin 6 coarse drive: 0=lower, 1=higher */
+#define SYSCSR_LEFT_PAD_CTRL1_DS_GPIOA_0_Msk       (0x1UL << SYSCSR_LEFT_PAD_CTRL1_DS_GPIOA_0_Pos)
+#define SYSCSR_LEFT_PAD_CTRL1_DS_GPIOA_0           SYSCSR_LEFT_PAD_CTRL1_DS_GPIOA_0_Msk
+#define SYSCSR_LEFT_PAD_CTRL1_DS_GPIOA_1_Pos       (11U)  /*!< Pin 11 coarse drive: 0=lower, 1=higher */
+#define SYSCSR_LEFT_PAD_CTRL1_DS_GPIOA_1_Msk       (0x1UL << SYSCSR_LEFT_PAD_CTRL1_DS_GPIOA_1_Pos)
+#define SYSCSR_LEFT_PAD_CTRL1_DS_GPIOA_1           SYSCSR_LEFT_PAD_CTRL1_DS_GPIOA_1_Msk
+
+/* Bit definitions for SYSCSR_LEFT_PAD_CTRL2 */
+#define SYSCSR_LEFT_PAD_CTRL2_SL_GPIOA_0_Pos       (5U)  /*!< Pin 6 slew rate: 0=slow, 1=fast */
+#define SYSCSR_LEFT_PAD_CTRL2_SL_GPIOA_0_Msk       (0x1UL << SYSCSR_LEFT_PAD_CTRL2_SL_GPIOA_0_Pos)
+#define SYSCSR_LEFT_PAD_CTRL2_SL_GPIOA_0           SYSCSR_LEFT_PAD_CTRL2_SL_GPIOA_0_Msk
+#define SYSCSR_LEFT_PAD_CTRL2_SL_GPIOA_1_Pos       (11U)  /*!< Pin 11 slew rate: 0=slow, 1=fast */
+#define SYSCSR_LEFT_PAD_CTRL2_SL_GPIOA_1_Msk       (0x1UL << SYSCSR_LEFT_PAD_CTRL2_SL_GPIOA_1_Pos)
+#define SYSCSR_LEFT_PAD_CTRL2_SL_GPIOA_1           SYSCSR_LEFT_PAD_CTRL2_SL_GPIOA_1_Msk
+#define SYSCSR_LEFT_PAD_CTRL2_CS_GPIOA_0_Pos       (17U)  /*!< Pin 6 Schmitt trigger enable */
+#define SYSCSR_LEFT_PAD_CTRL2_CS_GPIOA_0_Msk       (0x1UL << SYSCSR_LEFT_PAD_CTRL2_CS_GPIOA_0_Pos)
+#define SYSCSR_LEFT_PAD_CTRL2_CS_GPIOA_0           SYSCSR_LEFT_PAD_CTRL2_CS_GPIOA_0_Msk
+#define SYSCSR_LEFT_PAD_CTRL2_CS_GPIOA_1_Pos       (23U)  /*!< Pin 11 Schmitt trigger enable */
+#define SYSCSR_LEFT_PAD_CTRL2_CS_GPIOA_1_Msk       (0x1UL << SYSCSR_LEFT_PAD_CTRL2_CS_GPIOA_1_Pos)
+#define SYSCSR_LEFT_PAD_CTRL2_CS_GPIOA_1           SYSCSR_LEFT_PAD_CTRL2_CS_GPIOA_1_Msk
+
+/* Bit definitions for SYSCSR_LEFT_PAD_CTRL3 */
+#define SYSCSR_LEFT_PAD_CTRL3_PD_GPIOA_0_Pos       (5U)  /*!< Pin 6 pull-down select (when PE=0) */
+#define SYSCSR_LEFT_PAD_CTRL3_PD_GPIOA_0_Msk       (0x1UL << SYSCSR_LEFT_PAD_CTRL3_PD_GPIOA_0_Pos)
+#define SYSCSR_LEFT_PAD_CTRL3_PD_GPIOA_0           SYSCSR_LEFT_PAD_CTRL3_PD_GPIOA_0_Msk
+#define SYSCSR_LEFT_PAD_CTRL3_PD_GPIOA_1_Pos       (11U)  /*!< Pin 11 pull-down select (when PE=0) */
+#define SYSCSR_LEFT_PAD_CTRL3_PD_GPIOA_1_Msk       (0x1UL << SYSCSR_LEFT_PAD_CTRL3_PD_GPIOA_1_Pos)
+#define SYSCSR_LEFT_PAD_CTRL3_PD_GPIOA_1           SYSCSR_LEFT_PAD_CTRL3_PD_GPIOA_1_Msk
+#define SYSCSR_LEFT_PAD_CTRL3_PU_GPIOA_0_Pos       (17U)  /*!< Pin 6 pull-up select (when PE=0) */
+#define SYSCSR_LEFT_PAD_CTRL3_PU_GPIOA_0_Msk       (0x1UL << SYSCSR_LEFT_PAD_CTRL3_PU_GPIOA_0_Pos)
+#define SYSCSR_LEFT_PAD_CTRL3_PU_GPIOA_0           SYSCSR_LEFT_PAD_CTRL3_PU_GPIOA_0_Msk
+#define SYSCSR_LEFT_PAD_CTRL3_PU_GPIOA_1_Pos       (23U)  /*!< Pin 11 pull-up select (when PE=0) */
+#define SYSCSR_LEFT_PAD_CTRL3_PU_GPIOA_1_Msk       (0x1UL << SYSCSR_LEFT_PAD_CTRL3_PU_GPIOA_1_Pos)
+#define SYSCSR_LEFT_PAD_CTRL3_PU_GPIOA_1           SYSCSR_LEFT_PAD_CTRL3_PU_GPIOA_1_Msk
+
+/* Bit definitions for SYSCSR_LEFT_PAD_CTRL4 */
+#define SYSCSR_LEFT_PAD_CTRL4_PDRV_GPIOA_0_Pos     (10U)  /*!< Pin 6 drive selection (00..11) */
+#define SYSCSR_LEFT_PAD_CTRL4_PDRV_GPIOA_0_Msk     (0x3UL << SYSCSR_LEFT_PAD_CTRL4_PDRV_GPIOA_0_Pos)
+#define SYSCSR_LEFT_PAD_CTRL4_PDRV_GPIOA_0         SYSCSR_LEFT_PAD_CTRL4_PDRV_GPIOA_0_Msk
+#define SYSCSR_LEFT_PAD_CTRL4_PDRV_GPIOA_1_Pos     (22U)  /*!< Pin 11 drive selection (00..11) */
+#define SYSCSR_LEFT_PAD_CTRL4_PDRV_GPIOA_1_Msk     (0x3UL << SYSCSR_LEFT_PAD_CTRL4_PDRV_GPIOA_1_Pos)
+#define SYSCSR_LEFT_PAD_CTRL4_PDRV_GPIOA_1         SYSCSR_LEFT_PAD_CTRL4_PDRV_GPIOA_1_Msk
+
+/* Bit definitions for SYSCSR_BOT_PAD_CTRL0 */
+#define SYSCSR_BOT_PAD_CTRL0_IE_GPIOB_0_Pos        (0U)  /*!< Pin 21 digital input enable */
+#define SYSCSR_BOT_PAD_CTRL0_IE_GPIOB_0_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL0_IE_GPIOB_0_Pos)
+#define SYSCSR_BOT_PAD_CTRL0_IE_GPIOB_0            SYSCSR_BOT_PAD_CTRL0_IE_GPIOB_0_Msk
+#define SYSCSR_BOT_PAD_CTRL0_IE_GPIOB_1_Pos        (1U)  /*!< Pin 22 digital input enable */
+#define SYSCSR_BOT_PAD_CTRL0_IE_GPIOB_1_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL0_IE_GPIOB_1_Pos)
+#define SYSCSR_BOT_PAD_CTRL0_IE_GPIOB_1            SYSCSR_BOT_PAD_CTRL0_IE_GPIOB_1_Msk
+#define SYSCSR_BOT_PAD_CTRL0_IE_GPIOB_2_Pos        (2U)  /*!< Pin 23 digital input enable */
+#define SYSCSR_BOT_PAD_CTRL0_IE_GPIOB_2_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL0_IE_GPIOB_2_Pos)
+#define SYSCSR_BOT_PAD_CTRL0_IE_GPIOB_2            SYSCSR_BOT_PAD_CTRL0_IE_GPIOB_2_Msk
+#define SYSCSR_BOT_PAD_CTRL0_IE_GPIOB_3_Pos        (3U)  /*!< Pin 24 digital input enable */
+#define SYSCSR_BOT_PAD_CTRL0_IE_GPIOB_3_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL0_IE_GPIOB_3_Pos)
+#define SYSCSR_BOT_PAD_CTRL0_IE_GPIOB_3            SYSCSR_BOT_PAD_CTRL0_IE_GPIOB_3_Msk
+#define SYSCSR_BOT_PAD_CTRL0_IE_GPIOB_4_Pos        (4U)  /*!< Pin 25 digital input enable */
+#define SYSCSR_BOT_PAD_CTRL0_IE_GPIOB_4_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL0_IE_GPIOB_4_Pos)
+#define SYSCSR_BOT_PAD_CTRL0_IE_GPIOB_4            SYSCSR_BOT_PAD_CTRL0_IE_GPIOB_4_Msk
+#define SYSCSR_BOT_PAD_CTRL0_IE_GPIOB_5_Pos        (5U)  /*!< Pin 26 digital input enable */
+#define SYSCSR_BOT_PAD_CTRL0_IE_GPIOB_5_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL0_IE_GPIOB_5_Pos)
+#define SYSCSR_BOT_PAD_CTRL0_IE_GPIOB_5            SYSCSR_BOT_PAD_CTRL0_IE_GPIOB_5_Msk
+#define SYSCSR_BOT_PAD_CTRL0_IE_GPIOE_4_Pos        (6U)  /*!< Pin 27 digital input enable */
+#define SYSCSR_BOT_PAD_CTRL0_IE_GPIOE_4_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL0_IE_GPIOE_4_Pos)
+#define SYSCSR_BOT_PAD_CTRL0_IE_GPIOE_4            SYSCSR_BOT_PAD_CTRL0_IE_GPIOE_4_Msk
+#define SYSCSR_BOT_PAD_CTRL0_PE_GPIOB_0_Pos        (12U)  /*!< Pin 21 pull disable (active-low: 0=enabled, 1=no pull) */
+#define SYSCSR_BOT_PAD_CTRL0_PE_GPIOB_0_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL0_PE_GPIOB_0_Pos)
+#define SYSCSR_BOT_PAD_CTRL0_PE_GPIOB_0            SYSCSR_BOT_PAD_CTRL0_PE_GPIOB_0_Msk
+#define SYSCSR_BOT_PAD_CTRL0_PE_GPIOB_1_Pos        (13U)  /*!< Pin 22 pull disable (active-low: 0=enabled, 1=no pull) */
+#define SYSCSR_BOT_PAD_CTRL0_PE_GPIOB_1_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL0_PE_GPIOB_1_Pos)
+#define SYSCSR_BOT_PAD_CTRL0_PE_GPIOB_1            SYSCSR_BOT_PAD_CTRL0_PE_GPIOB_1_Msk
+#define SYSCSR_BOT_PAD_CTRL0_PE_GPIOB_2_Pos        (14U)  /*!< Pin 23 pull disable (active-low: 0=enabled, 1=no pull) */
+#define SYSCSR_BOT_PAD_CTRL0_PE_GPIOB_2_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL0_PE_GPIOB_2_Pos)
+#define SYSCSR_BOT_PAD_CTRL0_PE_GPIOB_2            SYSCSR_BOT_PAD_CTRL0_PE_GPIOB_2_Msk
+#define SYSCSR_BOT_PAD_CTRL0_PE_GPIOB_3_Pos        (15U)  /*!< Pin 24 pull disable (active-low: 0=enabled, 1=no pull) */
+#define SYSCSR_BOT_PAD_CTRL0_PE_GPIOB_3_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL0_PE_GPIOB_3_Pos)
+#define SYSCSR_BOT_PAD_CTRL0_PE_GPIOB_3            SYSCSR_BOT_PAD_CTRL0_PE_GPIOB_3_Msk
+#define SYSCSR_BOT_PAD_CTRL0_PE_GPIOB_4_Pos        (16U)  /*!< Pin 25 pull disable (active-low: 0=enabled, 1=no pull) */
+#define SYSCSR_BOT_PAD_CTRL0_PE_GPIOB_4_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL0_PE_GPIOB_4_Pos)
+#define SYSCSR_BOT_PAD_CTRL0_PE_GPIOB_4            SYSCSR_BOT_PAD_CTRL0_PE_GPIOB_4_Msk
+#define SYSCSR_BOT_PAD_CTRL0_PE_GPIOB_5_Pos        (17U)  /*!< Pin 26 pull disable (active-low: 0=enabled, 1=no pull) */
+#define SYSCSR_BOT_PAD_CTRL0_PE_GPIOB_5_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL0_PE_GPIOB_5_Pos)
+#define SYSCSR_BOT_PAD_CTRL0_PE_GPIOB_5            SYSCSR_BOT_PAD_CTRL0_PE_GPIOB_5_Msk
+#define SYSCSR_BOT_PAD_CTRL0_PE_GPIOE_4_Pos        (18U)  /*!< Pin 27 pull disable (active-low: 0=enabled, 1=no pull) */
+#define SYSCSR_BOT_PAD_CTRL0_PE_GPIOE_4_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL0_PE_GPIOE_4_Pos)
+#define SYSCSR_BOT_PAD_CTRL0_PE_GPIOE_4            SYSCSR_BOT_PAD_CTRL0_PE_GPIOE_4_Msk
+
+/* Bit definitions for SYSCSR_BOT_PAD_CTRL1 */
+#define SYSCSR_BOT_PAD_CTRL1_DS_GPIOB_0_Pos        (0U)  /*!< Pin 21 coarse drive: 0=lower, 1=higher */
+#define SYSCSR_BOT_PAD_CTRL1_DS_GPIOB_0_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL1_DS_GPIOB_0_Pos)
+#define SYSCSR_BOT_PAD_CTRL1_DS_GPIOB_0            SYSCSR_BOT_PAD_CTRL1_DS_GPIOB_0_Msk
+#define SYSCSR_BOT_PAD_CTRL1_DS_GPIOB_1_Pos        (1U)  /*!< Pin 22 coarse drive: 0=lower, 1=higher */
+#define SYSCSR_BOT_PAD_CTRL1_DS_GPIOB_1_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL1_DS_GPIOB_1_Pos)
+#define SYSCSR_BOT_PAD_CTRL1_DS_GPIOB_1            SYSCSR_BOT_PAD_CTRL1_DS_GPIOB_1_Msk
+#define SYSCSR_BOT_PAD_CTRL1_DS_GPIOB_2_Pos        (2U)  /*!< Pin 23 coarse drive: 0=lower, 1=higher */
+#define SYSCSR_BOT_PAD_CTRL1_DS_GPIOB_2_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL1_DS_GPIOB_2_Pos)
+#define SYSCSR_BOT_PAD_CTRL1_DS_GPIOB_2            SYSCSR_BOT_PAD_CTRL1_DS_GPIOB_2_Msk
+#define SYSCSR_BOT_PAD_CTRL1_DS_GPIOB_3_Pos        (3U)  /*!< Pin 24 coarse drive: 0=lower, 1=higher */
+#define SYSCSR_BOT_PAD_CTRL1_DS_GPIOB_3_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL1_DS_GPIOB_3_Pos)
+#define SYSCSR_BOT_PAD_CTRL1_DS_GPIOB_3            SYSCSR_BOT_PAD_CTRL1_DS_GPIOB_3_Msk
+#define SYSCSR_BOT_PAD_CTRL1_DS_GPIOB_4_Pos        (4U)  /*!< Pin 25 coarse drive: 0=lower, 1=higher */
+#define SYSCSR_BOT_PAD_CTRL1_DS_GPIOB_4_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL1_DS_GPIOB_4_Pos)
+#define SYSCSR_BOT_PAD_CTRL1_DS_GPIOB_4            SYSCSR_BOT_PAD_CTRL1_DS_GPIOB_4_Msk
+#define SYSCSR_BOT_PAD_CTRL1_DS_GPIOB_5_Pos        (5U)  /*!< Pin 26 coarse drive: 0=lower, 1=higher */
+#define SYSCSR_BOT_PAD_CTRL1_DS_GPIOB_5_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL1_DS_GPIOB_5_Pos)
+#define SYSCSR_BOT_PAD_CTRL1_DS_GPIOB_5            SYSCSR_BOT_PAD_CTRL1_DS_GPIOB_5_Msk
+#define SYSCSR_BOT_PAD_CTRL1_DS_GPIOE_4_Pos        (6U)  /*!< Pin 27 coarse drive: 0=lower, 1=higher */
+#define SYSCSR_BOT_PAD_CTRL1_DS_GPIOE_4_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL1_DS_GPIOE_4_Pos)
+#define SYSCSR_BOT_PAD_CTRL1_DS_GPIOE_4            SYSCSR_BOT_PAD_CTRL1_DS_GPIOE_4_Msk
+
+/* Bit definitions for SYSCSR_BOT_PAD_CTRL2 */
+#define SYSCSR_BOT_PAD_CTRL2_SL_GPIOB_0_Pos        (0U)  /*!< Pin 21 slew rate: 0=slow, 1=fast */
+#define SYSCSR_BOT_PAD_CTRL2_SL_GPIOB_0_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL2_SL_GPIOB_0_Pos)
+#define SYSCSR_BOT_PAD_CTRL2_SL_GPIOB_0            SYSCSR_BOT_PAD_CTRL2_SL_GPIOB_0_Msk
+#define SYSCSR_BOT_PAD_CTRL2_SL_GPIOB_1_Pos        (1U)  /*!< Pin 22 slew rate: 0=slow, 1=fast */
+#define SYSCSR_BOT_PAD_CTRL2_SL_GPIOB_1_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL2_SL_GPIOB_1_Pos)
+#define SYSCSR_BOT_PAD_CTRL2_SL_GPIOB_1            SYSCSR_BOT_PAD_CTRL2_SL_GPIOB_1_Msk
+#define SYSCSR_BOT_PAD_CTRL2_SL_GPIOB_2_Pos        (2U)  /*!< Pin 23 slew rate: 0=slow, 1=fast */
+#define SYSCSR_BOT_PAD_CTRL2_SL_GPIOB_2_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL2_SL_GPIOB_2_Pos)
+#define SYSCSR_BOT_PAD_CTRL2_SL_GPIOB_2            SYSCSR_BOT_PAD_CTRL2_SL_GPIOB_2_Msk
+#define SYSCSR_BOT_PAD_CTRL2_SL_GPIOB_3_Pos        (3U)  /*!< Pin 24 slew rate: 0=slow, 1=fast */
+#define SYSCSR_BOT_PAD_CTRL2_SL_GPIOB_3_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL2_SL_GPIOB_3_Pos)
+#define SYSCSR_BOT_PAD_CTRL2_SL_GPIOB_3            SYSCSR_BOT_PAD_CTRL2_SL_GPIOB_3_Msk
+#define SYSCSR_BOT_PAD_CTRL2_SL_GPIOB_4_Pos        (4U)  /*!< Pin 25 slew rate: 0=slow, 1=fast */
+#define SYSCSR_BOT_PAD_CTRL2_SL_GPIOB_4_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL2_SL_GPIOB_4_Pos)
+#define SYSCSR_BOT_PAD_CTRL2_SL_GPIOB_4            SYSCSR_BOT_PAD_CTRL2_SL_GPIOB_4_Msk
+#define SYSCSR_BOT_PAD_CTRL2_SL_GPIOB_5_Pos        (5U)  /*!< Pin 26 slew rate: 0=slow, 1=fast */
+#define SYSCSR_BOT_PAD_CTRL2_SL_GPIOB_5_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL2_SL_GPIOB_5_Pos)
+#define SYSCSR_BOT_PAD_CTRL2_SL_GPIOB_5            SYSCSR_BOT_PAD_CTRL2_SL_GPIOB_5_Msk
+#define SYSCSR_BOT_PAD_CTRL2_SL_GPIOE_4_Pos        (6U)  /*!< Pin 27 slew rate: 0=slow, 1=fast */
+#define SYSCSR_BOT_PAD_CTRL2_SL_GPIOE_4_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL2_SL_GPIOE_4_Pos)
+#define SYSCSR_BOT_PAD_CTRL2_SL_GPIOE_4            SYSCSR_BOT_PAD_CTRL2_SL_GPIOE_4_Msk
+#define SYSCSR_BOT_PAD_CTRL2_CS_GPIOB_0_Pos        (12U)  /*!< Pin 21 Schmitt trigger enable */
+#define SYSCSR_BOT_PAD_CTRL2_CS_GPIOB_0_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL2_CS_GPIOB_0_Pos)
+#define SYSCSR_BOT_PAD_CTRL2_CS_GPIOB_0            SYSCSR_BOT_PAD_CTRL2_CS_GPIOB_0_Msk
+#define SYSCSR_BOT_PAD_CTRL2_CS_GPIOB_1_Pos        (13U)  /*!< Pin 22 Schmitt trigger enable */
+#define SYSCSR_BOT_PAD_CTRL2_CS_GPIOB_1_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL2_CS_GPIOB_1_Pos)
+#define SYSCSR_BOT_PAD_CTRL2_CS_GPIOB_1            SYSCSR_BOT_PAD_CTRL2_CS_GPIOB_1_Msk
+#define SYSCSR_BOT_PAD_CTRL2_CS_GPIOB_2_Pos        (14U)  /*!< Pin 23 Schmitt trigger enable */
+#define SYSCSR_BOT_PAD_CTRL2_CS_GPIOB_2_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL2_CS_GPIOB_2_Pos)
+#define SYSCSR_BOT_PAD_CTRL2_CS_GPIOB_2            SYSCSR_BOT_PAD_CTRL2_CS_GPIOB_2_Msk
+#define SYSCSR_BOT_PAD_CTRL2_CS_GPIOB_3_Pos        (15U)  /*!< Pin 24 Schmitt trigger enable */
+#define SYSCSR_BOT_PAD_CTRL2_CS_GPIOB_3_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL2_CS_GPIOB_3_Pos)
+#define SYSCSR_BOT_PAD_CTRL2_CS_GPIOB_3            SYSCSR_BOT_PAD_CTRL2_CS_GPIOB_3_Msk
+#define SYSCSR_BOT_PAD_CTRL2_CS_GPIOB_4_Pos        (16U)  /*!< Pin 25 Schmitt trigger enable */
+#define SYSCSR_BOT_PAD_CTRL2_CS_GPIOB_4_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL2_CS_GPIOB_4_Pos)
+#define SYSCSR_BOT_PAD_CTRL2_CS_GPIOB_4            SYSCSR_BOT_PAD_CTRL2_CS_GPIOB_4_Msk
+#define SYSCSR_BOT_PAD_CTRL2_CS_GPIOB_5_Pos        (17U)  /*!< Pin 26 Schmitt trigger enable */
+#define SYSCSR_BOT_PAD_CTRL2_CS_GPIOB_5_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL2_CS_GPIOB_5_Pos)
+#define SYSCSR_BOT_PAD_CTRL2_CS_GPIOB_5            SYSCSR_BOT_PAD_CTRL2_CS_GPIOB_5_Msk
+#define SYSCSR_BOT_PAD_CTRL2_CS_GPIOE_4_Pos        (18U)  /*!< Pin 27 Schmitt trigger enable */
+#define SYSCSR_BOT_PAD_CTRL2_CS_GPIOE_4_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL2_CS_GPIOE_4_Pos)
+#define SYSCSR_BOT_PAD_CTRL2_CS_GPIOE_4            SYSCSR_BOT_PAD_CTRL2_CS_GPIOE_4_Msk
+
+/* Bit definitions for SYSCSR_BOT_PAD_CTRL3 */
+#define SYSCSR_BOT_PAD_CTRL3_PD_GPIOB_0_Pos        (0U)  /*!< Pin 21 pull-down select (when PE=0) */
+#define SYSCSR_BOT_PAD_CTRL3_PD_GPIOB_0_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL3_PD_GPIOB_0_Pos)
+#define SYSCSR_BOT_PAD_CTRL3_PD_GPIOB_0            SYSCSR_BOT_PAD_CTRL3_PD_GPIOB_0_Msk
+#define SYSCSR_BOT_PAD_CTRL3_PD_GPIOB_1_Pos        (1U)  /*!< Pin 22 pull-down select (when PE=0) */
+#define SYSCSR_BOT_PAD_CTRL3_PD_GPIOB_1_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL3_PD_GPIOB_1_Pos)
+#define SYSCSR_BOT_PAD_CTRL3_PD_GPIOB_1            SYSCSR_BOT_PAD_CTRL3_PD_GPIOB_1_Msk
+#define SYSCSR_BOT_PAD_CTRL3_PD_GPIOB_2_Pos        (2U)  /*!< Pin 23 pull-down select (when PE=0) */
+#define SYSCSR_BOT_PAD_CTRL3_PD_GPIOB_2_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL3_PD_GPIOB_2_Pos)
+#define SYSCSR_BOT_PAD_CTRL3_PD_GPIOB_2            SYSCSR_BOT_PAD_CTRL3_PD_GPIOB_2_Msk
+#define SYSCSR_BOT_PAD_CTRL3_PD_GPIOB_3_Pos        (3U)  /*!< Pin 24 pull-down select (when PE=0) */
+#define SYSCSR_BOT_PAD_CTRL3_PD_GPIOB_3_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL3_PD_GPIOB_3_Pos)
+#define SYSCSR_BOT_PAD_CTRL3_PD_GPIOB_3            SYSCSR_BOT_PAD_CTRL3_PD_GPIOB_3_Msk
+#define SYSCSR_BOT_PAD_CTRL3_PD_GPIOB_4_Pos        (4U)  /*!< Pin 25 pull-down select (when PE=0) */
+#define SYSCSR_BOT_PAD_CTRL3_PD_GPIOB_4_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL3_PD_GPIOB_4_Pos)
+#define SYSCSR_BOT_PAD_CTRL3_PD_GPIOB_4            SYSCSR_BOT_PAD_CTRL3_PD_GPIOB_4_Msk
+#define SYSCSR_BOT_PAD_CTRL3_PD_GPIOB_5_Pos        (5U)  /*!< Pin 26 pull-down select (when PE=0) */
+#define SYSCSR_BOT_PAD_CTRL3_PD_GPIOB_5_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL3_PD_GPIOB_5_Pos)
+#define SYSCSR_BOT_PAD_CTRL3_PD_GPIOB_5            SYSCSR_BOT_PAD_CTRL3_PD_GPIOB_5_Msk
+#define SYSCSR_BOT_PAD_CTRL3_PD_GPIOE_4_Pos        (6U)  /*!< Pin 27 pull-down select (when PE=0) */
+#define SYSCSR_BOT_PAD_CTRL3_PD_GPIOE_4_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL3_PD_GPIOE_4_Pos)
+#define SYSCSR_BOT_PAD_CTRL3_PD_GPIOE_4            SYSCSR_BOT_PAD_CTRL3_PD_GPIOE_4_Msk
+#define SYSCSR_BOT_PAD_CTRL3_PU_GPIOB_0_Pos        (12U)  /*!< Pin 21 pull-up select (when PE=0) */
+#define SYSCSR_BOT_PAD_CTRL3_PU_GPIOB_0_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL3_PU_GPIOB_0_Pos)
+#define SYSCSR_BOT_PAD_CTRL3_PU_GPIOB_0            SYSCSR_BOT_PAD_CTRL3_PU_GPIOB_0_Msk
+#define SYSCSR_BOT_PAD_CTRL3_PU_GPIOB_1_Pos        (13U)  /*!< Pin 22 pull-up select (when PE=0) */
+#define SYSCSR_BOT_PAD_CTRL3_PU_GPIOB_1_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL3_PU_GPIOB_1_Pos)
+#define SYSCSR_BOT_PAD_CTRL3_PU_GPIOB_1            SYSCSR_BOT_PAD_CTRL3_PU_GPIOB_1_Msk
+#define SYSCSR_BOT_PAD_CTRL3_PU_GPIOB_2_Pos        (14U)  /*!< Pin 23 pull-up select (when PE=0) */
+#define SYSCSR_BOT_PAD_CTRL3_PU_GPIOB_2_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL3_PU_GPIOB_2_Pos)
+#define SYSCSR_BOT_PAD_CTRL3_PU_GPIOB_2            SYSCSR_BOT_PAD_CTRL3_PU_GPIOB_2_Msk
+#define SYSCSR_BOT_PAD_CTRL3_PU_GPIOB_3_Pos        (15U)  /*!< Pin 24 pull-up select (when PE=0) */
+#define SYSCSR_BOT_PAD_CTRL3_PU_GPIOB_3_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL3_PU_GPIOB_3_Pos)
+#define SYSCSR_BOT_PAD_CTRL3_PU_GPIOB_3            SYSCSR_BOT_PAD_CTRL3_PU_GPIOB_3_Msk
+#define SYSCSR_BOT_PAD_CTRL3_PU_GPIOB_4_Pos        (16U)  /*!< Pin 25 pull-up select (when PE=0) */
+#define SYSCSR_BOT_PAD_CTRL3_PU_GPIOB_4_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL3_PU_GPIOB_4_Pos)
+#define SYSCSR_BOT_PAD_CTRL3_PU_GPIOB_4            SYSCSR_BOT_PAD_CTRL3_PU_GPIOB_4_Msk
+#define SYSCSR_BOT_PAD_CTRL3_PU_GPIOB_5_Pos        (17U)  /*!< Pin 26 pull-up select (when PE=0) */
+#define SYSCSR_BOT_PAD_CTRL3_PU_GPIOB_5_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL3_PU_GPIOB_5_Pos)
+#define SYSCSR_BOT_PAD_CTRL3_PU_GPIOB_5            SYSCSR_BOT_PAD_CTRL3_PU_GPIOB_5_Msk
+#define SYSCSR_BOT_PAD_CTRL3_PU_GPIOE_4_Pos        (18U)  /*!< Pin 27 pull-up select (when PE=0) */
+#define SYSCSR_BOT_PAD_CTRL3_PU_GPIOE_4_Msk        (0x1UL << SYSCSR_BOT_PAD_CTRL3_PU_GPIOE_4_Pos)
+#define SYSCSR_BOT_PAD_CTRL3_PU_GPIOE_4            SYSCSR_BOT_PAD_CTRL3_PU_GPIOE_4_Msk
+
+/* Bit definitions for SYSCSR_BOT_PAD_CTRL4 */
+#define SYSCSR_BOT_PAD_CTRL4_PDRV_GPIOB_0_Pos      (0U)  /*!< Pin 21 drive selection (00..11) */
+#define SYSCSR_BOT_PAD_CTRL4_PDRV_GPIOB_0_Msk      (0x3UL << SYSCSR_BOT_PAD_CTRL4_PDRV_GPIOB_0_Pos)
+#define SYSCSR_BOT_PAD_CTRL4_PDRV_GPIOB_0          SYSCSR_BOT_PAD_CTRL4_PDRV_GPIOB_0_Msk
+#define SYSCSR_BOT_PAD_CTRL4_PDRV_GPIOB_1_Pos      (2U)  /*!< Pin 22 drive selection (00..11) */
+#define SYSCSR_BOT_PAD_CTRL4_PDRV_GPIOB_1_Msk      (0x3UL << SYSCSR_BOT_PAD_CTRL4_PDRV_GPIOB_1_Pos)
+#define SYSCSR_BOT_PAD_CTRL4_PDRV_GPIOB_1          SYSCSR_BOT_PAD_CTRL4_PDRV_GPIOB_1_Msk
+#define SYSCSR_BOT_PAD_CTRL4_PDRV_GPIOB_2_Pos      (4U)  /*!< Pin 23 drive selection (00..11) */
+#define SYSCSR_BOT_PAD_CTRL4_PDRV_GPIOB_2_Msk      (0x3UL << SYSCSR_BOT_PAD_CTRL4_PDRV_GPIOB_2_Pos)
+#define SYSCSR_BOT_PAD_CTRL4_PDRV_GPIOB_2          SYSCSR_BOT_PAD_CTRL4_PDRV_GPIOB_2_Msk
+#define SYSCSR_BOT_PAD_CTRL4_PDRV_GPIOB_3_Pos      (6U)  /*!< Pin 24 drive selection (00..11) */
+#define SYSCSR_BOT_PAD_CTRL4_PDRV_GPIOB_3_Msk      (0x3UL << SYSCSR_BOT_PAD_CTRL4_PDRV_GPIOB_3_Pos)
+#define SYSCSR_BOT_PAD_CTRL4_PDRV_GPIOB_3          SYSCSR_BOT_PAD_CTRL4_PDRV_GPIOB_3_Msk
+#define SYSCSR_BOT_PAD_CTRL4_PDRV_GPIOB_4_Pos      (8U)  /*!< Pin 25 drive selection (00..11) */
+#define SYSCSR_BOT_PAD_CTRL4_PDRV_GPIOB_4_Msk      (0x3UL << SYSCSR_BOT_PAD_CTRL4_PDRV_GPIOB_4_Pos)
+#define SYSCSR_BOT_PAD_CTRL4_PDRV_GPIOB_4          SYSCSR_BOT_PAD_CTRL4_PDRV_GPIOB_4_Msk
+#define SYSCSR_BOT_PAD_CTRL4_PDRV_GPIOB_5_Pos      (10U)  /*!< Pin 26 drive selection (00..11) */
+#define SYSCSR_BOT_PAD_CTRL4_PDRV_GPIOB_5_Msk      (0x3UL << SYSCSR_BOT_PAD_CTRL4_PDRV_GPIOB_5_Pos)
+#define SYSCSR_BOT_PAD_CTRL4_PDRV_GPIOB_5          SYSCSR_BOT_PAD_CTRL4_PDRV_GPIOB_5_Msk
+#define SYSCSR_BOT_PAD_CTRL4_PDRV_GPIOE_4_Pos      (12U)  /*!< Pin 27 drive selection (00..11) */
+#define SYSCSR_BOT_PAD_CTRL4_PDRV_GPIOE_4_Msk      (0x3UL << SYSCSR_BOT_PAD_CTRL4_PDRV_GPIOE_4_Pos)
+#define SYSCSR_BOT_PAD_CTRL4_PDRV_GPIOE_4          SYSCSR_BOT_PAD_CTRL4_PDRV_GPIOE_4_Msk
+
+/* Bit definitions for SYSCSR_RIGHT_PAD_CTRL0 */
+#define SYSCSR_RIGHT_PAD_CTRL0_IE_GPIOB_6_Pos      (7U)  /*!< Pin 48 digital input enable */
+#define SYSCSR_RIGHT_PAD_CTRL0_IE_GPIOB_6_Msk      (0x1UL << SYSCSR_RIGHT_PAD_CTRL0_IE_GPIOB_6_Pos)
+#define SYSCSR_RIGHT_PAD_CTRL0_IE_GPIOB_6          SYSCSR_RIGHT_PAD_CTRL0_IE_GPIOB_6_Msk
+#define SYSCSR_RIGHT_PAD_CTRL0_IE_GPIOB_7_Pos      (8U)  /*!< Pin 49 digital input enable */
+#define SYSCSR_RIGHT_PAD_CTRL0_IE_GPIOB_7_Msk      (0x1UL << SYSCSR_RIGHT_PAD_CTRL0_IE_GPIOB_7_Pos)
+#define SYSCSR_RIGHT_PAD_CTRL0_IE_GPIOB_7          SYSCSR_RIGHT_PAD_CTRL0_IE_GPIOB_7_Msk
+#define SYSCSR_RIGHT_PAD_CTRL0_IE_GPIOC_0_Pos      (9U)  /*!< Pin 51 digital input enable */
+#define SYSCSR_RIGHT_PAD_CTRL0_IE_GPIOC_0_Msk      (0x1UL << SYSCSR_RIGHT_PAD_CTRL0_IE_GPIOC_0_Pos)
+#define SYSCSR_RIGHT_PAD_CTRL0_IE_GPIOC_0          SYSCSR_RIGHT_PAD_CTRL0_IE_GPIOC_0_Msk
+#define SYSCSR_RIGHT_PAD_CTRL0_IE_GPIOC_1_Pos      (10U)  /*!< Pin 52 digital input enable */
+#define SYSCSR_RIGHT_PAD_CTRL0_IE_GPIOC_1_Msk      (0x1UL << SYSCSR_RIGHT_PAD_CTRL0_IE_GPIOC_1_Pos)
+#define SYSCSR_RIGHT_PAD_CTRL0_IE_GPIOC_1          SYSCSR_RIGHT_PAD_CTRL0_IE_GPIOC_1_Msk
+#define SYSCSR_RIGHT_PAD_CTRL0_PE_GPIOB_6_Pos      (19U)  /*!< Pin 48 pull disable (active-low: 0=enabled, 1=no pull) */
+#define SYSCSR_RIGHT_PAD_CTRL0_PE_GPIOB_6_Msk      (0x1UL << SYSCSR_RIGHT_PAD_CTRL0_PE_GPIOB_6_Pos)
+#define SYSCSR_RIGHT_PAD_CTRL0_PE_GPIOB_6          SYSCSR_RIGHT_PAD_CTRL0_PE_GPIOB_6_Msk
+#define SYSCSR_RIGHT_PAD_CTRL0_PE_GPIOB_7_Pos      (20U)  /*!< Pin 49 pull disable (active-low: 0=enabled, 1=no pull) */
+#define SYSCSR_RIGHT_PAD_CTRL0_PE_GPIOB_7_Msk      (0x1UL << SYSCSR_RIGHT_PAD_CTRL0_PE_GPIOB_7_Pos)
+#define SYSCSR_RIGHT_PAD_CTRL0_PE_GPIOB_7          SYSCSR_RIGHT_PAD_CTRL0_PE_GPIOB_7_Msk
+#define SYSCSR_RIGHT_PAD_CTRL0_PE_GPIOC_0_Pos      (21U)  /*!< Pin 51 pull disable (active-low: 0=enabled, 1=no pull) */
+#define SYSCSR_RIGHT_PAD_CTRL0_PE_GPIOC_0_Msk      (0x1UL << SYSCSR_RIGHT_PAD_CTRL0_PE_GPIOC_0_Pos)
+#define SYSCSR_RIGHT_PAD_CTRL0_PE_GPIOC_0          SYSCSR_RIGHT_PAD_CTRL0_PE_GPIOC_0_Msk
+#define SYSCSR_RIGHT_PAD_CTRL0_PE_GPIOC_1_Pos      (22U)  /*!< Pin 52 pull disable (active-low: 0=enabled, 1=no pull) */
+#define SYSCSR_RIGHT_PAD_CTRL0_PE_GPIOC_1_Msk      (0x1UL << SYSCSR_RIGHT_PAD_CTRL0_PE_GPIOC_1_Pos)
+#define SYSCSR_RIGHT_PAD_CTRL0_PE_GPIOC_1          SYSCSR_RIGHT_PAD_CTRL0_PE_GPIOC_1_Msk
+
+/* Bit definitions for SYSCSR_RIGHT_PAD_CTRL1 */
+#define SYSCSR_RIGHT_PAD_CTRL1_DS_GPIOB_6_Pos      (7U)  /*!< Pin 48 coarse drive: 0=lower, 1=higher */
+#define SYSCSR_RIGHT_PAD_CTRL1_DS_GPIOB_6_Msk      (0x1UL << SYSCSR_RIGHT_PAD_CTRL1_DS_GPIOB_6_Pos)
+#define SYSCSR_RIGHT_PAD_CTRL1_DS_GPIOB_6          SYSCSR_RIGHT_PAD_CTRL1_DS_GPIOB_6_Msk
+#define SYSCSR_RIGHT_PAD_CTRL1_DS_GPIOB_7_Pos      (8U)  /*!< Pin 49 coarse drive: 0=lower, 1=higher */
+#define SYSCSR_RIGHT_PAD_CTRL1_DS_GPIOB_7_Msk      (0x1UL << SYSCSR_RIGHT_PAD_CTRL1_DS_GPIOB_7_Pos)
+#define SYSCSR_RIGHT_PAD_CTRL1_DS_GPIOB_7          SYSCSR_RIGHT_PAD_CTRL1_DS_GPIOB_7_Msk
+#define SYSCSR_RIGHT_PAD_CTRL1_DS_GPIOC_0_Pos      (9U)  /*!< Pin 51 coarse drive: 0=lower, 1=higher */
+#define SYSCSR_RIGHT_PAD_CTRL1_DS_GPIOC_0_Msk      (0x1UL << SYSCSR_RIGHT_PAD_CTRL1_DS_GPIOC_0_Pos)
+#define SYSCSR_RIGHT_PAD_CTRL1_DS_GPIOC_0          SYSCSR_RIGHT_PAD_CTRL1_DS_GPIOC_0_Msk
+#define SYSCSR_RIGHT_PAD_CTRL1_DS_GPIOC_1_Pos      (10U)  /*!< Pin 52 coarse drive: 0=lower, 1=higher */
+#define SYSCSR_RIGHT_PAD_CTRL1_DS_GPIOC_1_Msk      (0x1UL << SYSCSR_RIGHT_PAD_CTRL1_DS_GPIOC_1_Pos)
+#define SYSCSR_RIGHT_PAD_CTRL1_DS_GPIOC_1          SYSCSR_RIGHT_PAD_CTRL1_DS_GPIOC_1_Msk
+
+/* Bit definitions for SYSCSR_RIGHT_PAD_CTRL2 */
+#define SYSCSR_RIGHT_PAD_CTRL2_SL_GPIOB_6_Pos      (7U)  /*!< Pin 48 slew rate: 0=slow, 1=fast */
+#define SYSCSR_RIGHT_PAD_CTRL2_SL_GPIOB_6_Msk      (0x1UL << SYSCSR_RIGHT_PAD_CTRL2_SL_GPIOB_6_Pos)
+#define SYSCSR_RIGHT_PAD_CTRL2_SL_GPIOB_6          SYSCSR_RIGHT_PAD_CTRL2_SL_GPIOB_6_Msk
+#define SYSCSR_RIGHT_PAD_CTRL2_SL_GPIOB_7_Pos      (8U)  /*!< Pin 49 slew rate: 0=slow, 1=fast */
+#define SYSCSR_RIGHT_PAD_CTRL2_SL_GPIOB_7_Msk      (0x1UL << SYSCSR_RIGHT_PAD_CTRL2_SL_GPIOB_7_Pos)
+#define SYSCSR_RIGHT_PAD_CTRL2_SL_GPIOB_7          SYSCSR_RIGHT_PAD_CTRL2_SL_GPIOB_7_Msk
+#define SYSCSR_RIGHT_PAD_CTRL2_SL_GPIOC_0_Pos      (9U)  /*!< Pin 51 slew rate: 0=slow, 1=fast */
+#define SYSCSR_RIGHT_PAD_CTRL2_SL_GPIOC_0_Msk      (0x1UL << SYSCSR_RIGHT_PAD_CTRL2_SL_GPIOC_0_Pos)
+#define SYSCSR_RIGHT_PAD_CTRL2_SL_GPIOC_0          SYSCSR_RIGHT_PAD_CTRL2_SL_GPIOC_0_Msk
+#define SYSCSR_RIGHT_PAD_CTRL2_SL_GPIOC_1_Pos      (10U)  /*!< Pin 52 slew rate: 0=slow, 1=fast */
+#define SYSCSR_RIGHT_PAD_CTRL2_SL_GPIOC_1_Msk      (0x1UL << SYSCSR_RIGHT_PAD_CTRL2_SL_GPIOC_1_Pos)
+#define SYSCSR_RIGHT_PAD_CTRL2_SL_GPIOC_1          SYSCSR_RIGHT_PAD_CTRL2_SL_GPIOC_1_Msk
+#define SYSCSR_RIGHT_PAD_CTRL2_CS_GPIOB_6_Pos      (19U)  /*!< Pin 48 Schmitt trigger enable */
+#define SYSCSR_RIGHT_PAD_CTRL2_CS_GPIOB_6_Msk      (0x1UL << SYSCSR_RIGHT_PAD_CTRL2_CS_GPIOB_6_Pos)
+#define SYSCSR_RIGHT_PAD_CTRL2_CS_GPIOB_6          SYSCSR_RIGHT_PAD_CTRL2_CS_GPIOB_6_Msk
+#define SYSCSR_RIGHT_PAD_CTRL2_CS_GPIOB_7_Pos      (20U)  /*!< Pin 49 Schmitt trigger enable */
+#define SYSCSR_RIGHT_PAD_CTRL2_CS_GPIOB_7_Msk      (0x1UL << SYSCSR_RIGHT_PAD_CTRL2_CS_GPIOB_7_Pos)
+#define SYSCSR_RIGHT_PAD_CTRL2_CS_GPIOB_7          SYSCSR_RIGHT_PAD_CTRL2_CS_GPIOB_7_Msk
+#define SYSCSR_RIGHT_PAD_CTRL2_CS_GPIOC_0_Pos      (21U)  /*!< Pin 51 Schmitt trigger enable */
+#define SYSCSR_RIGHT_PAD_CTRL2_CS_GPIOC_0_Msk      (0x1UL << SYSCSR_RIGHT_PAD_CTRL2_CS_GPIOC_0_Pos)
+#define SYSCSR_RIGHT_PAD_CTRL2_CS_GPIOC_0          SYSCSR_RIGHT_PAD_CTRL2_CS_GPIOC_0_Msk
+#define SYSCSR_RIGHT_PAD_CTRL2_CS_GPIOC_1_Pos      (22U)  /*!< Pin 52 Schmitt trigger enable */
+#define SYSCSR_RIGHT_PAD_CTRL2_CS_GPIOC_1_Msk      (0x1UL << SYSCSR_RIGHT_PAD_CTRL2_CS_GPIOC_1_Pos)
+#define SYSCSR_RIGHT_PAD_CTRL2_CS_GPIOC_1          SYSCSR_RIGHT_PAD_CTRL2_CS_GPIOC_1_Msk
+
+/* Bit definitions for SYSCSR_RIGHT_PAD_CTRL3 */
+#define SYSCSR_RIGHT_PAD_CTRL3_PD_GPIOB_6_Pos      (7U)  /*!< Pin 48 pull-down select (when PE=0) */
+#define SYSCSR_RIGHT_PAD_CTRL3_PD_GPIOB_6_Msk      (0x1UL << SYSCSR_RIGHT_PAD_CTRL3_PD_GPIOB_6_Pos)
+#define SYSCSR_RIGHT_PAD_CTRL3_PD_GPIOB_6          SYSCSR_RIGHT_PAD_CTRL3_PD_GPIOB_6_Msk
+#define SYSCSR_RIGHT_PAD_CTRL3_PD_GPIOB_7_Pos      (8U)  /*!< Pin 49 pull-down select (when PE=0) */
+#define SYSCSR_RIGHT_PAD_CTRL3_PD_GPIOB_7_Msk      (0x1UL << SYSCSR_RIGHT_PAD_CTRL3_PD_GPIOB_7_Pos)
+#define SYSCSR_RIGHT_PAD_CTRL3_PD_GPIOB_7          SYSCSR_RIGHT_PAD_CTRL3_PD_GPIOB_7_Msk
+#define SYSCSR_RIGHT_PAD_CTRL3_PD_GPIOC_0_Pos      (9U)  /*!< Pin 51 pull-down select (when PE=0) */
+#define SYSCSR_RIGHT_PAD_CTRL3_PD_GPIOC_0_Msk      (0x1UL << SYSCSR_RIGHT_PAD_CTRL3_PD_GPIOC_0_Pos)
+#define SYSCSR_RIGHT_PAD_CTRL3_PD_GPIOC_0          SYSCSR_RIGHT_PAD_CTRL3_PD_GPIOC_0_Msk
+#define SYSCSR_RIGHT_PAD_CTRL3_PD_GPIOC_1_Pos      (10U)  /*!< Pin 52 pull-down select (when PE=0) */
+#define SYSCSR_RIGHT_PAD_CTRL3_PD_GPIOC_1_Msk      (0x1UL << SYSCSR_RIGHT_PAD_CTRL3_PD_GPIOC_1_Pos)
+#define SYSCSR_RIGHT_PAD_CTRL3_PD_GPIOC_1          SYSCSR_RIGHT_PAD_CTRL3_PD_GPIOC_1_Msk
+#define SYSCSR_RIGHT_PAD_CTRL3_PU_GPIOB_6_Pos      (19U)  /*!< Pin 48 pull-up select (when PE=0) */
+#define SYSCSR_RIGHT_PAD_CTRL3_PU_GPIOB_6_Msk      (0x1UL << SYSCSR_RIGHT_PAD_CTRL3_PU_GPIOB_6_Pos)
+#define SYSCSR_RIGHT_PAD_CTRL3_PU_GPIOB_6          SYSCSR_RIGHT_PAD_CTRL3_PU_GPIOB_6_Msk
+#define SYSCSR_RIGHT_PAD_CTRL3_PU_GPIOB_7_Pos      (20U)  /*!< Pin 49 pull-up select (when PE=0) */
+#define SYSCSR_RIGHT_PAD_CTRL3_PU_GPIOB_7_Msk      (0x1UL << SYSCSR_RIGHT_PAD_CTRL3_PU_GPIOB_7_Pos)
+#define SYSCSR_RIGHT_PAD_CTRL3_PU_GPIOB_7          SYSCSR_RIGHT_PAD_CTRL3_PU_GPIOB_7_Msk
+#define SYSCSR_RIGHT_PAD_CTRL3_PU_GPIOC_0_Pos      (21U)  /*!< Pin 51 pull-up select (when PE=0) */
+#define SYSCSR_RIGHT_PAD_CTRL3_PU_GPIOC_0_Msk      (0x1UL << SYSCSR_RIGHT_PAD_CTRL3_PU_GPIOC_0_Pos)
+#define SYSCSR_RIGHT_PAD_CTRL3_PU_GPIOC_0          SYSCSR_RIGHT_PAD_CTRL3_PU_GPIOC_0_Msk
+#define SYSCSR_RIGHT_PAD_CTRL3_PU_GPIOC_1_Pos      (22U)  /*!< Pin 52 pull-up select (when PE=0) */
+#define SYSCSR_RIGHT_PAD_CTRL3_PU_GPIOC_1_Msk      (0x1UL << SYSCSR_RIGHT_PAD_CTRL3_PU_GPIOC_1_Pos)
+#define SYSCSR_RIGHT_PAD_CTRL3_PU_GPIOC_1          SYSCSR_RIGHT_PAD_CTRL3_PU_GPIOC_1_Msk
+
+/* Bit definitions for SYSCSR_RIGHT_PAD_CTRL4 */
+#define SYSCSR_RIGHT_PAD_CTRL4_PDRV_GPIOB_6_Pos    (14U)  /*!< Pin 48 drive selection (00..11) */
+#define SYSCSR_RIGHT_PAD_CTRL4_PDRV_GPIOB_6_Msk    (0x3UL << SYSCSR_RIGHT_PAD_CTRL4_PDRV_GPIOB_6_Pos)
+#define SYSCSR_RIGHT_PAD_CTRL4_PDRV_GPIOB_6        SYSCSR_RIGHT_PAD_CTRL4_PDRV_GPIOB_6_Msk
+#define SYSCSR_RIGHT_PAD_CTRL4_PDRV_GPIOB_7_Pos    (16U)  /*!< Pin 49 drive selection (00..11) */
+#define SYSCSR_RIGHT_PAD_CTRL4_PDRV_GPIOB_7_Msk    (0x3UL << SYSCSR_RIGHT_PAD_CTRL4_PDRV_GPIOB_7_Pos)
+#define SYSCSR_RIGHT_PAD_CTRL4_PDRV_GPIOB_7        SYSCSR_RIGHT_PAD_CTRL4_PDRV_GPIOB_7_Msk
+#define SYSCSR_RIGHT_PAD_CTRL4_PDRV_GPIOC_0_Pos    (18U)  /*!< Pin 51 drive selection (00..11) */
+#define SYSCSR_RIGHT_PAD_CTRL4_PDRV_GPIOC_0_Msk    (0x3UL << SYSCSR_RIGHT_PAD_CTRL4_PDRV_GPIOC_0_Pos)
+#define SYSCSR_RIGHT_PAD_CTRL4_PDRV_GPIOC_0        SYSCSR_RIGHT_PAD_CTRL4_PDRV_GPIOC_0_Msk
+#define SYSCSR_RIGHT_PAD_CTRL4_PDRV_GPIOC_1_Pos    (20U)  /*!< Pin 52 drive selection (00..11) */
+#define SYSCSR_RIGHT_PAD_CTRL4_PDRV_GPIOC_1_Msk    (0x3UL << SYSCSR_RIGHT_PAD_CTRL4_PDRV_GPIOC_1_Pos)
+#define SYSCSR_RIGHT_PAD_CTRL4_PDRV_GPIOC_1        SYSCSR_RIGHT_PAD_CTRL4_PDRV_GPIOC_1_Msk
+
+/* Bit definitions for SYSCSR_TOP_PAD_CTRL0 */
+#define SYSCSR_TOP_PAD_CTRL0_IE_GPIOC_5_Pos        (0U)  /*!< Pin 61 digital input enable */
+#define SYSCSR_TOP_PAD_CTRL0_IE_GPIOC_5_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL0_IE_GPIOC_5_Pos)
+#define SYSCSR_TOP_PAD_CTRL0_IE_GPIOC_5            SYSCSR_TOP_PAD_CTRL0_IE_GPIOC_5_Msk
+#define SYSCSR_TOP_PAD_CTRL0_IE_GPIOC_6_Pos        (1U)  /*!< Pin 62 digital input enable */
+#define SYSCSR_TOP_PAD_CTRL0_IE_GPIOC_6_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL0_IE_GPIOC_6_Pos)
+#define SYSCSR_TOP_PAD_CTRL0_IE_GPIOC_6            SYSCSR_TOP_PAD_CTRL0_IE_GPIOC_6_Msk
+#define SYSCSR_TOP_PAD_CTRL0_IE_GPIOC_7_Pos        (2U)  /*!< Pin 63 digital input enable */
+#define SYSCSR_TOP_PAD_CTRL0_IE_GPIOC_7_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL0_IE_GPIOC_7_Pos)
+#define SYSCSR_TOP_PAD_CTRL0_IE_GPIOC_7            SYSCSR_TOP_PAD_CTRL0_IE_GPIOC_7_Msk
+#define SYSCSR_TOP_PAD_CTRL0_IE_GPIOD_0_Pos        (3U)  /*!< Pin 67 digital input enable */
+#define SYSCSR_TOP_PAD_CTRL0_IE_GPIOD_0_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL0_IE_GPIOD_0_Pos)
+#define SYSCSR_TOP_PAD_CTRL0_IE_GPIOD_0            SYSCSR_TOP_PAD_CTRL0_IE_GPIOD_0_Msk
+#define SYSCSR_TOP_PAD_CTRL0_IE_GPIOD_1_Pos        (8U)  /*!< Pin 68 digital input enable */
+#define SYSCSR_TOP_PAD_CTRL0_IE_GPIOD_1_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL0_IE_GPIOD_1_Pos)
+#define SYSCSR_TOP_PAD_CTRL0_IE_GPIOD_1            SYSCSR_TOP_PAD_CTRL0_IE_GPIOD_1_Msk
+#define SYSCSR_TOP_PAD_CTRL0_IE_GPIOD_2_Pos        (9U)  /*!< Pin 69 digital input enable */
+#define SYSCSR_TOP_PAD_CTRL0_IE_GPIOD_2_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL0_IE_GPIOD_2_Pos)
+#define SYSCSR_TOP_PAD_CTRL0_IE_GPIOD_2            SYSCSR_TOP_PAD_CTRL0_IE_GPIOD_2_Msk
+#define SYSCSR_TOP_PAD_CTRL0_IE_GPIOD_3_Pos        (10U)  /*!< Pin 70 digital input enable */
+#define SYSCSR_TOP_PAD_CTRL0_IE_GPIOD_3_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL0_IE_GPIOD_3_Pos)
+#define SYSCSR_TOP_PAD_CTRL0_IE_GPIOD_3            SYSCSR_TOP_PAD_CTRL0_IE_GPIOD_3_Msk
+#define SYSCSR_TOP_PAD_CTRL0_IE_GPIOD_4_Pos        (11U)  /*!< Pin 71 digital input enable */
+#define SYSCSR_TOP_PAD_CTRL0_IE_GPIOD_4_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL0_IE_GPIOD_4_Pos)
+#define SYSCSR_TOP_PAD_CTRL0_IE_GPIOD_4            SYSCSR_TOP_PAD_CTRL0_IE_GPIOD_4_Msk
+#define SYSCSR_TOP_PAD_CTRL0_PE_GPIOC_5_Pos        (12U)  /*!< Pin 61 pull disable (active-low: 0=enabled, 1=no pull) */
+#define SYSCSR_TOP_PAD_CTRL0_PE_GPIOC_5_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL0_PE_GPIOC_5_Pos)
+#define SYSCSR_TOP_PAD_CTRL0_PE_GPIOC_5            SYSCSR_TOP_PAD_CTRL0_PE_GPIOC_5_Msk
+#define SYSCSR_TOP_PAD_CTRL0_PE_GPIOC_6_Pos        (13U)  /*!< Pin 62 pull disable (active-low: 0=enabled, 1=no pull) */
+#define SYSCSR_TOP_PAD_CTRL0_PE_GPIOC_6_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL0_PE_GPIOC_6_Pos)
+#define SYSCSR_TOP_PAD_CTRL0_PE_GPIOC_6            SYSCSR_TOP_PAD_CTRL0_PE_GPIOC_6_Msk
+#define SYSCSR_TOP_PAD_CTRL0_PE_GPIOC_7_Pos        (14U)  /*!< Pin 63 pull disable (active-low: 0=enabled, 1=no pull) */
+#define SYSCSR_TOP_PAD_CTRL0_PE_GPIOC_7_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL0_PE_GPIOC_7_Pos)
+#define SYSCSR_TOP_PAD_CTRL0_PE_GPIOC_7            SYSCSR_TOP_PAD_CTRL0_PE_GPIOC_7_Msk
+#define SYSCSR_TOP_PAD_CTRL0_PE_GPIOD_0_Pos        (15U)  /*!< Pin 67 pull disable (active-low: 0=enabled, 1=no pull) */
+#define SYSCSR_TOP_PAD_CTRL0_PE_GPIOD_0_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL0_PE_GPIOD_0_Pos)
+#define SYSCSR_TOP_PAD_CTRL0_PE_GPIOD_0            SYSCSR_TOP_PAD_CTRL0_PE_GPIOD_0_Msk
+#define SYSCSR_TOP_PAD_CTRL0_PE_GPIOD_1_Pos        (20U)  /*!< Pin 68 pull disable (active-low: 0=enabled, 1=no pull) */
+#define SYSCSR_TOP_PAD_CTRL0_PE_GPIOD_1_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL0_PE_GPIOD_1_Pos)
+#define SYSCSR_TOP_PAD_CTRL0_PE_GPIOD_1            SYSCSR_TOP_PAD_CTRL0_PE_GPIOD_1_Msk
+#define SYSCSR_TOP_PAD_CTRL0_PE_GPIOD_2_Pos        (21U)  /*!< Pin 69 pull disable (active-low: 0=enabled, 1=no pull) */
+#define SYSCSR_TOP_PAD_CTRL0_PE_GPIOD_2_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL0_PE_GPIOD_2_Pos)
+#define SYSCSR_TOP_PAD_CTRL0_PE_GPIOD_2            SYSCSR_TOP_PAD_CTRL0_PE_GPIOD_2_Msk
+#define SYSCSR_TOP_PAD_CTRL0_PE_GPIOD_3_Pos        (22U)  /*!< Pin 70 pull disable (active-low: 0=enabled, 1=no pull) */
+#define SYSCSR_TOP_PAD_CTRL0_PE_GPIOD_3_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL0_PE_GPIOD_3_Pos)
+#define SYSCSR_TOP_PAD_CTRL0_PE_GPIOD_3            SYSCSR_TOP_PAD_CTRL0_PE_GPIOD_3_Msk
+#define SYSCSR_TOP_PAD_CTRL0_PE_GPIOD_4_Pos        (23U)  /*!< Pin 71 pull disable (active-low: 0=enabled, 1=no pull) */
+#define SYSCSR_TOP_PAD_CTRL0_PE_GPIOD_4_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL0_PE_GPIOD_4_Pos)
+#define SYSCSR_TOP_PAD_CTRL0_PE_GPIOD_4            SYSCSR_TOP_PAD_CTRL0_PE_GPIOD_4_Msk
+
+/* Bit definitions for SYSCSR_TOP_PAD_CTRL1 */
+#define SYSCSR_TOP_PAD_CTRL1_DS_GPIOC_5_Pos        (0U)  /*!< Pin 61 coarse drive: 0=lower, 1=higher */
+#define SYSCSR_TOP_PAD_CTRL1_DS_GPIOC_5_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL1_DS_GPIOC_5_Pos)
+#define SYSCSR_TOP_PAD_CTRL1_DS_GPIOC_5            SYSCSR_TOP_PAD_CTRL1_DS_GPIOC_5_Msk
+#define SYSCSR_TOP_PAD_CTRL1_DS_GPIOC_6_Pos        (1U)  /*!< Pin 62 coarse drive: 0=lower, 1=higher */
+#define SYSCSR_TOP_PAD_CTRL1_DS_GPIOC_6_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL1_DS_GPIOC_6_Pos)
+#define SYSCSR_TOP_PAD_CTRL1_DS_GPIOC_6            SYSCSR_TOP_PAD_CTRL1_DS_GPIOC_6_Msk
+#define SYSCSR_TOP_PAD_CTRL1_DS_GPIOC_7_Pos        (2U)  /*!< Pin 63 coarse drive: 0=lower, 1=higher */
+#define SYSCSR_TOP_PAD_CTRL1_DS_GPIOC_7_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL1_DS_GPIOC_7_Pos)
+#define SYSCSR_TOP_PAD_CTRL1_DS_GPIOC_7            SYSCSR_TOP_PAD_CTRL1_DS_GPIOC_7_Msk
+#define SYSCSR_TOP_PAD_CTRL1_DS_GPIOD_0_Pos        (3U)  /*!< Pin 67 coarse drive: 0=lower, 1=higher */
+#define SYSCSR_TOP_PAD_CTRL1_DS_GPIOD_0_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL1_DS_GPIOD_0_Pos)
+#define SYSCSR_TOP_PAD_CTRL1_DS_GPIOD_0            SYSCSR_TOP_PAD_CTRL1_DS_GPIOD_0_Msk
+#define SYSCSR_TOP_PAD_CTRL1_DS_GPIOD_1_Pos        (8U)  /*!< Pin 68 coarse drive: 0=lower, 1=higher */
+#define SYSCSR_TOP_PAD_CTRL1_DS_GPIOD_1_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL1_DS_GPIOD_1_Pos)
+#define SYSCSR_TOP_PAD_CTRL1_DS_GPIOD_1            SYSCSR_TOP_PAD_CTRL1_DS_GPIOD_1_Msk
+#define SYSCSR_TOP_PAD_CTRL1_DS_GPIOD_2_Pos        (9U)  /*!< Pin 69 coarse drive: 0=lower, 1=higher */
+#define SYSCSR_TOP_PAD_CTRL1_DS_GPIOD_2_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL1_DS_GPIOD_2_Pos)
+#define SYSCSR_TOP_PAD_CTRL1_DS_GPIOD_2            SYSCSR_TOP_PAD_CTRL1_DS_GPIOD_2_Msk
+#define SYSCSR_TOP_PAD_CTRL1_DS_GPIOD_3_Pos        (10U)  /*!< Pin 70 coarse drive: 0=lower, 1=higher */
+#define SYSCSR_TOP_PAD_CTRL1_DS_GPIOD_3_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL1_DS_GPIOD_3_Pos)
+#define SYSCSR_TOP_PAD_CTRL1_DS_GPIOD_3            SYSCSR_TOP_PAD_CTRL1_DS_GPIOD_3_Msk
+#define SYSCSR_TOP_PAD_CTRL1_DS_GPIOD_4_Pos        (11U)  /*!< Pin 71 coarse drive: 0=lower, 1=higher */
+#define SYSCSR_TOP_PAD_CTRL1_DS_GPIOD_4_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL1_DS_GPIOD_4_Pos)
+#define SYSCSR_TOP_PAD_CTRL1_DS_GPIOD_4            SYSCSR_TOP_PAD_CTRL1_DS_GPIOD_4_Msk
+
+/* Bit definitions for SYSCSR_TOP_PAD_CTRL2 */
+#define SYSCSR_TOP_PAD_CTRL2_SL_GPIOC_5_Pos        (0U)  /*!< Pin 61 slew rate: 0=slow, 1=fast */
+#define SYSCSR_TOP_PAD_CTRL2_SL_GPIOC_5_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL2_SL_GPIOC_5_Pos)
+#define SYSCSR_TOP_PAD_CTRL2_SL_GPIOC_5            SYSCSR_TOP_PAD_CTRL2_SL_GPIOC_5_Msk
+#define SYSCSR_TOP_PAD_CTRL2_SL_GPIOC_6_Pos        (1U)  /*!< Pin 62 slew rate: 0=slow, 1=fast */
+#define SYSCSR_TOP_PAD_CTRL2_SL_GPIOC_6_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL2_SL_GPIOC_6_Pos)
+#define SYSCSR_TOP_PAD_CTRL2_SL_GPIOC_6            SYSCSR_TOP_PAD_CTRL2_SL_GPIOC_6_Msk
+#define SYSCSR_TOP_PAD_CTRL2_SL_GPIOC_7_Pos        (2U)  /*!< Pin 63 slew rate: 0=slow, 1=fast */
+#define SYSCSR_TOP_PAD_CTRL2_SL_GPIOC_7_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL2_SL_GPIOC_7_Pos)
+#define SYSCSR_TOP_PAD_CTRL2_SL_GPIOC_7            SYSCSR_TOP_PAD_CTRL2_SL_GPIOC_7_Msk
+#define SYSCSR_TOP_PAD_CTRL2_SL_GPIOD_0_Pos        (3U)  /*!< Pin 67 slew rate: 0=slow, 1=fast */
+#define SYSCSR_TOP_PAD_CTRL2_SL_GPIOD_0_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL2_SL_GPIOD_0_Pos)
+#define SYSCSR_TOP_PAD_CTRL2_SL_GPIOD_0            SYSCSR_TOP_PAD_CTRL2_SL_GPIOD_0_Msk
+#define SYSCSR_TOP_PAD_CTRL2_SL_GPIOD_1_Pos        (8U)  /*!< Pin 68 slew rate: 0=slow, 1=fast */
+#define SYSCSR_TOP_PAD_CTRL2_SL_GPIOD_1_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL2_SL_GPIOD_1_Pos)
+#define SYSCSR_TOP_PAD_CTRL2_SL_GPIOD_1            SYSCSR_TOP_PAD_CTRL2_SL_GPIOD_1_Msk
+#define SYSCSR_TOP_PAD_CTRL2_SL_GPIOD_2_Pos        (9U)  /*!< Pin 69 slew rate: 0=slow, 1=fast */
+#define SYSCSR_TOP_PAD_CTRL2_SL_GPIOD_2_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL2_SL_GPIOD_2_Pos)
+#define SYSCSR_TOP_PAD_CTRL2_SL_GPIOD_2            SYSCSR_TOP_PAD_CTRL2_SL_GPIOD_2_Msk
+#define SYSCSR_TOP_PAD_CTRL2_SL_GPIOD_3_Pos        (10U)  /*!< Pin 70 slew rate: 0=slow, 1=fast */
+#define SYSCSR_TOP_PAD_CTRL2_SL_GPIOD_3_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL2_SL_GPIOD_3_Pos)
+#define SYSCSR_TOP_PAD_CTRL2_SL_GPIOD_3            SYSCSR_TOP_PAD_CTRL2_SL_GPIOD_3_Msk
+#define SYSCSR_TOP_PAD_CTRL2_SL_GPIOD_4_Pos        (11U)  /*!< Pin 71 slew rate: 0=slow, 1=fast */
+#define SYSCSR_TOP_PAD_CTRL2_SL_GPIOD_4_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL2_SL_GPIOD_4_Pos)
+#define SYSCSR_TOP_PAD_CTRL2_SL_GPIOD_4            SYSCSR_TOP_PAD_CTRL2_SL_GPIOD_4_Msk
+#define SYSCSR_TOP_PAD_CTRL2_CS_GPIOC_5_Pos        (12U)  /*!< Pin 61 Schmitt trigger enable */
+#define SYSCSR_TOP_PAD_CTRL2_CS_GPIOC_5_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL2_CS_GPIOC_5_Pos)
+#define SYSCSR_TOP_PAD_CTRL2_CS_GPIOC_5            SYSCSR_TOP_PAD_CTRL2_CS_GPIOC_5_Msk
+#define SYSCSR_TOP_PAD_CTRL2_CS_GPIOC_6_Pos        (13U)  /*!< Pin 62 Schmitt trigger enable */
+#define SYSCSR_TOP_PAD_CTRL2_CS_GPIOC_6_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL2_CS_GPIOC_6_Pos)
+#define SYSCSR_TOP_PAD_CTRL2_CS_GPIOC_6            SYSCSR_TOP_PAD_CTRL2_CS_GPIOC_6_Msk
+#define SYSCSR_TOP_PAD_CTRL2_CS_GPIOC_7_Pos        (14U)  /*!< Pin 63 Schmitt trigger enable */
+#define SYSCSR_TOP_PAD_CTRL2_CS_GPIOC_7_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL2_CS_GPIOC_7_Pos)
+#define SYSCSR_TOP_PAD_CTRL2_CS_GPIOC_7            SYSCSR_TOP_PAD_CTRL2_CS_GPIOC_7_Msk
+#define SYSCSR_TOP_PAD_CTRL2_CS_GPIOD_0_Pos        (15U)  /*!< Pin 67 Schmitt trigger enable */
+#define SYSCSR_TOP_PAD_CTRL2_CS_GPIOD_0_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL2_CS_GPIOD_0_Pos)
+#define SYSCSR_TOP_PAD_CTRL2_CS_GPIOD_0            SYSCSR_TOP_PAD_CTRL2_CS_GPIOD_0_Msk
+#define SYSCSR_TOP_PAD_CTRL2_CS_GPIOD_1_Pos        (20U)  /*!< Pin 68 Schmitt trigger enable */
+#define SYSCSR_TOP_PAD_CTRL2_CS_GPIOD_1_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL2_CS_GPIOD_1_Pos)
+#define SYSCSR_TOP_PAD_CTRL2_CS_GPIOD_1            SYSCSR_TOP_PAD_CTRL2_CS_GPIOD_1_Msk
+#define SYSCSR_TOP_PAD_CTRL2_CS_GPIOD_2_Pos        (21U)  /*!< Pin 69 Schmitt trigger enable */
+#define SYSCSR_TOP_PAD_CTRL2_CS_GPIOD_2_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL2_CS_GPIOD_2_Pos)
+#define SYSCSR_TOP_PAD_CTRL2_CS_GPIOD_2            SYSCSR_TOP_PAD_CTRL2_CS_GPIOD_2_Msk
+#define SYSCSR_TOP_PAD_CTRL2_CS_GPIOD_3_Pos        (22U)  /*!< Pin 70 Schmitt trigger enable */
+#define SYSCSR_TOP_PAD_CTRL2_CS_GPIOD_3_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL2_CS_GPIOD_3_Pos)
+#define SYSCSR_TOP_PAD_CTRL2_CS_GPIOD_3            SYSCSR_TOP_PAD_CTRL2_CS_GPIOD_3_Msk
+#define SYSCSR_TOP_PAD_CTRL2_CS_GPIOD_4_Pos        (23U)  /*!< Pin 71 Schmitt trigger enable */
+#define SYSCSR_TOP_PAD_CTRL2_CS_GPIOD_4_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL2_CS_GPIOD_4_Pos)
+#define SYSCSR_TOP_PAD_CTRL2_CS_GPIOD_4            SYSCSR_TOP_PAD_CTRL2_CS_GPIOD_4_Msk
+
+/* Bit definitions for SYSCSR_TOP_PAD_CTRL3 */
+#define SYSCSR_TOP_PAD_CTRL3_PD_GPIOC_5_Pos        (0U)  /*!< Pin 61 pull-down select (when PE=0) */
+#define SYSCSR_TOP_PAD_CTRL3_PD_GPIOC_5_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL3_PD_GPIOC_5_Pos)
+#define SYSCSR_TOP_PAD_CTRL3_PD_GPIOC_5            SYSCSR_TOP_PAD_CTRL3_PD_GPIOC_5_Msk
+#define SYSCSR_TOP_PAD_CTRL3_PD_GPIOC_6_Pos        (1U)  /*!< Pin 62 pull-down select (when PE=0) */
+#define SYSCSR_TOP_PAD_CTRL3_PD_GPIOC_6_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL3_PD_GPIOC_6_Pos)
+#define SYSCSR_TOP_PAD_CTRL3_PD_GPIOC_6            SYSCSR_TOP_PAD_CTRL3_PD_GPIOC_6_Msk
+#define SYSCSR_TOP_PAD_CTRL3_PD_GPIOC_7_Pos        (2U)  /*!< Pin 63 pull-down select (when PE=0) */
+#define SYSCSR_TOP_PAD_CTRL3_PD_GPIOC_7_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL3_PD_GPIOC_7_Pos)
+#define SYSCSR_TOP_PAD_CTRL3_PD_GPIOC_7            SYSCSR_TOP_PAD_CTRL3_PD_GPIOC_7_Msk
+#define SYSCSR_TOP_PAD_CTRL3_PD_GPIOD_0_Pos        (3U)  /*!< Pin 67 pull-down select (when PE=0) */
+#define SYSCSR_TOP_PAD_CTRL3_PD_GPIOD_0_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL3_PD_GPIOD_0_Pos)
+#define SYSCSR_TOP_PAD_CTRL3_PD_GPIOD_0            SYSCSR_TOP_PAD_CTRL3_PD_GPIOD_0_Msk
+#define SYSCSR_TOP_PAD_CTRL3_PD_GPIOD_1_Pos        (8U)  /*!< Pin 68 pull-down select (when PE=0) */
+#define SYSCSR_TOP_PAD_CTRL3_PD_GPIOD_1_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL3_PD_GPIOD_1_Pos)
+#define SYSCSR_TOP_PAD_CTRL3_PD_GPIOD_1            SYSCSR_TOP_PAD_CTRL3_PD_GPIOD_1_Msk
+#define SYSCSR_TOP_PAD_CTRL3_PD_GPIOD_2_Pos        (9U)  /*!< Pin 69 pull-down select (when PE=0) */
+#define SYSCSR_TOP_PAD_CTRL3_PD_GPIOD_2_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL3_PD_GPIOD_2_Pos)
+#define SYSCSR_TOP_PAD_CTRL3_PD_GPIOD_2            SYSCSR_TOP_PAD_CTRL3_PD_GPIOD_2_Msk
+#define SYSCSR_TOP_PAD_CTRL3_PD_GPIOD_3_Pos        (10U)  /*!< Pin 70 pull-down select (when PE=0) */
+#define SYSCSR_TOP_PAD_CTRL3_PD_GPIOD_3_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL3_PD_GPIOD_3_Pos)
+#define SYSCSR_TOP_PAD_CTRL3_PD_GPIOD_3            SYSCSR_TOP_PAD_CTRL3_PD_GPIOD_3_Msk
+#define SYSCSR_TOP_PAD_CTRL3_PD_GPIOD_4_Pos        (11U)  /*!< Pin 71 pull-down select (when PE=0) */
+#define SYSCSR_TOP_PAD_CTRL3_PD_GPIOD_4_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL3_PD_GPIOD_4_Pos)
+#define SYSCSR_TOP_PAD_CTRL3_PD_GPIOD_4            SYSCSR_TOP_PAD_CTRL3_PD_GPIOD_4_Msk
+#define SYSCSR_TOP_PAD_CTRL3_PU_GPIOC_5_Pos        (12U)  /*!< Pin 61 pull-up select (when PE=0) */
+#define SYSCSR_TOP_PAD_CTRL3_PU_GPIOC_5_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL3_PU_GPIOC_5_Pos)
+#define SYSCSR_TOP_PAD_CTRL3_PU_GPIOC_5            SYSCSR_TOP_PAD_CTRL3_PU_GPIOC_5_Msk
+#define SYSCSR_TOP_PAD_CTRL3_PU_GPIOC_6_Pos        (13U)  /*!< Pin 62 pull-up select (when PE=0) */
+#define SYSCSR_TOP_PAD_CTRL3_PU_GPIOC_6_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL3_PU_GPIOC_6_Pos)
+#define SYSCSR_TOP_PAD_CTRL3_PU_GPIOC_6            SYSCSR_TOP_PAD_CTRL3_PU_GPIOC_6_Msk
+#define SYSCSR_TOP_PAD_CTRL3_PU_GPIOC_7_Pos        (14U)  /*!< Pin 63 pull-up select (when PE=0) */
+#define SYSCSR_TOP_PAD_CTRL3_PU_GPIOC_7_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL3_PU_GPIOC_7_Pos)
+#define SYSCSR_TOP_PAD_CTRL3_PU_GPIOC_7            SYSCSR_TOP_PAD_CTRL3_PU_GPIOC_7_Msk
+#define SYSCSR_TOP_PAD_CTRL3_PU_GPIOD_0_Pos        (15U)  /*!< Pin 67 pull-up select (when PE=0) */
+#define SYSCSR_TOP_PAD_CTRL3_PU_GPIOD_0_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL3_PU_GPIOD_0_Pos)
+#define SYSCSR_TOP_PAD_CTRL3_PU_GPIOD_0            SYSCSR_TOP_PAD_CTRL3_PU_GPIOD_0_Msk
+#define SYSCSR_TOP_PAD_CTRL3_PU_GPIOD_1_Pos        (20U)  /*!< Pin 68 pull-up select (when PE=0) */
+#define SYSCSR_TOP_PAD_CTRL3_PU_GPIOD_1_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL3_PU_GPIOD_1_Pos)
+#define SYSCSR_TOP_PAD_CTRL3_PU_GPIOD_1            SYSCSR_TOP_PAD_CTRL3_PU_GPIOD_1_Msk
+#define SYSCSR_TOP_PAD_CTRL3_PU_GPIOD_2_Pos        (21U)  /*!< Pin 69 pull-up select (when PE=0) */
+#define SYSCSR_TOP_PAD_CTRL3_PU_GPIOD_2_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL3_PU_GPIOD_2_Pos)
+#define SYSCSR_TOP_PAD_CTRL3_PU_GPIOD_2            SYSCSR_TOP_PAD_CTRL3_PU_GPIOD_2_Msk
+#define SYSCSR_TOP_PAD_CTRL3_PU_GPIOD_3_Pos        (22U)  /*!< Pin 70 pull-up select (when PE=0) */
+#define SYSCSR_TOP_PAD_CTRL3_PU_GPIOD_3_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL3_PU_GPIOD_3_Pos)
+#define SYSCSR_TOP_PAD_CTRL3_PU_GPIOD_3            SYSCSR_TOP_PAD_CTRL3_PU_GPIOD_3_Msk
+#define SYSCSR_TOP_PAD_CTRL3_PU_GPIOD_4_Pos        (23U)  /*!< Pin 71 pull-up select (when PE=0) */
+#define SYSCSR_TOP_PAD_CTRL3_PU_GPIOD_4_Msk        (0x1UL << SYSCSR_TOP_PAD_CTRL3_PU_GPIOD_4_Pos)
+#define SYSCSR_TOP_PAD_CTRL3_PU_GPIOD_4            SYSCSR_TOP_PAD_CTRL3_PU_GPIOD_4_Msk
+
+/* Bit definitions for SYSCSR_TOP_PAD_CTRL4 */
+#define SYSCSR_TOP_PAD_CTRL4_PDRV_GPIOC_5_Pos      (0U)  /*!< Pin 61 drive selection (00..11) */
+#define SYSCSR_TOP_PAD_CTRL4_PDRV_GPIOC_5_Msk      (0x3UL << SYSCSR_TOP_PAD_CTRL4_PDRV_GPIOC_5_Pos)
+#define SYSCSR_TOP_PAD_CTRL4_PDRV_GPIOC_5          SYSCSR_TOP_PAD_CTRL4_PDRV_GPIOC_5_Msk
+#define SYSCSR_TOP_PAD_CTRL4_PDRV_GPIOC_6_Pos      (2U)  /*!< Pin 62 drive selection (00..11) */
+#define SYSCSR_TOP_PAD_CTRL4_PDRV_GPIOC_6_Msk      (0x3UL << SYSCSR_TOP_PAD_CTRL4_PDRV_GPIOC_6_Pos)
+#define SYSCSR_TOP_PAD_CTRL4_PDRV_GPIOC_6          SYSCSR_TOP_PAD_CTRL4_PDRV_GPIOC_6_Msk
+#define SYSCSR_TOP_PAD_CTRL4_PDRV_GPIOC_7_Pos      (4U)  /*!< Pin 63 drive selection (00..11) */
+#define SYSCSR_TOP_PAD_CTRL4_PDRV_GPIOC_7_Msk      (0x3UL << SYSCSR_TOP_PAD_CTRL4_PDRV_GPIOC_7_Pos)
+#define SYSCSR_TOP_PAD_CTRL4_PDRV_GPIOC_7          SYSCSR_TOP_PAD_CTRL4_PDRV_GPIOC_7_Msk
+#define SYSCSR_TOP_PAD_CTRL4_PDRV_GPIOD_0_Pos      (6U)  /*!< Pin 67 drive selection (00..11) */
+#define SYSCSR_TOP_PAD_CTRL4_PDRV_GPIOD_0_Msk      (0x3UL << SYSCSR_TOP_PAD_CTRL4_PDRV_GPIOD_0_Pos)
+#define SYSCSR_TOP_PAD_CTRL4_PDRV_GPIOD_0          SYSCSR_TOP_PAD_CTRL4_PDRV_GPIOD_0_Msk
+#define SYSCSR_TOP_PAD_CTRL4_PDRV_GPIOD_1_Pos      (16U)  /*!< Pin 68 drive selection (00..11) */
+#define SYSCSR_TOP_PAD_CTRL4_PDRV_GPIOD_1_Msk      (0x3UL << SYSCSR_TOP_PAD_CTRL4_PDRV_GPIOD_1_Pos)
+#define SYSCSR_TOP_PAD_CTRL4_PDRV_GPIOD_1          SYSCSR_TOP_PAD_CTRL4_PDRV_GPIOD_1_Msk
+#define SYSCSR_TOP_PAD_CTRL4_PDRV_GPIOD_2_Pos      (18U)  /*!< Pin 69 drive selection (00..11) */
+#define SYSCSR_TOP_PAD_CTRL4_PDRV_GPIOD_2_Msk      (0x3UL << SYSCSR_TOP_PAD_CTRL4_PDRV_GPIOD_2_Pos)
+#define SYSCSR_TOP_PAD_CTRL4_PDRV_GPIOD_2          SYSCSR_TOP_PAD_CTRL4_PDRV_GPIOD_2_Msk
+#define SYSCSR_TOP_PAD_CTRL4_PDRV_GPIOD_3_Pos      (20U)  /*!< Pin 70 drive selection (00..11) */
+#define SYSCSR_TOP_PAD_CTRL4_PDRV_GPIOD_3_Msk      (0x3UL << SYSCSR_TOP_PAD_CTRL4_PDRV_GPIOD_3_Pos)
+#define SYSCSR_TOP_PAD_CTRL4_PDRV_GPIOD_3          SYSCSR_TOP_PAD_CTRL4_PDRV_GPIOD_3_Msk
+#define SYSCSR_TOP_PAD_CTRL4_PDRV_GPIOD_4_Pos      (22U)  /*!< Pin 71 drive selection (00..11) */
+#define SYSCSR_TOP_PAD_CTRL4_PDRV_GPIOD_4_Msk      (0x3UL << SYSCSR_TOP_PAD_CTRL4_PDRV_GPIOD_4_Pos)
+#define SYSCSR_TOP_PAD_CTRL4_PDRV_GPIOD_4          SYSCSR_TOP_PAD_CTRL4_PDRV_GPIOD_4_Msk
+
+/* Bit definitions for SYSCSR_STATUS */
+#define SYSCSR_STATUS_BOOT_Pos                     (0U)  /*!< Sampled BOOT pin value */
+#define SYSCSR_STATUS_BOOT_Msk                     (0x1UL << SYSCSR_STATUS_BOOT_Pos)
+#define SYSCSR_STATUS_BOOT                         SYSCSR_STATUS_BOOT_Msk
+#define SYSCSR_STATUS_MODE_0_Pos                   (1U)  /*!< Sampled MODE_0 pin value */
+#define SYSCSR_STATUS_MODE_0_Msk                   (0x1UL << SYSCSR_STATUS_MODE_0_Pos)
+#define SYSCSR_STATUS_MODE_0                       SYSCSR_STATUS_MODE_0_Msk
+#define SYSCSR_STATUS_MODE_1_Pos                   (2U)  /*!< Sampled MODE_1 pin value */
+#define SYSCSR_STATUS_MODE_1_Msk                   (0x1UL << SYSCSR_STATUS_MODE_1_Pos)
+#define SYSCSR_STATUS_MODE_1                       SYSCSR_STATUS_MODE_1_Msk
+#define SYSCSR_STATUS_TEST_MODE_Pos                (3U)  /*!< Sampled TEST_MODE pin value */
+#define SYSCSR_STATUS_TEST_MODE_Msk                (0x1UL << SYSCSR_STATUS_TEST_MODE_Pos)
+#define SYSCSR_STATUS_TEST_MODE                    SYSCSR_STATUS_TEST_MODE_Msk
+#define SYSCSR_STATUS_TEST_MODE_SEL_Pos            (4U)  /*!< Sampled TEST_MODE_SEL pin value */
+#define SYSCSR_STATUS_TEST_MODE_SEL_Msk            (0x1UL << SYSCSR_STATUS_TEST_MODE_SEL_Pos)
+#define SYSCSR_STATUS_TEST_MODE_SEL                SYSCSR_STATUS_TEST_MODE_SEL_Msk
+
+/* Bit definitions for SYSCSR_SYS_CTRL */
+#define SYSCSR_SYS_CTRL_SW_RESET_REQ_Pos           (0U)  /*!< Send a software-reset request to the CRM */
+#define SYSCSR_SYS_CTRL_SW_RESET_REQ_Msk           (0x1UL << SYSCSR_SYS_CTRL_SW_RESET_REQ_Pos)
+#define SYSCSR_SYS_CTRL_SW_RESET_REQ               SYSCSR_SYS_CTRL_SW_RESET_REQ_Msk
+#define SYSCSR_SYS_CTRL_SW_GLOBAL_RST_REQ_Pos      (4U)  /*!< Send a global-reset request */
+#define SYSCSR_SYS_CTRL_SW_GLOBAL_RST_REQ_Msk      (0x1UL << SYSCSR_SYS_CTRL_SW_GLOBAL_RST_REQ_Pos)
+#define SYSCSR_SYS_CTRL_SW_GLOBAL_RST_REQ          SYSCSR_SYS_CTRL_SW_GLOBAL_RST_REQ_Msk
+#define SYSCSR_SYS_CTRL_JTAGMUX_SEL_Pos            (8U)  /*!< Select the JTAG mux path */
+#define SYSCSR_SYS_CTRL_JTAGMUX_SEL_Msk            (0x1UL << SYSCSR_SYS_CTRL_JTAGMUX_SEL_Pos)
+#define SYSCSR_SYS_CTRL_JTAGMUX_SEL                SYSCSR_SYS_CTRL_JTAGMUX_SEL_Msk
+#define SYSCSR_SYS_CTRL_JTAGMUX_BLOCK_Pos          (12U)  /*!< Lock the JTAG mux as defined by the GT32U2086 LL */
+#define SYSCSR_SYS_CTRL_JTAGMUX_BLOCK_Msk          (0x1UL << SYSCSR_SYS_CTRL_JTAGMUX_BLOCK_Pos)
+#define SYSCSR_SYS_CTRL_JTAGMUX_BLOCK              SYSCSR_SYS_CTRL_JTAGMUX_BLOCK_Msk
+
+/* Bit definitions for SYSCSR_CPU_CTRL */
+#define SYSCSR_CPU_CTRL_CPU_DEBUG_Pos              (0U)  /*!< Suppress watchdog reset/interrupt in debug mode */
+#define SYSCSR_CPU_CTRL_CPU_DEBUG_Msk              (0x1UL << SYSCSR_CPU_CTRL_CPU_DEBUG_Pos)
+#define SYSCSR_CPU_CTRL_CPU_DEBUG                  SYSCSR_CPU_CTRL_CPU_DEBUG_Msk
+#define SYSCSR_CPU_CTRL_WICENREQ_Pos               (2U)  /*!< Request WIC enable from the CPU */
+#define SYSCSR_CPU_CTRL_WICENREQ_Msk               (0x1UL << SYSCSR_CPU_CTRL_WICENREQ_Pos)
+#define SYSCSR_CPU_CTRL_WICENREQ                   SYSCSR_CPU_CTRL_WICENREQ_Msk
+#define SYSCSR_CPU_CTRL_WICENACK_Pos               (3U)  /*!< CPU acknowledgment of the WIC enable request */
+#define SYSCSR_CPU_CTRL_WICENACK_Msk               (0x1UL << SYSCSR_CPU_CTRL_WICENACK_Pos)
+#define SYSCSR_CPU_CTRL_WICENACK                   SYSCSR_CPU_CTRL_WICENACK_Msk
+#define SYSCSR_CPU_CTRL_WAKEUP_Pos                 (4U)  /*!< CPU wake-up status */
+#define SYSCSR_CPU_CTRL_WAKEUP_Msk                 (0x1UL << SYSCSR_CPU_CTRL_WAKEUP_Pos)
+#define SYSCSR_CPU_CTRL_WAKEUP                     SYSCSR_CPU_CTRL_WAKEUP_Msk
+#define SYSCSR_CPU_CTRL_WICSENSE_Pos               (5U)  /*!< WIC wake-up sense lines in bits [11:5] */
+#define SYSCSR_CPU_CTRL_WICSENSE_Msk               (0x7FUL << SYSCSR_CPU_CTRL_WICSENSE_Pos)
+#define SYSCSR_CPU_CTRL_WICSENSE                   SYSCSR_CPU_CTRL_WICSENSE_Msk
+#define SYSCSR_CPU_CTRL_SLEEPHOLDREQN_Pos          (12U)  /*!< Active-low sleep-state hold request */
+#define SYSCSR_CPU_CTRL_SLEEPHOLDREQN_Msk          (0x1UL << SYSCSR_CPU_CTRL_SLEEPHOLDREQN_Pos)
+#define SYSCSR_CPU_CTRL_SLEEPHOLDREQN              SYSCSR_CPU_CTRL_SLEEPHOLDREQN_Msk
+#define SYSCSR_CPU_CTRL_SLEEPHOLDACKN_Pos          (13U)  /*!< Active-low sleep-state hold acknowledgment */
+#define SYSCSR_CPU_CTRL_SLEEPHOLDACKN_Msk          (0x1UL << SYSCSR_CPU_CTRL_SLEEPHOLDACKN_Pos)
+#define SYSCSR_CPU_CTRL_SLEEPHOLDACKN              SYSCSR_CPU_CTRL_SLEEPHOLDACKN_Msk
+#define SYSCSR_CPU_CTRL_SLEEPING_Pos               (14U)  /*!< CPU is in the idle/sleep state */
+#define SYSCSR_CPU_CTRL_SLEEPING_Msk               (0x1UL << SYSCSR_CPU_CTRL_SLEEPING_Pos)
+#define SYSCSR_CPU_CTRL_SLEEPING                   SYSCSR_CPU_CTRL_SLEEPING_Msk
+#define SYSCSR_CPU_CTRL_SLEEPDEEP_Pos              (15U)  /*!< CPU is in the deep-sleep state */
+#define SYSCSR_CPU_CTRL_SLEEPDEEP_Msk              (0x1UL << SYSCSR_CPU_CTRL_SLEEPDEEP_Pos)
+#define SYSCSR_CPU_CTRL_SLEEPDEEP                  SYSCSR_CPU_CTRL_SLEEPDEEP_Msk
+#define SYSCSR_CPU_CTRL_TXEV_Pos                   (16U)  /*!< Event pulse generated by the SEV instruction */
+#define SYSCSR_CPU_CTRL_TXEV_Msk                   (0x1UL << SYSCSR_CPU_CTRL_TXEV_Pos)
+#define SYSCSR_CPU_CTRL_TXEV                       SYSCSR_CPU_CTRL_TXEV_Msk
+#define SYSCSR_CPU_CTRL_SYSRESETREQ_Pos            (17U)  /*!< System-reset request from the CPU */
+#define SYSCSR_CPU_CTRL_SYSRESETREQ_Msk            (0x1UL << SYSCSR_CPU_CTRL_SYSRESETREQ_Pos)
+#define SYSCSR_CPU_CTRL_SYSRESETREQ                SYSCSR_CPU_CTRL_SYSRESETREQ_Msk
+#define SYSCSR_CPU_CTRL_LOCKUP_Pos                 (18U)  /*!< CPU is in the lockup state */
+#define SYSCSR_CPU_CTRL_LOCKUP_Msk                 (0x1UL << SYSCSR_CPU_CTRL_LOCKUP_Pos)
+#define SYSCSR_CPU_CTRL_LOCKUP                     SYSCSR_CPU_CTRL_LOCKUP_Msk
+
+/* Bit definitions for SYSCSR_CPU_SYSTICK */
+#define SYSCSR_CPU_SYSTICK_TENMS_Pos               (0U)  /*!< Number of core-clock ticks in 10 ms */
+#define SYSCSR_CPU_SYSTICK_TENMS_Msk               (0xFFFFFFUL << SYSCSR_CPU_SYSTICK_TENMS_Pos)
+#define SYSCSR_CPU_SYSTICK_TENMS                   SYSCSR_CPU_SYSTICK_TENMS_Msk
+
+/* Bit definitions for SYSCSR_OSC_PAD_CTRL */
+#define SYSCSR_OSC_PAD_CTRL_CONTROL_Pos            (0U)  /*!< Raw oscillator pad control */
+#define SYSCSR_OSC_PAD_CTRL_CONTROL_Msk            (0x3FUL << SYSCSR_OSC_PAD_CTRL_CONTROL_Pos)
+#define SYSCSR_OSC_PAD_CTRL_CONTROL                SYSCSR_OSC_PAD_CTRL_CONTROL_Msk
+
+/* Bit definitions for SYSCSR_ROM_CTRL */
+#define SYSCSR_ROM_CTRL_ENABLE_Pos                 (0U)  /*!< ROM control enable */
+#define SYSCSR_ROM_CTRL_ENABLE_Msk                 (0x1UL << SYSCSR_ROM_CTRL_ENABLE_Pos)
+#define SYSCSR_ROM_CTRL_ENABLE                     SYSCSR_ROM_CTRL_ENABLE_Msk
+
+/* Bit definitions for SYSCSR_LEFT_PAD_CTRL5 */
+#define SYSCSR_LEFT_PAD_CTRL5_VALUE_Pos            (0U)  /*!< Raw v11 field */
+#define SYSCSR_LEFT_PAD_CTRL5_VALUE_Msk            (0xFFFFFFUL << SYSCSR_LEFT_PAD_CTRL5_VALUE_Pos)
+#define SYSCSR_LEFT_PAD_CTRL5_VALUE                SYSCSR_LEFT_PAD_CTRL5_VALUE_Msk
+
+/* Bit definitions for SYSCSR_LEFT_PAD_CTRL6 */
+#define SYSCSR_LEFT_PAD_CTRL6_VALUE_Pos            (0U)  /*!< Raw v11 field */
+#define SYSCSR_LEFT_PAD_CTRL6_VALUE_Msk            (0xFFFFFFUL << SYSCSR_LEFT_PAD_CTRL6_VALUE_Pos)
+#define SYSCSR_LEFT_PAD_CTRL6_VALUE                SYSCSR_LEFT_PAD_CTRL6_VALUE_Msk
+
+/* Bit definitions for SYSCSR_LEFT_PAD_CTRL7 */
+#define SYSCSR_LEFT_PAD_CTRL7_VALUE_Pos            (0U)  /*!< Raw v11 field */
+#define SYSCSR_LEFT_PAD_CTRL7_VALUE_Msk            (0xFFFFFFUL << SYSCSR_LEFT_PAD_CTRL7_VALUE_Pos)
+#define SYSCSR_LEFT_PAD_CTRL7_VALUE                SYSCSR_LEFT_PAD_CTRL7_VALUE_Msk
+
+/* Bit definitions for SYSCSR_BOT_PAD_CTRL5 */
+#define SYSCSR_BOT_PAD_CTRL5_VALUE_Pos             (0U)  /*!< Raw v11 field */
+#define SYSCSR_BOT_PAD_CTRL5_VALUE_Msk             (0xFFFFFFUL << SYSCSR_BOT_PAD_CTRL5_VALUE_Pos)
+#define SYSCSR_BOT_PAD_CTRL5_VALUE                 SYSCSR_BOT_PAD_CTRL5_VALUE_Msk
+
+/* Bit definitions for SYSCSR_BOT_PAD_CTRL6 */
+#define SYSCSR_BOT_PAD_CTRL6_VALUE_Pos             (0U)  /*!< Raw v11 field */
+#define SYSCSR_BOT_PAD_CTRL6_VALUE_Msk             (0xFFFFFFUL << SYSCSR_BOT_PAD_CTRL6_VALUE_Pos)
+#define SYSCSR_BOT_PAD_CTRL6_VALUE                 SYSCSR_BOT_PAD_CTRL6_VALUE_Msk
+
+/* Bit definitions for SYSCSR_BOT_PAD_CTRL7 */
+#define SYSCSR_BOT_PAD_CTRL7_VALUE_Pos             (0U)  /*!< Raw v11 field */
+#define SYSCSR_BOT_PAD_CTRL7_VALUE_Msk             (0xFFFFFFUL << SYSCSR_BOT_PAD_CTRL7_VALUE_Pos)
+#define SYSCSR_BOT_PAD_CTRL7_VALUE                 SYSCSR_BOT_PAD_CTRL7_VALUE_Msk
+
+/* Bit definitions for SYSCSR_RIGHT_PAD_CTRL5 */
+#define SYSCSR_RIGHT_PAD_CTRL5_VALUE_Pos           (0U)  /*!< Raw v11 field */
+#define SYSCSR_RIGHT_PAD_CTRL5_VALUE_Msk           (0xFFFFFFUL << SYSCSR_RIGHT_PAD_CTRL5_VALUE_Pos)
+#define SYSCSR_RIGHT_PAD_CTRL5_VALUE               SYSCSR_RIGHT_PAD_CTRL5_VALUE_Msk
+
+/* Bit definitions for SYSCSR_RIGHT_PAD_CTRL6 */
+#define SYSCSR_RIGHT_PAD_CTRL6_VALUE_Pos           (0U)  /*!< Raw v11 field */
+#define SYSCSR_RIGHT_PAD_CTRL6_VALUE_Msk           (0xFFFFFFUL << SYSCSR_RIGHT_PAD_CTRL6_VALUE_Pos)
+#define SYSCSR_RIGHT_PAD_CTRL6_VALUE               SYSCSR_RIGHT_PAD_CTRL6_VALUE_Msk
+
+/* Bit definitions for SYSCSR_RIGHT_PAD_CTRL7 */
+#define SYSCSR_RIGHT_PAD_CTRL7_VALUE_Pos           (0U)  /*!< Raw v11 field */
+#define SYSCSR_RIGHT_PAD_CTRL7_VALUE_Msk           (0xFFFFFFUL << SYSCSR_RIGHT_PAD_CTRL7_VALUE_Pos)
+#define SYSCSR_RIGHT_PAD_CTRL7_VALUE               SYSCSR_RIGHT_PAD_CTRL7_VALUE_Msk
+
+/* Bit definitions for SYSCSR_TOP_PAD_CTRL5 */
+#define SYSCSR_TOP_PAD_CTRL5_VALUE_Pos             (0U)  /*!< Raw v11 field */
+#define SYSCSR_TOP_PAD_CTRL5_VALUE_Msk             (0xFFFFFFUL << SYSCSR_TOP_PAD_CTRL5_VALUE_Pos)
+#define SYSCSR_TOP_PAD_CTRL5_VALUE                 SYSCSR_TOP_PAD_CTRL5_VALUE_Msk
+
+/* Bit definitions for SYSCSR_TOP_PAD_CTRL6 */
+#define SYSCSR_TOP_PAD_CTRL6_VALUE_Pos             (0U)  /*!< Raw v11 field */
+#define SYSCSR_TOP_PAD_CTRL6_VALUE_Msk             (0xFFFFFFUL << SYSCSR_TOP_PAD_CTRL6_VALUE_Pos)
+#define SYSCSR_TOP_PAD_CTRL6_VALUE                 SYSCSR_TOP_PAD_CTRL6_VALUE_Msk
+
+/* Bit definitions for SYSCSR_TOP_PAD_CTRL7 */
+#define SYSCSR_TOP_PAD_CTRL7_VALUE_Pos             (0U)  /*!< Raw v11 field */
+#define SYSCSR_TOP_PAD_CTRL7_VALUE_Msk             (0xFFFFFFUL << SYSCSR_TOP_PAD_CTRL7_VALUE_Pos)
+#define SYSCSR_TOP_PAD_CTRL7_VALUE                 SYSCSR_TOP_PAD_CTRL7_VALUE_Msk
+
+/* Bit definitions for SYSCSR_LEFT_IO_CFG_EXT */
+#define SYSCSR_LEFT_IO_CFG_EXT_GPIOA_5_Pos         (6U)  /*!< Pin 15 mux: 00=GPIOA_5, 01=SDA_0, 10=PWM_T6 */
+#define SYSCSR_LEFT_IO_CFG_EXT_GPIOA_5_Msk         (0x3UL << SYSCSR_LEFT_IO_CFG_EXT_GPIOA_5_Pos)
+#define SYSCSR_LEFT_IO_CFG_EXT_GPIOA_5             SYSCSR_LEFT_IO_CFG_EXT_GPIOA_5_Msk
+#define SYSCSR_LEFT_IO_CFG_EXT_GPIOA_6_Pos         (8U)  /*!< Pin 16 mux: 00=GPIOA_6, 01=SCL_0, 10=PWM_T7 */
+#define SYSCSR_LEFT_IO_CFG_EXT_GPIOA_6_Msk         (0x3UL << SYSCSR_LEFT_IO_CFG_EXT_GPIOA_6_Pos)
+#define SYSCSR_LEFT_IO_CFG_EXT_GPIOA_6             SYSCSR_LEFT_IO_CFG_EXT_GPIOA_6_Msk
+#define SYSCSR_LEFT_IO_CFG_EXT_GPIOA_7_Pos         (10U)  /*!< Pin 17 mux: 00=GPIOA_7, 01=SCK_1 */
+#define SYSCSR_LEFT_IO_CFG_EXT_GPIOA_7_Msk         (0x3UL << SYSCSR_LEFT_IO_CFG_EXT_GPIOA_7_Pos)
+#define SYSCSR_LEFT_IO_CFG_EXT_GPIOA_7             SYSCSR_LEFT_IO_CFG_EXT_GPIOA_7_Msk
+
+/* Bit definitions for SYSCSR_BOT_IO_CFG_EXT */
+#define SYSCSR_BOT_IO_CFG_EXT_VALUE_Pos            (0U)  /*!< Extension selectors (no package pin; keep reset value) */
+#define SYSCSR_BOT_IO_CFG_EXT_VALUE_Msk            (0xFFFFUL << SYSCSR_BOT_IO_CFG_EXT_VALUE_Pos)
+#define SYSCSR_BOT_IO_CFG_EXT_VALUE                SYSCSR_BOT_IO_CFG_EXT_VALUE_Msk
+
+/* Bit definitions for SYSCSR_RIGHT_IO_CFG_EXT */
+#define SYSCSR_RIGHT_IO_CFG_EXT_GPIOC_2_Pos        (6U)  /*!< Pin 58 mux: 00=GPIOC_2, 01=TXD_1 */
+#define SYSCSR_RIGHT_IO_CFG_EXT_GPIOC_2_Msk        (0x3UL << SYSCSR_RIGHT_IO_CFG_EXT_GPIOC_2_Pos)
+#define SYSCSR_RIGHT_IO_CFG_EXT_GPIOC_2            SYSCSR_RIGHT_IO_CFG_EXT_GPIOC_2_Msk
+#define SYSCSR_RIGHT_IO_CFG_EXT_GPIOC_3_Pos        (8U)  /*!< Pin 59 mux: 00=GPIOC_3, 01=RXD_1 */
+#define SYSCSR_RIGHT_IO_CFG_EXT_GPIOC_3_Msk        (0x3UL << SYSCSR_RIGHT_IO_CFG_EXT_GPIOC_3_Pos)
+#define SYSCSR_RIGHT_IO_CFG_EXT_GPIOC_3            SYSCSR_RIGHT_IO_CFG_EXT_GPIOC_3_Msk
+#define SYSCSR_RIGHT_IO_CFG_EXT_GPIOC_4_Pos        (10U)  /*!< Pin 60 mux: 00=GPIOC_4, 01=SCK_0 */
+#define SYSCSR_RIGHT_IO_CFG_EXT_GPIOC_4_Msk        (0x3UL << SYSCSR_RIGHT_IO_CFG_EXT_GPIOC_4_Pos)
+#define SYSCSR_RIGHT_IO_CFG_EXT_GPIOC_4            SYSCSR_RIGHT_IO_CFG_EXT_GPIOC_4_Msk
+
+/* Bit definitions for SYSCSR_TOP_IO_CFG_EXT */
+#define SYSCSR_TOP_IO_CFG_EXT_GPIOE_1_Pos          (0U)  /*!< Pin 76 mux: 00=GPIOE_1, 01=OSC32_CKFTL */
+#define SYSCSR_TOP_IO_CFG_EXT_GPIOE_1_Msk          (0x3UL << SYSCSR_TOP_IO_CFG_EXT_GPIOE_1_Pos)
+#define SYSCSR_TOP_IO_CFG_EXT_GPIOE_1              SYSCSR_TOP_IO_CFG_EXT_GPIOE_1_Msk
+#define SYSCSR_TOP_IO_CFG_EXT_GPIOE_2_Pos          (10U)  /*!< Pin 80 mux: 00=GPIOE_2 */
+#define SYSCSR_TOP_IO_CFG_EXT_GPIOE_2_Msk          (0x3UL << SYSCSR_TOP_IO_CFG_EXT_GPIOE_2_Pos)
+#define SYSCSR_TOP_IO_CFG_EXT_GPIOE_2              SYSCSR_TOP_IO_CFG_EXT_GPIOE_2_Msk
+
+/* Bit definitions for DMA_CH0_CMD_READ_ADDR */
+#define DMA_CH0_CMD_READ_ADDR_ADDR_Pos                              (0U)  /*!< Source address of first item */
+#define DMA_CH0_CMD_READ_ADDR_ADDR_Msk                              (0xFFFFFFFFUL << DMA_CH0_CMD_READ_ADDR_ADDR_Pos)
+#define DMA_CH0_CMD_READ_ADDR_ADDR                                  DMA_CH0_CMD_READ_ADDR_ADDR_Msk
+
+/* Bit definitions for DMA_CH0_CMD_WRITE_ADDR */
+#define DMA_CH0_CMD_WRITE_ADDR_ADDR_Pos                             (0U)  /*!< Destination address of first item */
+#define DMA_CH0_CMD_WRITE_ADDR_ADDR_Msk                             (0xFFFFFFFFUL << DMA_CH0_CMD_WRITE_ADDR_ADDR_Pos)
+#define DMA_CH0_CMD_WRITE_ADDR_ADDR                                 DMA_CH0_CMD_WRITE_ADDR_ADDR_Msk
+
+/* Bit definitions for DMA_CH0_CMD_TRANSFER_SIZE */
+#define DMA_CH0_CMD_TRANSFER_SIZE_SIZE_Pos                          (0U)  /*!< Transfer size */
+#define DMA_CH0_CMD_TRANSFER_SIZE_SIZE_Msk                          (0x3FFUL << DMA_CH0_CMD_TRANSFER_SIZE_SIZE_Pos)
+#define DMA_CH0_CMD_TRANSFER_SIZE_SIZE                              DMA_CH0_CMD_TRANSFER_SIZE_SIZE_Msk
+
+/* Bit definitions for DMA_CH0_CMD_CONTROL */
+#define DMA_CH0_CMD_CONTROL_CMD_SET_INT_Pos                         (0U)  /*!< Enable command completion event in CMD_DONE */
+#define DMA_CH0_CMD_CONTROL_CMD_SET_INT_Msk                         (0x1UL << DMA_CH0_CMD_CONTROL_CMD_SET_INT_Pos)
+#define DMA_CH0_CMD_CONTROL_CMD_SET_INT                             DMA_CH0_CMD_CONTROL_CMD_SET_INT_Msk
+#define DMA_CH0_CMD_CONTROL_CMD_LAST_Pos                            (1U)  /*!< Last command in sequence (set 1 for single command) */
+#define DMA_CH0_CMD_CONTROL_CMD_LAST_Msk                            (0x1UL << DMA_CH0_CMD_CONTROL_CMD_LAST_Pos)
+#define DMA_CH0_CMD_CONTROL_CMD_LAST                                DMA_CH0_CMD_CONTROL_CMD_LAST_Msk
+#define DMA_CH0_CMD_CONTROL_NEXT_COMMAND_ADDR_Pos                   (2U)  /*!< Bits [31:2] of next command address (word-aligned) */
+#define DMA_CH0_CMD_CONTROL_NEXT_COMMAND_ADDR_Msk                   (0x3FFFFFFFUL << DMA_CH0_CMD_CONTROL_NEXT_COMMAND_ADDR_Pos)
+#define DMA_CH0_CMD_CONTROL_NEXT_COMMAND_ADDR                       DMA_CH0_CMD_CONTROL_NEXT_COMMAND_ADDR_Msk
+
+/* Bit definitions for DMA_CH0_READ_CONFIG */
+#define DMA_CH0_READ_CONFIG_BURST_SIZE_Pos                          (0U)  /*!< Burst size in bytes */
+#define DMA_CH0_READ_CONFIG_BURST_SIZE_Msk                          (0x7FUL << DMA_CH0_READ_CONFIG_BURST_SIZE_Pos)
+#define DMA_CH0_READ_CONFIG_BURST_SIZE                              DMA_CH0_READ_CONFIG_BURST_SIZE_Msk
+#define DMA_CH0_READ_CONFIG_TOKEN_COUNT_Pos                         (16U)  /*!< Token count */
+#define DMA_CH0_READ_CONFIG_TOKEN_COUNT_Msk                         (0x3FUL << DMA_CH0_READ_CONFIG_TOKEN_COUNT_Pos)
+#define DMA_CH0_READ_CONFIG_TOKEN_COUNT                             DMA_CH0_READ_CONFIG_TOKEN_COUNT_Msk
+#define DMA_CH0_READ_CONFIG_OUTSTANDING_LIMIT_Pos                   (24U)  /*!< Outstanding limit */
+#define DMA_CH0_READ_CONFIG_OUTSTANDING_LIMIT_Msk                   (0xFUL << DMA_CH0_READ_CONFIG_OUTSTANDING_LIMIT_Pos)
+#define DMA_CH0_READ_CONFIG_OUTSTANDING_LIMIT                       DMA_CH0_READ_CONFIG_OUTSTANDING_LIMIT_Msk
+#define DMA_CH0_READ_CONFIG_OUTSTANDING_EN_Pos                      (30U)  /*!< Enable outstanding transactions */
+#define DMA_CH0_READ_CONFIG_OUTSTANDING_EN_Msk                      (0x1UL << DMA_CH0_READ_CONFIG_OUTSTANDING_EN_Pos)
+#define DMA_CH0_READ_CONFIG_OUTSTANDING_EN                          DMA_CH0_READ_CONFIG_OUTSTANDING_EN_Msk
+#define DMA_CH0_READ_CONFIG_ADDR_INC_Pos                            (31U)  /*!< Increment address */
+#define DMA_CH0_READ_CONFIG_ADDR_INC_Msk                            (0x1UL << DMA_CH0_READ_CONFIG_ADDR_INC_Pos)
+#define DMA_CH0_READ_CONFIG_ADDR_INC                                DMA_CH0_READ_CONFIG_ADDR_INC_Msk
+
+/* Bit definitions for DMA_CH0_WRITE_CONFIG */
+#define DMA_CH0_WRITE_CONFIG_BURST_SIZE_Pos                         (0U)  /*!< Burst size in bytes */
+#define DMA_CH0_WRITE_CONFIG_BURST_SIZE_Msk                         (0x7FUL << DMA_CH0_WRITE_CONFIG_BURST_SIZE_Pos)
+#define DMA_CH0_WRITE_CONFIG_BURST_SIZE                             DMA_CH0_WRITE_CONFIG_BURST_SIZE_Msk
+#define DMA_CH0_WRITE_CONFIG_TOKEN_COUNT_Pos                        (16U)  /*!< Token count */
+#define DMA_CH0_WRITE_CONFIG_TOKEN_COUNT_Msk                        (0x3FUL << DMA_CH0_WRITE_CONFIG_TOKEN_COUNT_Pos)
+#define DMA_CH0_WRITE_CONFIG_TOKEN_COUNT                            DMA_CH0_WRITE_CONFIG_TOKEN_COUNT_Msk
+#define DMA_CH0_WRITE_CONFIG_OUTSTANDING_LIMIT_Pos                  (24U)  /*!< Outstanding limit */
+#define DMA_CH0_WRITE_CONFIG_OUTSTANDING_LIMIT_Msk                  (0xFUL << DMA_CH0_WRITE_CONFIG_OUTSTANDING_LIMIT_Pos)
+#define DMA_CH0_WRITE_CONFIG_OUTSTANDING_LIMIT                      DMA_CH0_WRITE_CONFIG_OUTSTANDING_LIMIT_Msk
+#define DMA_CH0_WRITE_CONFIG_OUTSTANDING_EN_Pos                     (30U)  /*!< Enable outstanding transactions */
+#define DMA_CH0_WRITE_CONFIG_OUTSTANDING_EN_Msk                     (0x1UL << DMA_CH0_WRITE_CONFIG_OUTSTANDING_EN_Pos)
+#define DMA_CH0_WRITE_CONFIG_OUTSTANDING_EN                         DMA_CH0_WRITE_CONFIG_OUTSTANDING_EN_Msk
+#define DMA_CH0_WRITE_CONFIG_ADDR_INC_Pos                           (31U)  /*!< Increment address */
+#define DMA_CH0_WRITE_CONFIG_ADDR_INC_Msk                           (0x1UL << DMA_CH0_WRITE_CONFIG_ADDR_INC_Pos)
+#define DMA_CH0_WRITE_CONFIG_ADDR_INC                               DMA_CH0_WRITE_CONFIG_ADDR_INC_Msk
+
+/* Bit definitions for DMA_CH0_MODE_CONFIG */
+#define DMA_CH0_MODE_CONFIG_END_SWAP_Pos                            (28U)  /*!< Endianness swap mode */
+#define DMA_CH0_MODE_CONFIG_END_SWAP_Msk                            (0x3UL << DMA_CH0_MODE_CONFIG_END_SWAP_Pos)
+#define DMA_CH0_MODE_CONFIG_END_SWAP                                DMA_CH0_MODE_CONFIG_END_SWAP_Msk
+
+/* Bit definitions for DMA_CH0_PERIPHERAL_CONFIG */
+#define DMA_CH0_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Pos                 (0U)  /*!< Read peripheral ID */
+#define DMA_CH0_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Msk                 (0x1FUL << DMA_CH0_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Pos)
+#define DMA_CH0_PERIPHERAL_CONFIG_RD_PERIPH_NUM                     DMA_CH0_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Msk
+#define DMA_CH0_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Pos               (8U)  /*!< Read request delay */
+#define DMA_CH0_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Msk               (0x7UL << DMA_CH0_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Pos)
+#define DMA_CH0_PERIPHERAL_CONFIG_RD_PERIPH_DELAY                   DMA_CH0_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Msk
+#define DMA_CH0_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Pos                 (16U)  /*!< Write peripheral ID */
+#define DMA_CH0_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Msk                 (0x1FUL << DMA_CH0_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Pos)
+#define DMA_CH0_PERIPHERAL_CONFIG_WR_PERIPH_NUM                     DMA_CH0_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Msk
+#define DMA_CH0_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Pos               (24U)  /*!< Write request delay */
+#define DMA_CH0_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Msk               (0x7UL << DMA_CH0_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Pos)
+#define DMA_CH0_PERIPHERAL_CONFIG_WR_PERIPH_DELAY                   DMA_CH0_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Msk
+
+/* Bit definitions for DMA_CH0_AXI_ATTR */
+#define DMA_CH0_AXI_ATTR_RD_CACHE_Pos                               (0U)  /*!< Read cache attribute */
+#define DMA_CH0_AXI_ATTR_RD_CACHE_Msk                               (0xFUL << DMA_CH0_AXI_ATTR_RD_CACHE_Pos)
+#define DMA_CH0_AXI_ATTR_RD_CACHE                                   DMA_CH0_AXI_ATTR_RD_CACHE_Msk
+#define DMA_CH0_AXI_ATTR_RD_PROT_Pos                                (4U)  /*!< Read protection attribute */
+#define DMA_CH0_AXI_ATTR_RD_PROT_Msk                                (0x3UL << DMA_CH0_AXI_ATTR_RD_PROT_Pos)
+#define DMA_CH0_AXI_ATTR_RD_PROT                                    DMA_CH0_AXI_ATTR_RD_PROT_Msk
+#define DMA_CH0_AXI_ATTR_RD_OVERRIDE_EN_Pos                         (7U)  /*!< Override read attributes */
+#define DMA_CH0_AXI_ATTR_RD_OVERRIDE_EN_Msk                         (0x1UL << DMA_CH0_AXI_ATTR_RD_OVERRIDE_EN_Pos)
+#define DMA_CH0_AXI_ATTR_RD_OVERRIDE_EN                             DMA_CH0_AXI_ATTR_RD_OVERRIDE_EN_Msk
+#define DMA_CH0_AXI_ATTR_WR_CACHE_Pos                               (8U)  /*!< Write cache attribute */
+#define DMA_CH0_AXI_ATTR_WR_CACHE_Msk                               (0xFUL << DMA_CH0_AXI_ATTR_WR_CACHE_Pos)
+#define DMA_CH0_AXI_ATTR_WR_CACHE                                   DMA_CH0_AXI_ATTR_WR_CACHE_Msk
+#define DMA_CH0_AXI_ATTR_WR_PROT_Pos                                (12U)  /*!< Write protection attribute */
+#define DMA_CH0_AXI_ATTR_WR_PROT_Msk                                (0x3UL << DMA_CH0_AXI_ATTR_WR_PROT_Pos)
+#define DMA_CH0_AXI_ATTR_WR_PROT                                    DMA_CH0_AXI_ATTR_WR_PROT_Msk
+#define DMA_CH0_AXI_ATTR_WR_OVERRIDE_EN_Pos                         (15U)  /*!< Override write attributes */
+#define DMA_CH0_AXI_ATTR_WR_OVERRIDE_EN_Msk                         (0x1UL << DMA_CH0_AXI_ATTR_WR_OVERRIDE_EN_Pos)
+#define DMA_CH0_AXI_ATTR_WR_OVERRIDE_EN                             DMA_CH0_AXI_ATTR_WR_OVERRIDE_EN_Msk
+
+/* Bit definitions for DMA_CH0_RESTRICTION_STATUS */
+#define DMA_CH0_RESTRICTION_STATUS_SOURCE_FULL_FIFO_BURST_OK_Pos    (0U)  /*!< Source address permits full-FIFO burst */
+#define DMA_CH0_RESTRICTION_STATUS_SOURCE_FULL_FIFO_BURST_OK_Msk    (0x1UL << DMA_CH0_RESTRICTION_STATUS_SOURCE_FULL_FIFO_BURST_OK_Pos)
+#define DMA_CH0_RESTRICTION_STATUS_SOURCE_FULL_FIFO_BURST_OK        DMA_CH0_RESTRICTION_STATUS_SOURCE_FULL_FIFO_BURST_OK_Msk
+#define DMA_CH0_RESTRICTION_STATUS_DEST_FULL_FIFO_BURST_OK_Pos      (1U)  /*!< Destination address permits full-FIFO burst */
+#define DMA_CH0_RESTRICTION_STATUS_DEST_FULL_FIFO_BURST_OK_Msk      (0x1UL << DMA_CH0_RESTRICTION_STATUS_DEST_FULL_FIFO_BURST_OK_Pos)
+#define DMA_CH0_RESTRICTION_STATUS_DEST_FULL_FIFO_BURST_OK          DMA_CH0_RESTRICTION_STATUS_DEST_FULL_FIFO_BURST_OK_Msk
+#define DMA_CH0_RESTRICTION_STATUS_BOTH_FULL_FIFO_BURST_OK_Pos      (2U)  /*!< Both endpoints permit full-FIFO burst */
+#define DMA_CH0_RESTRICTION_STATUS_BOTH_FULL_FIFO_BURST_OK_Msk      (0x1UL << DMA_CH0_RESTRICTION_STATUS_BOTH_FULL_FIFO_BURST_OK_Pos)
+#define DMA_CH0_RESTRICTION_STATUS_BOTH_FULL_FIFO_BURST_OK          DMA_CH0_RESTRICTION_STATUS_BOTH_FULL_FIFO_BURST_OK_Msk
+#define DMA_CH0_RESTRICTION_STATUS_RD_MULTI_PENDING_ACTIVE_Pos      (5U)  /*!< Read multiple-pending mode active */
+#define DMA_CH0_RESTRICTION_STATUS_RD_MULTI_PENDING_ACTIVE_Msk      (0x1UL << DMA_CH0_RESTRICTION_STATUS_RD_MULTI_PENDING_ACTIVE_Pos)
+#define DMA_CH0_RESTRICTION_STATUS_RD_MULTI_PENDING_ACTIVE          DMA_CH0_RESTRICTION_STATUS_RD_MULTI_PENDING_ACTIVE_Msk
+#define DMA_CH0_RESTRICTION_STATUS_WR_MULTI_PENDING_ACTIVE_Pos      (6U)  /*!< Write multiple-pending mode active */
+#define DMA_CH0_RESTRICTION_STATUS_WR_MULTI_PENDING_ACTIVE_Msk      (0x1UL << DMA_CH0_RESTRICTION_STATUS_WR_MULTI_PENDING_ACTIVE_Pos)
+#define DMA_CH0_RESTRICTION_STATUS_WR_MULTI_PENDING_ACTIVE          DMA_CH0_RESTRICTION_STATUS_WR_MULTI_PENDING_ACTIVE_Msk
+#define DMA_CH0_RESTRICTION_STATUS_M2M_ACTIVE_Pos                   (8U)  /*!< Memory-to-memory configuration active */
+#define DMA_CH0_RESTRICTION_STATUS_M2M_ACTIVE_Msk                   (0x1UL << DMA_CH0_RESTRICTION_STATUS_M2M_ACTIVE_Pos)
+#define DMA_CH0_RESTRICTION_STATUS_M2M_ACTIVE                       DMA_CH0_RESTRICTION_STATUS_M2M_ACTIVE_Msk
+
+/* Bit definitions for DMA_CH0_FIFO_STATUS */
+#define DMA_CH0_FIFO_STATUS_READ_RESERVATION_CAPACITY_Pos           (0U)  /*!< Free buffer space in bytes excluding reserved reads */
+#define DMA_CH0_FIFO_STATUS_READ_RESERVATION_CAPACITY_Msk           (0x3FUL << DMA_CH0_FIFO_STATUS_READ_RESERVATION_CAPACITY_Pos)
+#define DMA_CH0_FIFO_STATUS_READ_RESERVATION_CAPACITY               DMA_CH0_FIFO_STATUS_READ_RESERVATION_CAPACITY_Msk
+#define DMA_CH0_FIFO_STATUS_WRITE_UNASSIGNED_CAPACITY_Pos           (16U)  /*!< Received bytes not yet assigned to a write command */
+#define DMA_CH0_FIFO_STATUS_WRITE_UNASSIGNED_CAPACITY_Msk           (0x3FUL << DMA_CH0_FIFO_STATUS_WRITE_UNASSIGNED_CAPACITY_Pos)
+#define DMA_CH0_FIFO_STATUS_WRITE_UNASSIGNED_CAPACITY               DMA_CH0_FIFO_STATUS_WRITE_UNASSIGNED_CAPACITY_Msk
+
+/* Bit definitions for DMA_CH0_OUTSTANDING_STATUS */
+#define DMA_CH0_OUTSTANDING_STATUS_AR_ACCEPTED_PENDING_Pos          (0U)  /*!< Accepted read transactions pending completion */
+#define DMA_CH0_OUTSTANDING_STATUS_AR_ACCEPTED_PENDING_Msk          (0xFUL << DMA_CH0_OUTSTANDING_STATUS_AR_ACCEPTED_PENDING_Pos)
+#define DMA_CH0_OUTSTANDING_STATUS_AR_ACCEPTED_PENDING              DMA_CH0_OUTSTANDING_STATUS_AR_ACCEPTED_PENDING_Msk
+#define DMA_CH0_OUTSTANDING_STATUS_AW_ACCEPTED_PENDING_Pos          (8U)  /*!< Accepted write transactions pending response */
+#define DMA_CH0_OUTSTANDING_STATUS_AW_ACCEPTED_PENDING_Msk          (0xFUL << DMA_CH0_OUTSTANDING_STATUS_AW_ACCEPTED_PENDING_Pos)
+#define DMA_CH0_OUTSTANDING_STATUS_AW_ACCEPTED_PENDING              DMA_CH0_OUTSTANDING_STATUS_AW_ACCEPTED_PENDING_Msk
+
+/* Bit definitions for DMA_CH0_ENABLE */
+#define DMA_CH0_ENABLE_EN_Pos                                       (0U)  /*!< Enable channel */
+#define DMA_CH0_ENABLE_EN_Msk                                       (0x1UL << DMA_CH0_ENABLE_EN_Pos)
+#define DMA_CH0_ENABLE_EN                                           DMA_CH0_ENABLE_EN_Msk
+
+/* Bit definitions for DMA_CH0_START */
+#define DMA_CH0_START_START_Pos                                     (0U)  /*!< Start pulse */
+#define DMA_CH0_START_START_Msk                                     (0x1UL << DMA_CH0_START_START_Pos)
+#define DMA_CH0_START_START                                         DMA_CH0_START_START_Msk
+
+/* Bit definitions for DMA_CH0_ACTIVE_STATUS */
+#define DMA_CH0_ACTIVE_STATUS_READ_ACTIVE_Pos                       (0U)  /*!< Read side active */
+#define DMA_CH0_ACTIVE_STATUS_READ_ACTIVE_Msk                       (0x1UL << DMA_CH0_ACTIVE_STATUS_READ_ACTIVE_Pos)
+#define DMA_CH0_ACTIVE_STATUS_READ_ACTIVE                           DMA_CH0_ACTIVE_STATUS_READ_ACTIVE_Msk
+#define DMA_CH0_ACTIVE_STATUS_WRITE_ACTIVE_Pos                      (1U)  /*!< Write side active */
+#define DMA_CH0_ACTIVE_STATUS_WRITE_ACTIVE_Msk                      (0x1UL << DMA_CH0_ACTIVE_STATUS_WRITE_ACTIVE_Pos)
+#define DMA_CH0_ACTIVE_STATUS_WRITE_ACTIVE                          DMA_CH0_ACTIVE_STATUS_WRITE_ACTIVE_Msk
+
+/* Bit definitions for DMA_CH0_TRANSFER_COUNT */
+#define DMA_CH0_TRANSFER_COUNT_COMMAND_COUNT_Pos                    (0U)  /*!< Completed commands */
+#define DMA_CH0_TRANSFER_COUNT_COMMAND_COUNT_Msk                    (0xFFFUL << DMA_CH0_TRANSFER_COUNT_COMMAND_COUNT_Pos)
+#define DMA_CH0_TRANSFER_COUNT_COMMAND_COUNT                        DMA_CH0_TRANSFER_COUNT_COMMAND_COUNT_Msk
+#define DMA_CH0_TRANSFER_COUNT_PENDING_COUNT_Pos                    (16U)  /*!< Pending events */
+#define DMA_CH0_TRANSFER_COUNT_PENDING_COUNT_Msk                    (0xFUL << DMA_CH0_TRANSFER_COUNT_PENDING_COUNT_Pos)
+#define DMA_CH0_TRANSFER_COUNT_PENDING_COUNT                        DMA_CH0_TRANSFER_COUNT_PENDING_COUNT_Msk
+
+/* Bit definitions for DMA_CH0_INT_RAW_STATUS */
+#define DMA_CH0_INT_RAW_STATUS_CMD_DONE_Pos                         (0U)  /*!< Command complete */
+#define DMA_CH0_INT_RAW_STATUS_CMD_DONE_Msk                         (0x1UL << DMA_CH0_INT_RAW_STATUS_CMD_DONE_Pos)
+#define DMA_CH0_INT_RAW_STATUS_CMD_DONE                             DMA_CH0_INT_RAW_STATUS_CMD_DONE_Msk
+#define DMA_CH0_INT_RAW_STATUS_RD_SLVERR_Pos                        (1U)  /*!< Read slave error */
+#define DMA_CH0_INT_RAW_STATUS_RD_SLVERR_Msk                        (0x1UL << DMA_CH0_INT_RAW_STATUS_RD_SLVERR_Pos)
+#define DMA_CH0_INT_RAW_STATUS_RD_SLVERR                            DMA_CH0_INT_RAW_STATUS_RD_SLVERR_Msk
+#define DMA_CH0_INT_RAW_STATUS_WR_SLVERR_Pos                        (2U)  /*!< Write slave error */
+#define DMA_CH0_INT_RAW_STATUS_WR_SLVERR_Msk                        (0x1UL << DMA_CH0_INT_RAW_STATUS_WR_SLVERR_Pos)
+#define DMA_CH0_INT_RAW_STATUS_WR_SLVERR                            DMA_CH0_INT_RAW_STATUS_WR_SLVERR_Msk
+#define DMA_CH0_INT_RAW_STATUS_RD_DECERR_Pos                        (3U)  /*!< Read decode error */
+#define DMA_CH0_INT_RAW_STATUS_RD_DECERR_Msk                        (0x1UL << DMA_CH0_INT_RAW_STATUS_RD_DECERR_Pos)
+#define DMA_CH0_INT_RAW_STATUS_RD_DECERR                            DMA_CH0_INT_RAW_STATUS_RD_DECERR_Msk
+#define DMA_CH0_INT_RAW_STATUS_WR_DECERR_Pos                        (4U)  /*!< Write decode error */
+#define DMA_CH0_INT_RAW_STATUS_WR_DECERR_Msk                        (0x1UL << DMA_CH0_INT_RAW_STATUS_WR_DECERR_Pos)
+#define DMA_CH0_INT_RAW_STATUS_WR_DECERR                            DMA_CH0_INT_RAW_STATUS_WR_DECERR_Msk
+#define DMA_CH0_INT_RAW_STATUS_FIFO_OVF_Pos                         (5U)  /*!< FIFO overflow */
+#define DMA_CH0_INT_RAW_STATUS_FIFO_OVF_Msk                         (0x1UL << DMA_CH0_INT_RAW_STATUS_FIFO_OVF_Pos)
+#define DMA_CH0_INT_RAW_STATUS_FIFO_OVF                             DMA_CH0_INT_RAW_STATUS_FIFO_OVF_Msk
+#define DMA_CH0_INT_RAW_STATUS_FIFO_UNF_Pos                         (6U)  /*!< FIFO underflow */
+#define DMA_CH0_INT_RAW_STATUS_FIFO_UNF_Msk                         (0x1UL << DMA_CH0_INT_RAW_STATUS_FIFO_UNF_Pos)
+#define DMA_CH0_INT_RAW_STATUS_FIFO_UNF                             DMA_CH0_INT_RAW_STATUS_FIFO_UNF_Msk
+#define DMA_CH0_INT_RAW_STATUS_RD_DATA_TO_Pos                       (7U)  /*!< Read data timeout */
+#define DMA_CH0_INT_RAW_STATUS_RD_DATA_TO_Msk                       (0x1UL << DMA_CH0_INT_RAW_STATUS_RD_DATA_TO_Pos)
+#define DMA_CH0_INT_RAW_STATUS_RD_DATA_TO                           DMA_CH0_INT_RAW_STATUS_RD_DATA_TO_Msk
+#define DMA_CH0_INT_RAW_STATUS_RD_ADDR_TO_Pos                       (8U)  /*!< Read address timeout */
+#define DMA_CH0_INT_RAW_STATUS_RD_ADDR_TO_Msk                       (0x1UL << DMA_CH0_INT_RAW_STATUS_RD_ADDR_TO_Pos)
+#define DMA_CH0_INT_RAW_STATUS_RD_ADDR_TO                           DMA_CH0_INT_RAW_STATUS_RD_ADDR_TO_Msk
+#define DMA_CH0_INT_RAW_STATUS_WR_RESP_TO_Pos                       (9U)  /*!< Write response timeout */
+#define DMA_CH0_INT_RAW_STATUS_WR_RESP_TO_Msk                       (0x1UL << DMA_CH0_INT_RAW_STATUS_WR_RESP_TO_Pos)
+#define DMA_CH0_INT_RAW_STATUS_WR_RESP_TO                           DMA_CH0_INT_RAW_STATUS_WR_RESP_TO_Msk
+#define DMA_CH0_INT_RAW_STATUS_WR_DATA_TO_Pos                       (10U)  /*!< Write data timeout */
+#define DMA_CH0_INT_RAW_STATUS_WR_DATA_TO_Msk                       (0x1UL << DMA_CH0_INT_RAW_STATUS_WR_DATA_TO_Pos)
+#define DMA_CH0_INT_RAW_STATUS_WR_DATA_TO                           DMA_CH0_INT_RAW_STATUS_WR_DATA_TO_Msk
+#define DMA_CH0_INT_RAW_STATUS_WR_ADDR_TO_Pos                       (11U)  /*!< Write address timeout */
+#define DMA_CH0_INT_RAW_STATUS_WR_ADDR_TO_Msk                       (0x1UL << DMA_CH0_INT_RAW_STATUS_WR_ADDR_TO_Pos)
+#define DMA_CH0_INT_RAW_STATUS_WR_ADDR_TO                           DMA_CH0_INT_RAW_STATUS_WR_ADDR_TO_Msk
+#define DMA_CH0_INT_RAW_STATUS_WATCHDOG_Pos                         (12U)  /*!< Watchdog event */
+#define DMA_CH0_INT_RAW_STATUS_WATCHDOG_Msk                         (0x1UL << DMA_CH0_INT_RAW_STATUS_WATCHDOG_Pos)
+#define DMA_CH0_INT_RAW_STATUS_WATCHDOG                             DMA_CH0_INT_RAW_STATUS_WATCHDOG_Msk
+
+/* Bit definitions for DMA_CH0_INT_CLEAR */
+#define DMA_CH0_INT_CLEAR_CMD_DONE_Pos                              (0U)  /*!< Command complete */
+#define DMA_CH0_INT_CLEAR_CMD_DONE_Msk                              (0x1UL << DMA_CH0_INT_CLEAR_CMD_DONE_Pos)
+#define DMA_CH0_INT_CLEAR_CMD_DONE                                  DMA_CH0_INT_CLEAR_CMD_DONE_Msk
+#define DMA_CH0_INT_CLEAR_RD_SLVERR_Pos                             (1U)  /*!< Read slave error */
+#define DMA_CH0_INT_CLEAR_RD_SLVERR_Msk                             (0x1UL << DMA_CH0_INT_CLEAR_RD_SLVERR_Pos)
+#define DMA_CH0_INT_CLEAR_RD_SLVERR                                 DMA_CH0_INT_CLEAR_RD_SLVERR_Msk
+#define DMA_CH0_INT_CLEAR_WR_SLVERR_Pos                             (2U)  /*!< Write slave error */
+#define DMA_CH0_INT_CLEAR_WR_SLVERR_Msk                             (0x1UL << DMA_CH0_INT_CLEAR_WR_SLVERR_Pos)
+#define DMA_CH0_INT_CLEAR_WR_SLVERR                                 DMA_CH0_INT_CLEAR_WR_SLVERR_Msk
+#define DMA_CH0_INT_CLEAR_RD_DECERR_Pos                             (3U)  /*!< Read decode error */
+#define DMA_CH0_INT_CLEAR_RD_DECERR_Msk                             (0x1UL << DMA_CH0_INT_CLEAR_RD_DECERR_Pos)
+#define DMA_CH0_INT_CLEAR_RD_DECERR                                 DMA_CH0_INT_CLEAR_RD_DECERR_Msk
+#define DMA_CH0_INT_CLEAR_WR_DECERR_Pos                             (4U)  /*!< Write decode error */
+#define DMA_CH0_INT_CLEAR_WR_DECERR_Msk                             (0x1UL << DMA_CH0_INT_CLEAR_WR_DECERR_Pos)
+#define DMA_CH0_INT_CLEAR_WR_DECERR                                 DMA_CH0_INT_CLEAR_WR_DECERR_Msk
+#define DMA_CH0_INT_CLEAR_FIFO_OVF_Pos                              (5U)  /*!< FIFO overflow */
+#define DMA_CH0_INT_CLEAR_FIFO_OVF_Msk                              (0x1UL << DMA_CH0_INT_CLEAR_FIFO_OVF_Pos)
+#define DMA_CH0_INT_CLEAR_FIFO_OVF                                  DMA_CH0_INT_CLEAR_FIFO_OVF_Msk
+#define DMA_CH0_INT_CLEAR_FIFO_UNF_Pos                              (6U)  /*!< FIFO underflow */
+#define DMA_CH0_INT_CLEAR_FIFO_UNF_Msk                              (0x1UL << DMA_CH0_INT_CLEAR_FIFO_UNF_Pos)
+#define DMA_CH0_INT_CLEAR_FIFO_UNF                                  DMA_CH0_INT_CLEAR_FIFO_UNF_Msk
+#define DMA_CH0_INT_CLEAR_RD_DATA_TO_Pos                            (7U)  /*!< Read data timeout */
+#define DMA_CH0_INT_CLEAR_RD_DATA_TO_Msk                            (0x1UL << DMA_CH0_INT_CLEAR_RD_DATA_TO_Pos)
+#define DMA_CH0_INT_CLEAR_RD_DATA_TO                                DMA_CH0_INT_CLEAR_RD_DATA_TO_Msk
+#define DMA_CH0_INT_CLEAR_RD_ADDR_TO_Pos                            (8U)  /*!< Read address timeout */
+#define DMA_CH0_INT_CLEAR_RD_ADDR_TO_Msk                            (0x1UL << DMA_CH0_INT_CLEAR_RD_ADDR_TO_Pos)
+#define DMA_CH0_INT_CLEAR_RD_ADDR_TO                                DMA_CH0_INT_CLEAR_RD_ADDR_TO_Msk
+#define DMA_CH0_INT_CLEAR_WR_RESP_TO_Pos                            (9U)  /*!< Write response timeout */
+#define DMA_CH0_INT_CLEAR_WR_RESP_TO_Msk                            (0x1UL << DMA_CH0_INT_CLEAR_WR_RESP_TO_Pos)
+#define DMA_CH0_INT_CLEAR_WR_RESP_TO                                DMA_CH0_INT_CLEAR_WR_RESP_TO_Msk
+#define DMA_CH0_INT_CLEAR_WR_DATA_TO_Pos                            (10U)  /*!< Write data timeout */
+#define DMA_CH0_INT_CLEAR_WR_DATA_TO_Msk                            (0x1UL << DMA_CH0_INT_CLEAR_WR_DATA_TO_Pos)
+#define DMA_CH0_INT_CLEAR_WR_DATA_TO                                DMA_CH0_INT_CLEAR_WR_DATA_TO_Msk
+#define DMA_CH0_INT_CLEAR_WR_ADDR_TO_Pos                            (11U)  /*!< Write address timeout */
+#define DMA_CH0_INT_CLEAR_WR_ADDR_TO_Msk                            (0x1UL << DMA_CH0_INT_CLEAR_WR_ADDR_TO_Pos)
+#define DMA_CH0_INT_CLEAR_WR_ADDR_TO                                DMA_CH0_INT_CLEAR_WR_ADDR_TO_Msk
+#define DMA_CH0_INT_CLEAR_WATCHDOG_Pos                              (12U)  /*!< Watchdog event */
+#define DMA_CH0_INT_CLEAR_WATCHDOG_Msk                              (0x1UL << DMA_CH0_INT_CLEAR_WATCHDOG_Pos)
+#define DMA_CH0_INT_CLEAR_WATCHDOG                                  DMA_CH0_INT_CLEAR_WATCHDOG_Msk
+
+/* Bit definitions for DMA_CH0_INT_ENABLE */
+#define DMA_CH0_INT_ENABLE_CMD_DONE_Pos                             (0U)  /*!< Command complete */
+#define DMA_CH0_INT_ENABLE_CMD_DONE_Msk                             (0x1UL << DMA_CH0_INT_ENABLE_CMD_DONE_Pos)
+#define DMA_CH0_INT_ENABLE_CMD_DONE                                 DMA_CH0_INT_ENABLE_CMD_DONE_Msk
+#define DMA_CH0_INT_ENABLE_RD_SLVERR_Pos                            (1U)  /*!< Read slave error */
+#define DMA_CH0_INT_ENABLE_RD_SLVERR_Msk                            (0x1UL << DMA_CH0_INT_ENABLE_RD_SLVERR_Pos)
+#define DMA_CH0_INT_ENABLE_RD_SLVERR                                DMA_CH0_INT_ENABLE_RD_SLVERR_Msk
+#define DMA_CH0_INT_ENABLE_WR_SLVERR_Pos                            (2U)  /*!< Write slave error */
+#define DMA_CH0_INT_ENABLE_WR_SLVERR_Msk                            (0x1UL << DMA_CH0_INT_ENABLE_WR_SLVERR_Pos)
+#define DMA_CH0_INT_ENABLE_WR_SLVERR                                DMA_CH0_INT_ENABLE_WR_SLVERR_Msk
+#define DMA_CH0_INT_ENABLE_RD_DECERR_Pos                            (3U)  /*!< Read decode error */
+#define DMA_CH0_INT_ENABLE_RD_DECERR_Msk                            (0x1UL << DMA_CH0_INT_ENABLE_RD_DECERR_Pos)
+#define DMA_CH0_INT_ENABLE_RD_DECERR                                DMA_CH0_INT_ENABLE_RD_DECERR_Msk
+#define DMA_CH0_INT_ENABLE_WR_DECERR_Pos                            (4U)  /*!< Write decode error */
+#define DMA_CH0_INT_ENABLE_WR_DECERR_Msk                            (0x1UL << DMA_CH0_INT_ENABLE_WR_DECERR_Pos)
+#define DMA_CH0_INT_ENABLE_WR_DECERR                                DMA_CH0_INT_ENABLE_WR_DECERR_Msk
+#define DMA_CH0_INT_ENABLE_FIFO_OVF_Pos                             (5U)  /*!< FIFO overflow */
+#define DMA_CH0_INT_ENABLE_FIFO_OVF_Msk                             (0x1UL << DMA_CH0_INT_ENABLE_FIFO_OVF_Pos)
+#define DMA_CH0_INT_ENABLE_FIFO_OVF                                 DMA_CH0_INT_ENABLE_FIFO_OVF_Msk
+#define DMA_CH0_INT_ENABLE_FIFO_UNF_Pos                             (6U)  /*!< FIFO underflow */
+#define DMA_CH0_INT_ENABLE_FIFO_UNF_Msk                             (0x1UL << DMA_CH0_INT_ENABLE_FIFO_UNF_Pos)
+#define DMA_CH0_INT_ENABLE_FIFO_UNF                                 DMA_CH0_INT_ENABLE_FIFO_UNF_Msk
+#define DMA_CH0_INT_ENABLE_RD_DATA_TO_Pos                           (7U)  /*!< Read data timeout */
+#define DMA_CH0_INT_ENABLE_RD_DATA_TO_Msk                           (0x1UL << DMA_CH0_INT_ENABLE_RD_DATA_TO_Pos)
+#define DMA_CH0_INT_ENABLE_RD_DATA_TO                               DMA_CH0_INT_ENABLE_RD_DATA_TO_Msk
+#define DMA_CH0_INT_ENABLE_RD_ADDR_TO_Pos                           (8U)  /*!< Read address timeout */
+#define DMA_CH0_INT_ENABLE_RD_ADDR_TO_Msk                           (0x1UL << DMA_CH0_INT_ENABLE_RD_ADDR_TO_Pos)
+#define DMA_CH0_INT_ENABLE_RD_ADDR_TO                               DMA_CH0_INT_ENABLE_RD_ADDR_TO_Msk
+#define DMA_CH0_INT_ENABLE_WR_RESP_TO_Pos                           (9U)  /*!< Write response timeout */
+#define DMA_CH0_INT_ENABLE_WR_RESP_TO_Msk                           (0x1UL << DMA_CH0_INT_ENABLE_WR_RESP_TO_Pos)
+#define DMA_CH0_INT_ENABLE_WR_RESP_TO                               DMA_CH0_INT_ENABLE_WR_RESP_TO_Msk
+#define DMA_CH0_INT_ENABLE_WR_DATA_TO_Pos                           (10U)  /*!< Write data timeout */
+#define DMA_CH0_INT_ENABLE_WR_DATA_TO_Msk                           (0x1UL << DMA_CH0_INT_ENABLE_WR_DATA_TO_Pos)
+#define DMA_CH0_INT_ENABLE_WR_DATA_TO                               DMA_CH0_INT_ENABLE_WR_DATA_TO_Msk
+#define DMA_CH0_INT_ENABLE_WR_ADDR_TO_Pos                           (11U)  /*!< Write address timeout */
+#define DMA_CH0_INT_ENABLE_WR_ADDR_TO_Msk                           (0x1UL << DMA_CH0_INT_ENABLE_WR_ADDR_TO_Pos)
+#define DMA_CH0_INT_ENABLE_WR_ADDR_TO                               DMA_CH0_INT_ENABLE_WR_ADDR_TO_Msk
+#define DMA_CH0_INT_ENABLE_WATCHDOG_Pos                             (12U)  /*!< Watchdog event */
+#define DMA_CH0_INT_ENABLE_WATCHDOG_Msk                             (0x1UL << DMA_CH0_INT_ENABLE_WATCHDOG_Pos)
+#define DMA_CH0_INT_ENABLE_WATCHDOG                                 DMA_CH0_INT_ENABLE_WATCHDOG_Msk
+
+/* Bit definitions for DMA_CH0_INT_STATUS */
+#define DMA_CH0_INT_STATUS_CMD_DONE_Pos                             (0U)  /*!< Command complete */
+#define DMA_CH0_INT_STATUS_CMD_DONE_Msk                             (0x1UL << DMA_CH0_INT_STATUS_CMD_DONE_Pos)
+#define DMA_CH0_INT_STATUS_CMD_DONE                                 DMA_CH0_INT_STATUS_CMD_DONE_Msk
+#define DMA_CH0_INT_STATUS_RD_SLVERR_Pos                            (1U)  /*!< Read slave error */
+#define DMA_CH0_INT_STATUS_RD_SLVERR_Msk                            (0x1UL << DMA_CH0_INT_STATUS_RD_SLVERR_Pos)
+#define DMA_CH0_INT_STATUS_RD_SLVERR                                DMA_CH0_INT_STATUS_RD_SLVERR_Msk
+#define DMA_CH0_INT_STATUS_WR_SLVERR_Pos                            (2U)  /*!< Write slave error */
+#define DMA_CH0_INT_STATUS_WR_SLVERR_Msk                            (0x1UL << DMA_CH0_INT_STATUS_WR_SLVERR_Pos)
+#define DMA_CH0_INT_STATUS_WR_SLVERR                                DMA_CH0_INT_STATUS_WR_SLVERR_Msk
+#define DMA_CH0_INT_STATUS_RD_DECERR_Pos                            (3U)  /*!< Read decode error */
+#define DMA_CH0_INT_STATUS_RD_DECERR_Msk                            (0x1UL << DMA_CH0_INT_STATUS_RD_DECERR_Pos)
+#define DMA_CH0_INT_STATUS_RD_DECERR                                DMA_CH0_INT_STATUS_RD_DECERR_Msk
+#define DMA_CH0_INT_STATUS_WR_DECERR_Pos                            (4U)  /*!< Write decode error */
+#define DMA_CH0_INT_STATUS_WR_DECERR_Msk                            (0x1UL << DMA_CH0_INT_STATUS_WR_DECERR_Pos)
+#define DMA_CH0_INT_STATUS_WR_DECERR                                DMA_CH0_INT_STATUS_WR_DECERR_Msk
+#define DMA_CH0_INT_STATUS_FIFO_OVF_Pos                             (5U)  /*!< FIFO overflow */
+#define DMA_CH0_INT_STATUS_FIFO_OVF_Msk                             (0x1UL << DMA_CH0_INT_STATUS_FIFO_OVF_Pos)
+#define DMA_CH0_INT_STATUS_FIFO_OVF                                 DMA_CH0_INT_STATUS_FIFO_OVF_Msk
+#define DMA_CH0_INT_STATUS_FIFO_UNF_Pos                             (6U)  /*!< FIFO underflow */
+#define DMA_CH0_INT_STATUS_FIFO_UNF_Msk                             (0x1UL << DMA_CH0_INT_STATUS_FIFO_UNF_Pos)
+#define DMA_CH0_INT_STATUS_FIFO_UNF                                 DMA_CH0_INT_STATUS_FIFO_UNF_Msk
+#define DMA_CH0_INT_STATUS_RD_DATA_TO_Pos                           (7U)  /*!< Read data timeout */
+#define DMA_CH0_INT_STATUS_RD_DATA_TO_Msk                           (0x1UL << DMA_CH0_INT_STATUS_RD_DATA_TO_Pos)
+#define DMA_CH0_INT_STATUS_RD_DATA_TO                               DMA_CH0_INT_STATUS_RD_DATA_TO_Msk
+#define DMA_CH0_INT_STATUS_RD_ADDR_TO_Pos                           (8U)  /*!< Read address timeout */
+#define DMA_CH0_INT_STATUS_RD_ADDR_TO_Msk                           (0x1UL << DMA_CH0_INT_STATUS_RD_ADDR_TO_Pos)
+#define DMA_CH0_INT_STATUS_RD_ADDR_TO                               DMA_CH0_INT_STATUS_RD_ADDR_TO_Msk
+#define DMA_CH0_INT_STATUS_WR_RESP_TO_Pos                           (9U)  /*!< Write response timeout */
+#define DMA_CH0_INT_STATUS_WR_RESP_TO_Msk                           (0x1UL << DMA_CH0_INT_STATUS_WR_RESP_TO_Pos)
+#define DMA_CH0_INT_STATUS_WR_RESP_TO                               DMA_CH0_INT_STATUS_WR_RESP_TO_Msk
+#define DMA_CH0_INT_STATUS_WR_DATA_TO_Pos                           (10U)  /*!< Write data timeout */
+#define DMA_CH0_INT_STATUS_WR_DATA_TO_Msk                           (0x1UL << DMA_CH0_INT_STATUS_WR_DATA_TO_Pos)
+#define DMA_CH0_INT_STATUS_WR_DATA_TO                               DMA_CH0_INT_STATUS_WR_DATA_TO_Msk
+#define DMA_CH0_INT_STATUS_WR_ADDR_TO_Pos                           (11U)  /*!< Write address timeout */
+#define DMA_CH0_INT_STATUS_WR_ADDR_TO_Msk                           (0x1UL << DMA_CH0_INT_STATUS_WR_ADDR_TO_Pos)
+#define DMA_CH0_INT_STATUS_WR_ADDR_TO                               DMA_CH0_INT_STATUS_WR_ADDR_TO_Msk
+#define DMA_CH0_INT_STATUS_WATCHDOG_Pos                             (12U)  /*!< Watchdog event */
+#define DMA_CH0_INT_STATUS_WATCHDOG_Msk                             (0x1UL << DMA_CH0_INT_STATUS_WATCHDOG_Pos)
+#define DMA_CH0_INT_STATUS_WATCHDOG                                 DMA_CH0_INT_STATUS_WATCHDOG_Msk
+
+/* Bit definitions for DMA_CH1_CMD_READ_ADDR */
+#define DMA_CH1_CMD_READ_ADDR_ADDR_Pos                              (0U)  /*!< Source address of first item */
+#define DMA_CH1_CMD_READ_ADDR_ADDR_Msk                              (0xFFFFFFFFUL << DMA_CH1_CMD_READ_ADDR_ADDR_Pos)
+#define DMA_CH1_CMD_READ_ADDR_ADDR                                  DMA_CH1_CMD_READ_ADDR_ADDR_Msk
+
+/* Bit definitions for DMA_CH1_CMD_WRITE_ADDR */
+#define DMA_CH1_CMD_WRITE_ADDR_ADDR_Pos                             (0U)  /*!< Destination address of first item */
+#define DMA_CH1_CMD_WRITE_ADDR_ADDR_Msk                             (0xFFFFFFFFUL << DMA_CH1_CMD_WRITE_ADDR_ADDR_Pos)
+#define DMA_CH1_CMD_WRITE_ADDR_ADDR                                 DMA_CH1_CMD_WRITE_ADDR_ADDR_Msk
+
+/* Bit definitions for DMA_CH1_CMD_TRANSFER_SIZE */
+#define DMA_CH1_CMD_TRANSFER_SIZE_SIZE_Pos                          (0U)  /*!< Transfer size */
+#define DMA_CH1_CMD_TRANSFER_SIZE_SIZE_Msk                          (0x3FFUL << DMA_CH1_CMD_TRANSFER_SIZE_SIZE_Pos)
+#define DMA_CH1_CMD_TRANSFER_SIZE_SIZE                              DMA_CH1_CMD_TRANSFER_SIZE_SIZE_Msk
+
+/* Bit definitions for DMA_CH1_CMD_CONTROL */
+#define DMA_CH1_CMD_CONTROL_CMD_SET_INT_Pos                         (0U)  /*!< Enable command completion event in CMD_DONE */
+#define DMA_CH1_CMD_CONTROL_CMD_SET_INT_Msk                         (0x1UL << DMA_CH1_CMD_CONTROL_CMD_SET_INT_Pos)
+#define DMA_CH1_CMD_CONTROL_CMD_SET_INT                             DMA_CH1_CMD_CONTROL_CMD_SET_INT_Msk
+#define DMA_CH1_CMD_CONTROL_CMD_LAST_Pos                            (1U)  /*!< Last command in sequence (set 1 for single command) */
+#define DMA_CH1_CMD_CONTROL_CMD_LAST_Msk                            (0x1UL << DMA_CH1_CMD_CONTROL_CMD_LAST_Pos)
+#define DMA_CH1_CMD_CONTROL_CMD_LAST                                DMA_CH1_CMD_CONTROL_CMD_LAST_Msk
+#define DMA_CH1_CMD_CONTROL_NEXT_COMMAND_ADDR_Pos                   (2U)  /*!< Bits [31:2] of next command address (word-aligned) */
+#define DMA_CH1_CMD_CONTROL_NEXT_COMMAND_ADDR_Msk                   (0x3FFFFFFFUL << DMA_CH1_CMD_CONTROL_NEXT_COMMAND_ADDR_Pos)
+#define DMA_CH1_CMD_CONTROL_NEXT_COMMAND_ADDR                       DMA_CH1_CMD_CONTROL_NEXT_COMMAND_ADDR_Msk
+
+/* Bit definitions for DMA_CH1_READ_CONFIG */
+#define DMA_CH1_READ_CONFIG_BURST_SIZE_Pos                          (0U)  /*!< Burst size in bytes */
+#define DMA_CH1_READ_CONFIG_BURST_SIZE_Msk                          (0x7FUL << DMA_CH1_READ_CONFIG_BURST_SIZE_Pos)
+#define DMA_CH1_READ_CONFIG_BURST_SIZE                              DMA_CH1_READ_CONFIG_BURST_SIZE_Msk
+#define DMA_CH1_READ_CONFIG_TOKEN_COUNT_Pos                         (16U)  /*!< Token count */
+#define DMA_CH1_READ_CONFIG_TOKEN_COUNT_Msk                         (0x3FUL << DMA_CH1_READ_CONFIG_TOKEN_COUNT_Pos)
+#define DMA_CH1_READ_CONFIG_TOKEN_COUNT                             DMA_CH1_READ_CONFIG_TOKEN_COUNT_Msk
+#define DMA_CH1_READ_CONFIG_OUTSTANDING_LIMIT_Pos                   (24U)  /*!< Outstanding limit */
+#define DMA_CH1_READ_CONFIG_OUTSTANDING_LIMIT_Msk                   (0xFUL << DMA_CH1_READ_CONFIG_OUTSTANDING_LIMIT_Pos)
+#define DMA_CH1_READ_CONFIG_OUTSTANDING_LIMIT                       DMA_CH1_READ_CONFIG_OUTSTANDING_LIMIT_Msk
+#define DMA_CH1_READ_CONFIG_OUTSTANDING_EN_Pos                      (30U)  /*!< Enable outstanding transactions */
+#define DMA_CH1_READ_CONFIG_OUTSTANDING_EN_Msk                      (0x1UL << DMA_CH1_READ_CONFIG_OUTSTANDING_EN_Pos)
+#define DMA_CH1_READ_CONFIG_OUTSTANDING_EN                          DMA_CH1_READ_CONFIG_OUTSTANDING_EN_Msk
+#define DMA_CH1_READ_CONFIG_ADDR_INC_Pos                            (31U)  /*!< Increment address */
+#define DMA_CH1_READ_CONFIG_ADDR_INC_Msk                            (0x1UL << DMA_CH1_READ_CONFIG_ADDR_INC_Pos)
+#define DMA_CH1_READ_CONFIG_ADDR_INC                                DMA_CH1_READ_CONFIG_ADDR_INC_Msk
+
+/* Bit definitions for DMA_CH1_WRITE_CONFIG */
+#define DMA_CH1_WRITE_CONFIG_BURST_SIZE_Pos                         (0U)  /*!< Burst size in bytes */
+#define DMA_CH1_WRITE_CONFIG_BURST_SIZE_Msk                         (0x7FUL << DMA_CH1_WRITE_CONFIG_BURST_SIZE_Pos)
+#define DMA_CH1_WRITE_CONFIG_BURST_SIZE                             DMA_CH1_WRITE_CONFIG_BURST_SIZE_Msk
+#define DMA_CH1_WRITE_CONFIG_TOKEN_COUNT_Pos                        (16U)  /*!< Token count */
+#define DMA_CH1_WRITE_CONFIG_TOKEN_COUNT_Msk                        (0x3FUL << DMA_CH1_WRITE_CONFIG_TOKEN_COUNT_Pos)
+#define DMA_CH1_WRITE_CONFIG_TOKEN_COUNT                            DMA_CH1_WRITE_CONFIG_TOKEN_COUNT_Msk
+#define DMA_CH1_WRITE_CONFIG_OUTSTANDING_LIMIT_Pos                  (24U)  /*!< Outstanding limit */
+#define DMA_CH1_WRITE_CONFIG_OUTSTANDING_LIMIT_Msk                  (0xFUL << DMA_CH1_WRITE_CONFIG_OUTSTANDING_LIMIT_Pos)
+#define DMA_CH1_WRITE_CONFIG_OUTSTANDING_LIMIT                      DMA_CH1_WRITE_CONFIG_OUTSTANDING_LIMIT_Msk
+#define DMA_CH1_WRITE_CONFIG_OUTSTANDING_EN_Pos                     (30U)  /*!< Enable outstanding transactions */
+#define DMA_CH1_WRITE_CONFIG_OUTSTANDING_EN_Msk                     (0x1UL << DMA_CH1_WRITE_CONFIG_OUTSTANDING_EN_Pos)
+#define DMA_CH1_WRITE_CONFIG_OUTSTANDING_EN                         DMA_CH1_WRITE_CONFIG_OUTSTANDING_EN_Msk
+#define DMA_CH1_WRITE_CONFIG_ADDR_INC_Pos                           (31U)  /*!< Increment address */
+#define DMA_CH1_WRITE_CONFIG_ADDR_INC_Msk                           (0x1UL << DMA_CH1_WRITE_CONFIG_ADDR_INC_Pos)
+#define DMA_CH1_WRITE_CONFIG_ADDR_INC                               DMA_CH1_WRITE_CONFIG_ADDR_INC_Msk
+
+/* Bit definitions for DMA_CH1_MODE_CONFIG */
+#define DMA_CH1_MODE_CONFIG_END_SWAP_Pos                            (28U)  /*!< Endianness swap mode */
+#define DMA_CH1_MODE_CONFIG_END_SWAP_Msk                            (0x3UL << DMA_CH1_MODE_CONFIG_END_SWAP_Pos)
+#define DMA_CH1_MODE_CONFIG_END_SWAP                                DMA_CH1_MODE_CONFIG_END_SWAP_Msk
+
+/* Bit definitions for DMA_CH1_PERIPHERAL_CONFIG */
+#define DMA_CH1_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Pos                 (0U)  /*!< Read peripheral ID */
+#define DMA_CH1_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Msk                 (0x1FUL << DMA_CH1_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Pos)
+#define DMA_CH1_PERIPHERAL_CONFIG_RD_PERIPH_NUM                     DMA_CH1_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Msk
+#define DMA_CH1_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Pos               (8U)  /*!< Read request delay */
+#define DMA_CH1_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Msk               (0x7UL << DMA_CH1_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Pos)
+#define DMA_CH1_PERIPHERAL_CONFIG_RD_PERIPH_DELAY                   DMA_CH1_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Msk
+#define DMA_CH1_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Pos                 (16U)  /*!< Write peripheral ID */
+#define DMA_CH1_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Msk                 (0x1FUL << DMA_CH1_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Pos)
+#define DMA_CH1_PERIPHERAL_CONFIG_WR_PERIPH_NUM                     DMA_CH1_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Msk
+#define DMA_CH1_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Pos               (24U)  /*!< Write request delay */
+#define DMA_CH1_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Msk               (0x7UL << DMA_CH1_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Pos)
+#define DMA_CH1_PERIPHERAL_CONFIG_WR_PERIPH_DELAY                   DMA_CH1_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Msk
+
+/* Bit definitions for DMA_CH1_AXI_ATTR */
+#define DMA_CH1_AXI_ATTR_RD_CACHE_Pos                               (0U)  /*!< Read cache attribute */
+#define DMA_CH1_AXI_ATTR_RD_CACHE_Msk                               (0xFUL << DMA_CH1_AXI_ATTR_RD_CACHE_Pos)
+#define DMA_CH1_AXI_ATTR_RD_CACHE                                   DMA_CH1_AXI_ATTR_RD_CACHE_Msk
+#define DMA_CH1_AXI_ATTR_RD_PROT_Pos                                (4U)  /*!< Read protection attribute */
+#define DMA_CH1_AXI_ATTR_RD_PROT_Msk                                (0x3UL << DMA_CH1_AXI_ATTR_RD_PROT_Pos)
+#define DMA_CH1_AXI_ATTR_RD_PROT                                    DMA_CH1_AXI_ATTR_RD_PROT_Msk
+#define DMA_CH1_AXI_ATTR_RD_OVERRIDE_EN_Pos                         (7U)  /*!< Override read attributes */
+#define DMA_CH1_AXI_ATTR_RD_OVERRIDE_EN_Msk                         (0x1UL << DMA_CH1_AXI_ATTR_RD_OVERRIDE_EN_Pos)
+#define DMA_CH1_AXI_ATTR_RD_OVERRIDE_EN                             DMA_CH1_AXI_ATTR_RD_OVERRIDE_EN_Msk
+#define DMA_CH1_AXI_ATTR_WR_CACHE_Pos                               (8U)  /*!< Write cache attribute */
+#define DMA_CH1_AXI_ATTR_WR_CACHE_Msk                               (0xFUL << DMA_CH1_AXI_ATTR_WR_CACHE_Pos)
+#define DMA_CH1_AXI_ATTR_WR_CACHE                                   DMA_CH1_AXI_ATTR_WR_CACHE_Msk
+#define DMA_CH1_AXI_ATTR_WR_PROT_Pos                                (12U)  /*!< Write protection attribute */
+#define DMA_CH1_AXI_ATTR_WR_PROT_Msk                                (0x3UL << DMA_CH1_AXI_ATTR_WR_PROT_Pos)
+#define DMA_CH1_AXI_ATTR_WR_PROT                                    DMA_CH1_AXI_ATTR_WR_PROT_Msk
+#define DMA_CH1_AXI_ATTR_WR_OVERRIDE_EN_Pos                         (15U)  /*!< Override write attributes */
+#define DMA_CH1_AXI_ATTR_WR_OVERRIDE_EN_Msk                         (0x1UL << DMA_CH1_AXI_ATTR_WR_OVERRIDE_EN_Pos)
+#define DMA_CH1_AXI_ATTR_WR_OVERRIDE_EN                             DMA_CH1_AXI_ATTR_WR_OVERRIDE_EN_Msk
+
+/* Bit definitions for DMA_CH1_RESTRICTION_STATUS */
+#define DMA_CH1_RESTRICTION_STATUS_SOURCE_FULL_FIFO_BURST_OK_Pos    (0U)  /*!< Source address permits full-FIFO burst */
+#define DMA_CH1_RESTRICTION_STATUS_SOURCE_FULL_FIFO_BURST_OK_Msk    (0x1UL << DMA_CH1_RESTRICTION_STATUS_SOURCE_FULL_FIFO_BURST_OK_Pos)
+#define DMA_CH1_RESTRICTION_STATUS_SOURCE_FULL_FIFO_BURST_OK        DMA_CH1_RESTRICTION_STATUS_SOURCE_FULL_FIFO_BURST_OK_Msk
+#define DMA_CH1_RESTRICTION_STATUS_DEST_FULL_FIFO_BURST_OK_Pos      (1U)  /*!< Destination address permits full-FIFO burst */
+#define DMA_CH1_RESTRICTION_STATUS_DEST_FULL_FIFO_BURST_OK_Msk      (0x1UL << DMA_CH1_RESTRICTION_STATUS_DEST_FULL_FIFO_BURST_OK_Pos)
+#define DMA_CH1_RESTRICTION_STATUS_DEST_FULL_FIFO_BURST_OK          DMA_CH1_RESTRICTION_STATUS_DEST_FULL_FIFO_BURST_OK_Msk
+#define DMA_CH1_RESTRICTION_STATUS_BOTH_FULL_FIFO_BURST_OK_Pos      (2U)  /*!< Both endpoints permit full-FIFO burst */
+#define DMA_CH1_RESTRICTION_STATUS_BOTH_FULL_FIFO_BURST_OK_Msk      (0x1UL << DMA_CH1_RESTRICTION_STATUS_BOTH_FULL_FIFO_BURST_OK_Pos)
+#define DMA_CH1_RESTRICTION_STATUS_BOTH_FULL_FIFO_BURST_OK          DMA_CH1_RESTRICTION_STATUS_BOTH_FULL_FIFO_BURST_OK_Msk
+#define DMA_CH1_RESTRICTION_STATUS_RD_MULTI_PENDING_ACTIVE_Pos      (5U)  /*!< Read multiple-pending mode active */
+#define DMA_CH1_RESTRICTION_STATUS_RD_MULTI_PENDING_ACTIVE_Msk      (0x1UL << DMA_CH1_RESTRICTION_STATUS_RD_MULTI_PENDING_ACTIVE_Pos)
+#define DMA_CH1_RESTRICTION_STATUS_RD_MULTI_PENDING_ACTIVE          DMA_CH1_RESTRICTION_STATUS_RD_MULTI_PENDING_ACTIVE_Msk
+#define DMA_CH1_RESTRICTION_STATUS_WR_MULTI_PENDING_ACTIVE_Pos      (6U)  /*!< Write multiple-pending mode active */
+#define DMA_CH1_RESTRICTION_STATUS_WR_MULTI_PENDING_ACTIVE_Msk      (0x1UL << DMA_CH1_RESTRICTION_STATUS_WR_MULTI_PENDING_ACTIVE_Pos)
+#define DMA_CH1_RESTRICTION_STATUS_WR_MULTI_PENDING_ACTIVE          DMA_CH1_RESTRICTION_STATUS_WR_MULTI_PENDING_ACTIVE_Msk
+#define DMA_CH1_RESTRICTION_STATUS_M2M_ACTIVE_Pos                   (8U)  /*!< Memory-to-memory configuration active */
+#define DMA_CH1_RESTRICTION_STATUS_M2M_ACTIVE_Msk                   (0x1UL << DMA_CH1_RESTRICTION_STATUS_M2M_ACTIVE_Pos)
+#define DMA_CH1_RESTRICTION_STATUS_M2M_ACTIVE                       DMA_CH1_RESTRICTION_STATUS_M2M_ACTIVE_Msk
+
+/* Bit definitions for DMA_CH1_FIFO_STATUS */
+#define DMA_CH1_FIFO_STATUS_READ_RESERVATION_CAPACITY_Pos           (0U)  /*!< Free buffer space in bytes excluding reserved reads */
+#define DMA_CH1_FIFO_STATUS_READ_RESERVATION_CAPACITY_Msk           (0x3FUL << DMA_CH1_FIFO_STATUS_READ_RESERVATION_CAPACITY_Pos)
+#define DMA_CH1_FIFO_STATUS_READ_RESERVATION_CAPACITY               DMA_CH1_FIFO_STATUS_READ_RESERVATION_CAPACITY_Msk
+#define DMA_CH1_FIFO_STATUS_WRITE_UNASSIGNED_CAPACITY_Pos           (16U)  /*!< Received bytes not yet assigned to a write command */
+#define DMA_CH1_FIFO_STATUS_WRITE_UNASSIGNED_CAPACITY_Msk           (0x3FUL << DMA_CH1_FIFO_STATUS_WRITE_UNASSIGNED_CAPACITY_Pos)
+#define DMA_CH1_FIFO_STATUS_WRITE_UNASSIGNED_CAPACITY               DMA_CH1_FIFO_STATUS_WRITE_UNASSIGNED_CAPACITY_Msk
+
+/* Bit definitions for DMA_CH1_OUTSTANDING_STATUS */
+#define DMA_CH1_OUTSTANDING_STATUS_AR_ACCEPTED_PENDING_Pos          (0U)  /*!< Accepted read transactions pending completion */
+#define DMA_CH1_OUTSTANDING_STATUS_AR_ACCEPTED_PENDING_Msk          (0xFUL << DMA_CH1_OUTSTANDING_STATUS_AR_ACCEPTED_PENDING_Pos)
+#define DMA_CH1_OUTSTANDING_STATUS_AR_ACCEPTED_PENDING              DMA_CH1_OUTSTANDING_STATUS_AR_ACCEPTED_PENDING_Msk
+#define DMA_CH1_OUTSTANDING_STATUS_AW_ACCEPTED_PENDING_Pos          (8U)  /*!< Accepted write transactions pending response */
+#define DMA_CH1_OUTSTANDING_STATUS_AW_ACCEPTED_PENDING_Msk          (0xFUL << DMA_CH1_OUTSTANDING_STATUS_AW_ACCEPTED_PENDING_Pos)
+#define DMA_CH1_OUTSTANDING_STATUS_AW_ACCEPTED_PENDING              DMA_CH1_OUTSTANDING_STATUS_AW_ACCEPTED_PENDING_Msk
+
+/* Bit definitions for DMA_CH1_ENABLE */
+#define DMA_CH1_ENABLE_EN_Pos                                       (0U)  /*!< Enable channel */
+#define DMA_CH1_ENABLE_EN_Msk                                       (0x1UL << DMA_CH1_ENABLE_EN_Pos)
+#define DMA_CH1_ENABLE_EN                                           DMA_CH1_ENABLE_EN_Msk
+
+/* Bit definitions for DMA_CH1_START */
+#define DMA_CH1_START_START_Pos                                     (0U)  /*!< Start pulse */
+#define DMA_CH1_START_START_Msk                                     (0x1UL << DMA_CH1_START_START_Pos)
+#define DMA_CH1_START_START                                         DMA_CH1_START_START_Msk
+
+/* Bit definitions for DMA_CH1_ACTIVE_STATUS */
+#define DMA_CH1_ACTIVE_STATUS_READ_ACTIVE_Pos                       (0U)  /*!< Read side active */
+#define DMA_CH1_ACTIVE_STATUS_READ_ACTIVE_Msk                       (0x1UL << DMA_CH1_ACTIVE_STATUS_READ_ACTIVE_Pos)
+#define DMA_CH1_ACTIVE_STATUS_READ_ACTIVE                           DMA_CH1_ACTIVE_STATUS_READ_ACTIVE_Msk
+#define DMA_CH1_ACTIVE_STATUS_WRITE_ACTIVE_Pos                      (1U)  /*!< Write side active */
+#define DMA_CH1_ACTIVE_STATUS_WRITE_ACTIVE_Msk                      (0x1UL << DMA_CH1_ACTIVE_STATUS_WRITE_ACTIVE_Pos)
+#define DMA_CH1_ACTIVE_STATUS_WRITE_ACTIVE                          DMA_CH1_ACTIVE_STATUS_WRITE_ACTIVE_Msk
+
+/* Bit definitions for DMA_CH1_TRANSFER_COUNT */
+#define DMA_CH1_TRANSFER_COUNT_COMMAND_COUNT_Pos                    (0U)  /*!< Completed commands */
+#define DMA_CH1_TRANSFER_COUNT_COMMAND_COUNT_Msk                    (0xFFFUL << DMA_CH1_TRANSFER_COUNT_COMMAND_COUNT_Pos)
+#define DMA_CH1_TRANSFER_COUNT_COMMAND_COUNT                        DMA_CH1_TRANSFER_COUNT_COMMAND_COUNT_Msk
+#define DMA_CH1_TRANSFER_COUNT_PENDING_COUNT_Pos                    (16U)  /*!< Pending events */
+#define DMA_CH1_TRANSFER_COUNT_PENDING_COUNT_Msk                    (0xFUL << DMA_CH1_TRANSFER_COUNT_PENDING_COUNT_Pos)
+#define DMA_CH1_TRANSFER_COUNT_PENDING_COUNT                        DMA_CH1_TRANSFER_COUNT_PENDING_COUNT_Msk
+
+/* Bit definitions for DMA_CH1_INT_RAW_STATUS */
+#define DMA_CH1_INT_RAW_STATUS_CMD_DONE_Pos                         (0U)  /*!< Command complete */
+#define DMA_CH1_INT_RAW_STATUS_CMD_DONE_Msk                         (0x1UL << DMA_CH1_INT_RAW_STATUS_CMD_DONE_Pos)
+#define DMA_CH1_INT_RAW_STATUS_CMD_DONE                             DMA_CH1_INT_RAW_STATUS_CMD_DONE_Msk
+#define DMA_CH1_INT_RAW_STATUS_RD_SLVERR_Pos                        (1U)  /*!< Read slave error */
+#define DMA_CH1_INT_RAW_STATUS_RD_SLVERR_Msk                        (0x1UL << DMA_CH1_INT_RAW_STATUS_RD_SLVERR_Pos)
+#define DMA_CH1_INT_RAW_STATUS_RD_SLVERR                            DMA_CH1_INT_RAW_STATUS_RD_SLVERR_Msk
+#define DMA_CH1_INT_RAW_STATUS_WR_SLVERR_Pos                        (2U)  /*!< Write slave error */
+#define DMA_CH1_INT_RAW_STATUS_WR_SLVERR_Msk                        (0x1UL << DMA_CH1_INT_RAW_STATUS_WR_SLVERR_Pos)
+#define DMA_CH1_INT_RAW_STATUS_WR_SLVERR                            DMA_CH1_INT_RAW_STATUS_WR_SLVERR_Msk
+#define DMA_CH1_INT_RAW_STATUS_RD_DECERR_Pos                        (3U)  /*!< Read decode error */
+#define DMA_CH1_INT_RAW_STATUS_RD_DECERR_Msk                        (0x1UL << DMA_CH1_INT_RAW_STATUS_RD_DECERR_Pos)
+#define DMA_CH1_INT_RAW_STATUS_RD_DECERR                            DMA_CH1_INT_RAW_STATUS_RD_DECERR_Msk
+#define DMA_CH1_INT_RAW_STATUS_WR_DECERR_Pos                        (4U)  /*!< Write decode error */
+#define DMA_CH1_INT_RAW_STATUS_WR_DECERR_Msk                        (0x1UL << DMA_CH1_INT_RAW_STATUS_WR_DECERR_Pos)
+#define DMA_CH1_INT_RAW_STATUS_WR_DECERR                            DMA_CH1_INT_RAW_STATUS_WR_DECERR_Msk
+#define DMA_CH1_INT_RAW_STATUS_FIFO_OVF_Pos                         (5U)  /*!< FIFO overflow */
+#define DMA_CH1_INT_RAW_STATUS_FIFO_OVF_Msk                         (0x1UL << DMA_CH1_INT_RAW_STATUS_FIFO_OVF_Pos)
+#define DMA_CH1_INT_RAW_STATUS_FIFO_OVF                             DMA_CH1_INT_RAW_STATUS_FIFO_OVF_Msk
+#define DMA_CH1_INT_RAW_STATUS_FIFO_UNF_Pos                         (6U)  /*!< FIFO underflow */
+#define DMA_CH1_INT_RAW_STATUS_FIFO_UNF_Msk                         (0x1UL << DMA_CH1_INT_RAW_STATUS_FIFO_UNF_Pos)
+#define DMA_CH1_INT_RAW_STATUS_FIFO_UNF                             DMA_CH1_INT_RAW_STATUS_FIFO_UNF_Msk
+#define DMA_CH1_INT_RAW_STATUS_RD_DATA_TO_Pos                       (7U)  /*!< Read data timeout */
+#define DMA_CH1_INT_RAW_STATUS_RD_DATA_TO_Msk                       (0x1UL << DMA_CH1_INT_RAW_STATUS_RD_DATA_TO_Pos)
+#define DMA_CH1_INT_RAW_STATUS_RD_DATA_TO                           DMA_CH1_INT_RAW_STATUS_RD_DATA_TO_Msk
+#define DMA_CH1_INT_RAW_STATUS_RD_ADDR_TO_Pos                       (8U)  /*!< Read address timeout */
+#define DMA_CH1_INT_RAW_STATUS_RD_ADDR_TO_Msk                       (0x1UL << DMA_CH1_INT_RAW_STATUS_RD_ADDR_TO_Pos)
+#define DMA_CH1_INT_RAW_STATUS_RD_ADDR_TO                           DMA_CH1_INT_RAW_STATUS_RD_ADDR_TO_Msk
+#define DMA_CH1_INT_RAW_STATUS_WR_RESP_TO_Pos                       (9U)  /*!< Write response timeout */
+#define DMA_CH1_INT_RAW_STATUS_WR_RESP_TO_Msk                       (0x1UL << DMA_CH1_INT_RAW_STATUS_WR_RESP_TO_Pos)
+#define DMA_CH1_INT_RAW_STATUS_WR_RESP_TO                           DMA_CH1_INT_RAW_STATUS_WR_RESP_TO_Msk
+#define DMA_CH1_INT_RAW_STATUS_WR_DATA_TO_Pos                       (10U)  /*!< Write data timeout */
+#define DMA_CH1_INT_RAW_STATUS_WR_DATA_TO_Msk                       (0x1UL << DMA_CH1_INT_RAW_STATUS_WR_DATA_TO_Pos)
+#define DMA_CH1_INT_RAW_STATUS_WR_DATA_TO                           DMA_CH1_INT_RAW_STATUS_WR_DATA_TO_Msk
+#define DMA_CH1_INT_RAW_STATUS_WR_ADDR_TO_Pos                       (11U)  /*!< Write address timeout */
+#define DMA_CH1_INT_RAW_STATUS_WR_ADDR_TO_Msk                       (0x1UL << DMA_CH1_INT_RAW_STATUS_WR_ADDR_TO_Pos)
+#define DMA_CH1_INT_RAW_STATUS_WR_ADDR_TO                           DMA_CH1_INT_RAW_STATUS_WR_ADDR_TO_Msk
+#define DMA_CH1_INT_RAW_STATUS_WATCHDOG_Pos                         (12U)  /*!< Watchdog event */
+#define DMA_CH1_INT_RAW_STATUS_WATCHDOG_Msk                         (0x1UL << DMA_CH1_INT_RAW_STATUS_WATCHDOG_Pos)
+#define DMA_CH1_INT_RAW_STATUS_WATCHDOG                             DMA_CH1_INT_RAW_STATUS_WATCHDOG_Msk
+
+/* Bit definitions for DMA_CH1_INT_CLEAR */
+#define DMA_CH1_INT_CLEAR_CMD_DONE_Pos                              (0U)  /*!< Command complete */
+#define DMA_CH1_INT_CLEAR_CMD_DONE_Msk                              (0x1UL << DMA_CH1_INT_CLEAR_CMD_DONE_Pos)
+#define DMA_CH1_INT_CLEAR_CMD_DONE                                  DMA_CH1_INT_CLEAR_CMD_DONE_Msk
+#define DMA_CH1_INT_CLEAR_RD_SLVERR_Pos                             (1U)  /*!< Read slave error */
+#define DMA_CH1_INT_CLEAR_RD_SLVERR_Msk                             (0x1UL << DMA_CH1_INT_CLEAR_RD_SLVERR_Pos)
+#define DMA_CH1_INT_CLEAR_RD_SLVERR                                 DMA_CH1_INT_CLEAR_RD_SLVERR_Msk
+#define DMA_CH1_INT_CLEAR_WR_SLVERR_Pos                             (2U)  /*!< Write slave error */
+#define DMA_CH1_INT_CLEAR_WR_SLVERR_Msk                             (0x1UL << DMA_CH1_INT_CLEAR_WR_SLVERR_Pos)
+#define DMA_CH1_INT_CLEAR_WR_SLVERR                                 DMA_CH1_INT_CLEAR_WR_SLVERR_Msk
+#define DMA_CH1_INT_CLEAR_RD_DECERR_Pos                             (3U)  /*!< Read decode error */
+#define DMA_CH1_INT_CLEAR_RD_DECERR_Msk                             (0x1UL << DMA_CH1_INT_CLEAR_RD_DECERR_Pos)
+#define DMA_CH1_INT_CLEAR_RD_DECERR                                 DMA_CH1_INT_CLEAR_RD_DECERR_Msk
+#define DMA_CH1_INT_CLEAR_WR_DECERR_Pos                             (4U)  /*!< Write decode error */
+#define DMA_CH1_INT_CLEAR_WR_DECERR_Msk                             (0x1UL << DMA_CH1_INT_CLEAR_WR_DECERR_Pos)
+#define DMA_CH1_INT_CLEAR_WR_DECERR                                 DMA_CH1_INT_CLEAR_WR_DECERR_Msk
+#define DMA_CH1_INT_CLEAR_FIFO_OVF_Pos                              (5U)  /*!< FIFO overflow */
+#define DMA_CH1_INT_CLEAR_FIFO_OVF_Msk                              (0x1UL << DMA_CH1_INT_CLEAR_FIFO_OVF_Pos)
+#define DMA_CH1_INT_CLEAR_FIFO_OVF                                  DMA_CH1_INT_CLEAR_FIFO_OVF_Msk
+#define DMA_CH1_INT_CLEAR_FIFO_UNF_Pos                              (6U)  /*!< FIFO underflow */
+#define DMA_CH1_INT_CLEAR_FIFO_UNF_Msk                              (0x1UL << DMA_CH1_INT_CLEAR_FIFO_UNF_Pos)
+#define DMA_CH1_INT_CLEAR_FIFO_UNF                                  DMA_CH1_INT_CLEAR_FIFO_UNF_Msk
+#define DMA_CH1_INT_CLEAR_RD_DATA_TO_Pos                            (7U)  /*!< Read data timeout */
+#define DMA_CH1_INT_CLEAR_RD_DATA_TO_Msk                            (0x1UL << DMA_CH1_INT_CLEAR_RD_DATA_TO_Pos)
+#define DMA_CH1_INT_CLEAR_RD_DATA_TO                                DMA_CH1_INT_CLEAR_RD_DATA_TO_Msk
+#define DMA_CH1_INT_CLEAR_RD_ADDR_TO_Pos                            (8U)  /*!< Read address timeout */
+#define DMA_CH1_INT_CLEAR_RD_ADDR_TO_Msk                            (0x1UL << DMA_CH1_INT_CLEAR_RD_ADDR_TO_Pos)
+#define DMA_CH1_INT_CLEAR_RD_ADDR_TO                                DMA_CH1_INT_CLEAR_RD_ADDR_TO_Msk
+#define DMA_CH1_INT_CLEAR_WR_RESP_TO_Pos                            (9U)  /*!< Write response timeout */
+#define DMA_CH1_INT_CLEAR_WR_RESP_TO_Msk                            (0x1UL << DMA_CH1_INT_CLEAR_WR_RESP_TO_Pos)
+#define DMA_CH1_INT_CLEAR_WR_RESP_TO                                DMA_CH1_INT_CLEAR_WR_RESP_TO_Msk
+#define DMA_CH1_INT_CLEAR_WR_DATA_TO_Pos                            (10U)  /*!< Write data timeout */
+#define DMA_CH1_INT_CLEAR_WR_DATA_TO_Msk                            (0x1UL << DMA_CH1_INT_CLEAR_WR_DATA_TO_Pos)
+#define DMA_CH1_INT_CLEAR_WR_DATA_TO                                DMA_CH1_INT_CLEAR_WR_DATA_TO_Msk
+#define DMA_CH1_INT_CLEAR_WR_ADDR_TO_Pos                            (11U)  /*!< Write address timeout */
+#define DMA_CH1_INT_CLEAR_WR_ADDR_TO_Msk                            (0x1UL << DMA_CH1_INT_CLEAR_WR_ADDR_TO_Pos)
+#define DMA_CH1_INT_CLEAR_WR_ADDR_TO                                DMA_CH1_INT_CLEAR_WR_ADDR_TO_Msk
+#define DMA_CH1_INT_CLEAR_WATCHDOG_Pos                              (12U)  /*!< Watchdog event */
+#define DMA_CH1_INT_CLEAR_WATCHDOG_Msk                              (0x1UL << DMA_CH1_INT_CLEAR_WATCHDOG_Pos)
+#define DMA_CH1_INT_CLEAR_WATCHDOG                                  DMA_CH1_INT_CLEAR_WATCHDOG_Msk
+
+/* Bit definitions for DMA_CH1_INT_ENABLE */
+#define DMA_CH1_INT_ENABLE_CMD_DONE_Pos                             (0U)  /*!< Command complete */
+#define DMA_CH1_INT_ENABLE_CMD_DONE_Msk                             (0x1UL << DMA_CH1_INT_ENABLE_CMD_DONE_Pos)
+#define DMA_CH1_INT_ENABLE_CMD_DONE                                 DMA_CH1_INT_ENABLE_CMD_DONE_Msk
+#define DMA_CH1_INT_ENABLE_RD_SLVERR_Pos                            (1U)  /*!< Read slave error */
+#define DMA_CH1_INT_ENABLE_RD_SLVERR_Msk                            (0x1UL << DMA_CH1_INT_ENABLE_RD_SLVERR_Pos)
+#define DMA_CH1_INT_ENABLE_RD_SLVERR                                DMA_CH1_INT_ENABLE_RD_SLVERR_Msk
+#define DMA_CH1_INT_ENABLE_WR_SLVERR_Pos                            (2U)  /*!< Write slave error */
+#define DMA_CH1_INT_ENABLE_WR_SLVERR_Msk                            (0x1UL << DMA_CH1_INT_ENABLE_WR_SLVERR_Pos)
+#define DMA_CH1_INT_ENABLE_WR_SLVERR                                DMA_CH1_INT_ENABLE_WR_SLVERR_Msk
+#define DMA_CH1_INT_ENABLE_RD_DECERR_Pos                            (3U)  /*!< Read decode error */
+#define DMA_CH1_INT_ENABLE_RD_DECERR_Msk                            (0x1UL << DMA_CH1_INT_ENABLE_RD_DECERR_Pos)
+#define DMA_CH1_INT_ENABLE_RD_DECERR                                DMA_CH1_INT_ENABLE_RD_DECERR_Msk
+#define DMA_CH1_INT_ENABLE_WR_DECERR_Pos                            (4U)  /*!< Write decode error */
+#define DMA_CH1_INT_ENABLE_WR_DECERR_Msk                            (0x1UL << DMA_CH1_INT_ENABLE_WR_DECERR_Pos)
+#define DMA_CH1_INT_ENABLE_WR_DECERR                                DMA_CH1_INT_ENABLE_WR_DECERR_Msk
+#define DMA_CH1_INT_ENABLE_FIFO_OVF_Pos                             (5U)  /*!< FIFO overflow */
+#define DMA_CH1_INT_ENABLE_FIFO_OVF_Msk                             (0x1UL << DMA_CH1_INT_ENABLE_FIFO_OVF_Pos)
+#define DMA_CH1_INT_ENABLE_FIFO_OVF                                 DMA_CH1_INT_ENABLE_FIFO_OVF_Msk
+#define DMA_CH1_INT_ENABLE_FIFO_UNF_Pos                             (6U)  /*!< FIFO underflow */
+#define DMA_CH1_INT_ENABLE_FIFO_UNF_Msk                             (0x1UL << DMA_CH1_INT_ENABLE_FIFO_UNF_Pos)
+#define DMA_CH1_INT_ENABLE_FIFO_UNF                                 DMA_CH1_INT_ENABLE_FIFO_UNF_Msk
+#define DMA_CH1_INT_ENABLE_RD_DATA_TO_Pos                           (7U)  /*!< Read data timeout */
+#define DMA_CH1_INT_ENABLE_RD_DATA_TO_Msk                           (0x1UL << DMA_CH1_INT_ENABLE_RD_DATA_TO_Pos)
+#define DMA_CH1_INT_ENABLE_RD_DATA_TO                               DMA_CH1_INT_ENABLE_RD_DATA_TO_Msk
+#define DMA_CH1_INT_ENABLE_RD_ADDR_TO_Pos                           (8U)  /*!< Read address timeout */
+#define DMA_CH1_INT_ENABLE_RD_ADDR_TO_Msk                           (0x1UL << DMA_CH1_INT_ENABLE_RD_ADDR_TO_Pos)
+#define DMA_CH1_INT_ENABLE_RD_ADDR_TO                               DMA_CH1_INT_ENABLE_RD_ADDR_TO_Msk
+#define DMA_CH1_INT_ENABLE_WR_RESP_TO_Pos                           (9U)  /*!< Write response timeout */
+#define DMA_CH1_INT_ENABLE_WR_RESP_TO_Msk                           (0x1UL << DMA_CH1_INT_ENABLE_WR_RESP_TO_Pos)
+#define DMA_CH1_INT_ENABLE_WR_RESP_TO                               DMA_CH1_INT_ENABLE_WR_RESP_TO_Msk
+#define DMA_CH1_INT_ENABLE_WR_DATA_TO_Pos                           (10U)  /*!< Write data timeout */
+#define DMA_CH1_INT_ENABLE_WR_DATA_TO_Msk                           (0x1UL << DMA_CH1_INT_ENABLE_WR_DATA_TO_Pos)
+#define DMA_CH1_INT_ENABLE_WR_DATA_TO                               DMA_CH1_INT_ENABLE_WR_DATA_TO_Msk
+#define DMA_CH1_INT_ENABLE_WR_ADDR_TO_Pos                           (11U)  /*!< Write address timeout */
+#define DMA_CH1_INT_ENABLE_WR_ADDR_TO_Msk                           (0x1UL << DMA_CH1_INT_ENABLE_WR_ADDR_TO_Pos)
+#define DMA_CH1_INT_ENABLE_WR_ADDR_TO                               DMA_CH1_INT_ENABLE_WR_ADDR_TO_Msk
+#define DMA_CH1_INT_ENABLE_WATCHDOG_Pos                             (12U)  /*!< Watchdog event */
+#define DMA_CH1_INT_ENABLE_WATCHDOG_Msk                             (0x1UL << DMA_CH1_INT_ENABLE_WATCHDOG_Pos)
+#define DMA_CH1_INT_ENABLE_WATCHDOG                                 DMA_CH1_INT_ENABLE_WATCHDOG_Msk
+
+/* Bit definitions for DMA_CH1_INT_STATUS */
+#define DMA_CH1_INT_STATUS_CMD_DONE_Pos                             (0U)  /*!< Command complete */
+#define DMA_CH1_INT_STATUS_CMD_DONE_Msk                             (0x1UL << DMA_CH1_INT_STATUS_CMD_DONE_Pos)
+#define DMA_CH1_INT_STATUS_CMD_DONE                                 DMA_CH1_INT_STATUS_CMD_DONE_Msk
+#define DMA_CH1_INT_STATUS_RD_SLVERR_Pos                            (1U)  /*!< Read slave error */
+#define DMA_CH1_INT_STATUS_RD_SLVERR_Msk                            (0x1UL << DMA_CH1_INT_STATUS_RD_SLVERR_Pos)
+#define DMA_CH1_INT_STATUS_RD_SLVERR                                DMA_CH1_INT_STATUS_RD_SLVERR_Msk
+#define DMA_CH1_INT_STATUS_WR_SLVERR_Pos                            (2U)  /*!< Write slave error */
+#define DMA_CH1_INT_STATUS_WR_SLVERR_Msk                            (0x1UL << DMA_CH1_INT_STATUS_WR_SLVERR_Pos)
+#define DMA_CH1_INT_STATUS_WR_SLVERR                                DMA_CH1_INT_STATUS_WR_SLVERR_Msk
+#define DMA_CH1_INT_STATUS_RD_DECERR_Pos                            (3U)  /*!< Read decode error */
+#define DMA_CH1_INT_STATUS_RD_DECERR_Msk                            (0x1UL << DMA_CH1_INT_STATUS_RD_DECERR_Pos)
+#define DMA_CH1_INT_STATUS_RD_DECERR                                DMA_CH1_INT_STATUS_RD_DECERR_Msk
+#define DMA_CH1_INT_STATUS_WR_DECERR_Pos                            (4U)  /*!< Write decode error */
+#define DMA_CH1_INT_STATUS_WR_DECERR_Msk                            (0x1UL << DMA_CH1_INT_STATUS_WR_DECERR_Pos)
+#define DMA_CH1_INT_STATUS_WR_DECERR                                DMA_CH1_INT_STATUS_WR_DECERR_Msk
+#define DMA_CH1_INT_STATUS_FIFO_OVF_Pos                             (5U)  /*!< FIFO overflow */
+#define DMA_CH1_INT_STATUS_FIFO_OVF_Msk                             (0x1UL << DMA_CH1_INT_STATUS_FIFO_OVF_Pos)
+#define DMA_CH1_INT_STATUS_FIFO_OVF                                 DMA_CH1_INT_STATUS_FIFO_OVF_Msk
+#define DMA_CH1_INT_STATUS_FIFO_UNF_Pos                             (6U)  /*!< FIFO underflow */
+#define DMA_CH1_INT_STATUS_FIFO_UNF_Msk                             (0x1UL << DMA_CH1_INT_STATUS_FIFO_UNF_Pos)
+#define DMA_CH1_INT_STATUS_FIFO_UNF                                 DMA_CH1_INT_STATUS_FIFO_UNF_Msk
+#define DMA_CH1_INT_STATUS_RD_DATA_TO_Pos                           (7U)  /*!< Read data timeout */
+#define DMA_CH1_INT_STATUS_RD_DATA_TO_Msk                           (0x1UL << DMA_CH1_INT_STATUS_RD_DATA_TO_Pos)
+#define DMA_CH1_INT_STATUS_RD_DATA_TO                               DMA_CH1_INT_STATUS_RD_DATA_TO_Msk
+#define DMA_CH1_INT_STATUS_RD_ADDR_TO_Pos                           (8U)  /*!< Read address timeout */
+#define DMA_CH1_INT_STATUS_RD_ADDR_TO_Msk                           (0x1UL << DMA_CH1_INT_STATUS_RD_ADDR_TO_Pos)
+#define DMA_CH1_INT_STATUS_RD_ADDR_TO                               DMA_CH1_INT_STATUS_RD_ADDR_TO_Msk
+#define DMA_CH1_INT_STATUS_WR_RESP_TO_Pos                           (9U)  /*!< Write response timeout */
+#define DMA_CH1_INT_STATUS_WR_RESP_TO_Msk                           (0x1UL << DMA_CH1_INT_STATUS_WR_RESP_TO_Pos)
+#define DMA_CH1_INT_STATUS_WR_RESP_TO                               DMA_CH1_INT_STATUS_WR_RESP_TO_Msk
+#define DMA_CH1_INT_STATUS_WR_DATA_TO_Pos                           (10U)  /*!< Write data timeout */
+#define DMA_CH1_INT_STATUS_WR_DATA_TO_Msk                           (0x1UL << DMA_CH1_INT_STATUS_WR_DATA_TO_Pos)
+#define DMA_CH1_INT_STATUS_WR_DATA_TO                               DMA_CH1_INT_STATUS_WR_DATA_TO_Msk
+#define DMA_CH1_INT_STATUS_WR_ADDR_TO_Pos                           (11U)  /*!< Write address timeout */
+#define DMA_CH1_INT_STATUS_WR_ADDR_TO_Msk                           (0x1UL << DMA_CH1_INT_STATUS_WR_ADDR_TO_Pos)
+#define DMA_CH1_INT_STATUS_WR_ADDR_TO                               DMA_CH1_INT_STATUS_WR_ADDR_TO_Msk
+#define DMA_CH1_INT_STATUS_WATCHDOG_Pos                             (12U)  /*!< Watchdog event */
+#define DMA_CH1_INT_STATUS_WATCHDOG_Msk                             (0x1UL << DMA_CH1_INT_STATUS_WATCHDOG_Pos)
+#define DMA_CH1_INT_STATUS_WATCHDOG                                 DMA_CH1_INT_STATUS_WATCHDOG_Msk
+
+/* Bit definitions for DMA_CH2_CMD_READ_ADDR */
+#define DMA_CH2_CMD_READ_ADDR_ADDR_Pos                              (0U)  /*!< Source address of first item */
+#define DMA_CH2_CMD_READ_ADDR_ADDR_Msk                              (0xFFFFFFFFUL << DMA_CH2_CMD_READ_ADDR_ADDR_Pos)
+#define DMA_CH2_CMD_READ_ADDR_ADDR                                  DMA_CH2_CMD_READ_ADDR_ADDR_Msk
+
+/* Bit definitions for DMA_CH2_CMD_WRITE_ADDR */
+#define DMA_CH2_CMD_WRITE_ADDR_ADDR_Pos                             (0U)  /*!< Destination address of first item */
+#define DMA_CH2_CMD_WRITE_ADDR_ADDR_Msk                             (0xFFFFFFFFUL << DMA_CH2_CMD_WRITE_ADDR_ADDR_Pos)
+#define DMA_CH2_CMD_WRITE_ADDR_ADDR                                 DMA_CH2_CMD_WRITE_ADDR_ADDR_Msk
+
+/* Bit definitions for DMA_CH2_CMD_TRANSFER_SIZE */
+#define DMA_CH2_CMD_TRANSFER_SIZE_SIZE_Pos                          (0U)  /*!< Transfer size */
+#define DMA_CH2_CMD_TRANSFER_SIZE_SIZE_Msk                          (0x3FFUL << DMA_CH2_CMD_TRANSFER_SIZE_SIZE_Pos)
+#define DMA_CH2_CMD_TRANSFER_SIZE_SIZE                              DMA_CH2_CMD_TRANSFER_SIZE_SIZE_Msk
+
+/* Bit definitions for DMA_CH2_CMD_CONTROL */
+#define DMA_CH2_CMD_CONTROL_CMD_SET_INT_Pos                         (0U)  /*!< Enable command completion event in CMD_DONE */
+#define DMA_CH2_CMD_CONTROL_CMD_SET_INT_Msk                         (0x1UL << DMA_CH2_CMD_CONTROL_CMD_SET_INT_Pos)
+#define DMA_CH2_CMD_CONTROL_CMD_SET_INT                             DMA_CH2_CMD_CONTROL_CMD_SET_INT_Msk
+#define DMA_CH2_CMD_CONTROL_CMD_LAST_Pos                            (1U)  /*!< Last command in sequence (set 1 for single command) */
+#define DMA_CH2_CMD_CONTROL_CMD_LAST_Msk                            (0x1UL << DMA_CH2_CMD_CONTROL_CMD_LAST_Pos)
+#define DMA_CH2_CMD_CONTROL_CMD_LAST                                DMA_CH2_CMD_CONTROL_CMD_LAST_Msk
+#define DMA_CH2_CMD_CONTROL_NEXT_COMMAND_ADDR_Pos                   (2U)  /*!< Bits [31:2] of next command address (word-aligned) */
+#define DMA_CH2_CMD_CONTROL_NEXT_COMMAND_ADDR_Msk                   (0x3FFFFFFFUL << DMA_CH2_CMD_CONTROL_NEXT_COMMAND_ADDR_Pos)
+#define DMA_CH2_CMD_CONTROL_NEXT_COMMAND_ADDR                       DMA_CH2_CMD_CONTROL_NEXT_COMMAND_ADDR_Msk
+
+/* Bit definitions for DMA_CH2_READ_CONFIG */
+#define DMA_CH2_READ_CONFIG_BURST_SIZE_Pos                          (0U)  /*!< Burst size in bytes */
+#define DMA_CH2_READ_CONFIG_BURST_SIZE_Msk                          (0x7FUL << DMA_CH2_READ_CONFIG_BURST_SIZE_Pos)
+#define DMA_CH2_READ_CONFIG_BURST_SIZE                              DMA_CH2_READ_CONFIG_BURST_SIZE_Msk
+#define DMA_CH2_READ_CONFIG_TOKEN_COUNT_Pos                         (16U)  /*!< Token count */
+#define DMA_CH2_READ_CONFIG_TOKEN_COUNT_Msk                         (0x3FUL << DMA_CH2_READ_CONFIG_TOKEN_COUNT_Pos)
+#define DMA_CH2_READ_CONFIG_TOKEN_COUNT                             DMA_CH2_READ_CONFIG_TOKEN_COUNT_Msk
+#define DMA_CH2_READ_CONFIG_OUTSTANDING_LIMIT_Pos                   (24U)  /*!< Outstanding limit */
+#define DMA_CH2_READ_CONFIG_OUTSTANDING_LIMIT_Msk                   (0xFUL << DMA_CH2_READ_CONFIG_OUTSTANDING_LIMIT_Pos)
+#define DMA_CH2_READ_CONFIG_OUTSTANDING_LIMIT                       DMA_CH2_READ_CONFIG_OUTSTANDING_LIMIT_Msk
+#define DMA_CH2_READ_CONFIG_OUTSTANDING_EN_Pos                      (30U)  /*!< Enable outstanding transactions */
+#define DMA_CH2_READ_CONFIG_OUTSTANDING_EN_Msk                      (0x1UL << DMA_CH2_READ_CONFIG_OUTSTANDING_EN_Pos)
+#define DMA_CH2_READ_CONFIG_OUTSTANDING_EN                          DMA_CH2_READ_CONFIG_OUTSTANDING_EN_Msk
+#define DMA_CH2_READ_CONFIG_ADDR_INC_Pos                            (31U)  /*!< Increment address */
+#define DMA_CH2_READ_CONFIG_ADDR_INC_Msk                            (0x1UL << DMA_CH2_READ_CONFIG_ADDR_INC_Pos)
+#define DMA_CH2_READ_CONFIG_ADDR_INC                                DMA_CH2_READ_CONFIG_ADDR_INC_Msk
+
+/* Bit definitions for DMA_CH2_WRITE_CONFIG */
+#define DMA_CH2_WRITE_CONFIG_BURST_SIZE_Pos                         (0U)  /*!< Burst size in bytes */
+#define DMA_CH2_WRITE_CONFIG_BURST_SIZE_Msk                         (0x7FUL << DMA_CH2_WRITE_CONFIG_BURST_SIZE_Pos)
+#define DMA_CH2_WRITE_CONFIG_BURST_SIZE                             DMA_CH2_WRITE_CONFIG_BURST_SIZE_Msk
+#define DMA_CH2_WRITE_CONFIG_TOKEN_COUNT_Pos                        (16U)  /*!< Token count */
+#define DMA_CH2_WRITE_CONFIG_TOKEN_COUNT_Msk                        (0x3FUL << DMA_CH2_WRITE_CONFIG_TOKEN_COUNT_Pos)
+#define DMA_CH2_WRITE_CONFIG_TOKEN_COUNT                            DMA_CH2_WRITE_CONFIG_TOKEN_COUNT_Msk
+#define DMA_CH2_WRITE_CONFIG_OUTSTANDING_LIMIT_Pos                  (24U)  /*!< Outstanding limit */
+#define DMA_CH2_WRITE_CONFIG_OUTSTANDING_LIMIT_Msk                  (0xFUL << DMA_CH2_WRITE_CONFIG_OUTSTANDING_LIMIT_Pos)
+#define DMA_CH2_WRITE_CONFIG_OUTSTANDING_LIMIT                      DMA_CH2_WRITE_CONFIG_OUTSTANDING_LIMIT_Msk
+#define DMA_CH2_WRITE_CONFIG_OUTSTANDING_EN_Pos                     (30U)  /*!< Enable outstanding transactions */
+#define DMA_CH2_WRITE_CONFIG_OUTSTANDING_EN_Msk                     (0x1UL << DMA_CH2_WRITE_CONFIG_OUTSTANDING_EN_Pos)
+#define DMA_CH2_WRITE_CONFIG_OUTSTANDING_EN                         DMA_CH2_WRITE_CONFIG_OUTSTANDING_EN_Msk
+#define DMA_CH2_WRITE_CONFIG_ADDR_INC_Pos                           (31U)  /*!< Increment address */
+#define DMA_CH2_WRITE_CONFIG_ADDR_INC_Msk                           (0x1UL << DMA_CH2_WRITE_CONFIG_ADDR_INC_Pos)
+#define DMA_CH2_WRITE_CONFIG_ADDR_INC                               DMA_CH2_WRITE_CONFIG_ADDR_INC_Msk
+
+/* Bit definitions for DMA_CH2_MODE_CONFIG */
+#define DMA_CH2_MODE_CONFIG_END_SWAP_Pos                            (28U)  /*!< Endianness swap mode */
+#define DMA_CH2_MODE_CONFIG_END_SWAP_Msk                            (0x3UL << DMA_CH2_MODE_CONFIG_END_SWAP_Pos)
+#define DMA_CH2_MODE_CONFIG_END_SWAP                                DMA_CH2_MODE_CONFIG_END_SWAP_Msk
+
+/* Bit definitions for DMA_CH2_PERIPHERAL_CONFIG */
+#define DMA_CH2_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Pos                 (0U)  /*!< Read peripheral ID */
+#define DMA_CH2_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Msk                 (0x1FUL << DMA_CH2_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Pos)
+#define DMA_CH2_PERIPHERAL_CONFIG_RD_PERIPH_NUM                     DMA_CH2_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Msk
+#define DMA_CH2_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Pos               (8U)  /*!< Read request delay */
+#define DMA_CH2_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Msk               (0x7UL << DMA_CH2_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Pos)
+#define DMA_CH2_PERIPHERAL_CONFIG_RD_PERIPH_DELAY                   DMA_CH2_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Msk
+#define DMA_CH2_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Pos                 (16U)  /*!< Write peripheral ID */
+#define DMA_CH2_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Msk                 (0x1FUL << DMA_CH2_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Pos)
+#define DMA_CH2_PERIPHERAL_CONFIG_WR_PERIPH_NUM                     DMA_CH2_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Msk
+#define DMA_CH2_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Pos               (24U)  /*!< Write request delay */
+#define DMA_CH2_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Msk               (0x7UL << DMA_CH2_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Pos)
+#define DMA_CH2_PERIPHERAL_CONFIG_WR_PERIPH_DELAY                   DMA_CH2_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Msk
+
+/* Bit definitions for DMA_CH2_AXI_ATTR */
+#define DMA_CH2_AXI_ATTR_RD_CACHE_Pos                               (0U)  /*!< Read cache attribute */
+#define DMA_CH2_AXI_ATTR_RD_CACHE_Msk                               (0xFUL << DMA_CH2_AXI_ATTR_RD_CACHE_Pos)
+#define DMA_CH2_AXI_ATTR_RD_CACHE                                   DMA_CH2_AXI_ATTR_RD_CACHE_Msk
+#define DMA_CH2_AXI_ATTR_RD_PROT_Pos                                (4U)  /*!< Read protection attribute */
+#define DMA_CH2_AXI_ATTR_RD_PROT_Msk                                (0x3UL << DMA_CH2_AXI_ATTR_RD_PROT_Pos)
+#define DMA_CH2_AXI_ATTR_RD_PROT                                    DMA_CH2_AXI_ATTR_RD_PROT_Msk
+#define DMA_CH2_AXI_ATTR_RD_OVERRIDE_EN_Pos                         (7U)  /*!< Override read attributes */
+#define DMA_CH2_AXI_ATTR_RD_OVERRIDE_EN_Msk                         (0x1UL << DMA_CH2_AXI_ATTR_RD_OVERRIDE_EN_Pos)
+#define DMA_CH2_AXI_ATTR_RD_OVERRIDE_EN                             DMA_CH2_AXI_ATTR_RD_OVERRIDE_EN_Msk
+#define DMA_CH2_AXI_ATTR_WR_CACHE_Pos                               (8U)  /*!< Write cache attribute */
+#define DMA_CH2_AXI_ATTR_WR_CACHE_Msk                               (0xFUL << DMA_CH2_AXI_ATTR_WR_CACHE_Pos)
+#define DMA_CH2_AXI_ATTR_WR_CACHE                                   DMA_CH2_AXI_ATTR_WR_CACHE_Msk
+#define DMA_CH2_AXI_ATTR_WR_PROT_Pos                                (12U)  /*!< Write protection attribute */
+#define DMA_CH2_AXI_ATTR_WR_PROT_Msk                                (0x3UL << DMA_CH2_AXI_ATTR_WR_PROT_Pos)
+#define DMA_CH2_AXI_ATTR_WR_PROT                                    DMA_CH2_AXI_ATTR_WR_PROT_Msk
+#define DMA_CH2_AXI_ATTR_WR_OVERRIDE_EN_Pos                         (15U)  /*!< Override write attributes */
+#define DMA_CH2_AXI_ATTR_WR_OVERRIDE_EN_Msk                         (0x1UL << DMA_CH2_AXI_ATTR_WR_OVERRIDE_EN_Pos)
+#define DMA_CH2_AXI_ATTR_WR_OVERRIDE_EN                             DMA_CH2_AXI_ATTR_WR_OVERRIDE_EN_Msk
+
+/* Bit definitions for DMA_CH2_RESTRICTION_STATUS */
+#define DMA_CH2_RESTRICTION_STATUS_SOURCE_FULL_FIFO_BURST_OK_Pos    (0U)  /*!< Source address permits full-FIFO burst */
+#define DMA_CH2_RESTRICTION_STATUS_SOURCE_FULL_FIFO_BURST_OK_Msk    (0x1UL << DMA_CH2_RESTRICTION_STATUS_SOURCE_FULL_FIFO_BURST_OK_Pos)
+#define DMA_CH2_RESTRICTION_STATUS_SOURCE_FULL_FIFO_BURST_OK        DMA_CH2_RESTRICTION_STATUS_SOURCE_FULL_FIFO_BURST_OK_Msk
+#define DMA_CH2_RESTRICTION_STATUS_DEST_FULL_FIFO_BURST_OK_Pos      (1U)  /*!< Destination address permits full-FIFO burst */
+#define DMA_CH2_RESTRICTION_STATUS_DEST_FULL_FIFO_BURST_OK_Msk      (0x1UL << DMA_CH2_RESTRICTION_STATUS_DEST_FULL_FIFO_BURST_OK_Pos)
+#define DMA_CH2_RESTRICTION_STATUS_DEST_FULL_FIFO_BURST_OK          DMA_CH2_RESTRICTION_STATUS_DEST_FULL_FIFO_BURST_OK_Msk
+#define DMA_CH2_RESTRICTION_STATUS_BOTH_FULL_FIFO_BURST_OK_Pos      (2U)  /*!< Both endpoints permit full-FIFO burst */
+#define DMA_CH2_RESTRICTION_STATUS_BOTH_FULL_FIFO_BURST_OK_Msk      (0x1UL << DMA_CH2_RESTRICTION_STATUS_BOTH_FULL_FIFO_BURST_OK_Pos)
+#define DMA_CH2_RESTRICTION_STATUS_BOTH_FULL_FIFO_BURST_OK          DMA_CH2_RESTRICTION_STATUS_BOTH_FULL_FIFO_BURST_OK_Msk
+#define DMA_CH2_RESTRICTION_STATUS_RD_MULTI_PENDING_ACTIVE_Pos      (5U)  /*!< Read multiple-pending mode active */
+#define DMA_CH2_RESTRICTION_STATUS_RD_MULTI_PENDING_ACTIVE_Msk      (0x1UL << DMA_CH2_RESTRICTION_STATUS_RD_MULTI_PENDING_ACTIVE_Pos)
+#define DMA_CH2_RESTRICTION_STATUS_RD_MULTI_PENDING_ACTIVE          DMA_CH2_RESTRICTION_STATUS_RD_MULTI_PENDING_ACTIVE_Msk
+#define DMA_CH2_RESTRICTION_STATUS_WR_MULTI_PENDING_ACTIVE_Pos      (6U)  /*!< Write multiple-pending mode active */
+#define DMA_CH2_RESTRICTION_STATUS_WR_MULTI_PENDING_ACTIVE_Msk      (0x1UL << DMA_CH2_RESTRICTION_STATUS_WR_MULTI_PENDING_ACTIVE_Pos)
+#define DMA_CH2_RESTRICTION_STATUS_WR_MULTI_PENDING_ACTIVE          DMA_CH2_RESTRICTION_STATUS_WR_MULTI_PENDING_ACTIVE_Msk
+#define DMA_CH2_RESTRICTION_STATUS_M2M_ACTIVE_Pos                   (8U)  /*!< Memory-to-memory configuration active */
+#define DMA_CH2_RESTRICTION_STATUS_M2M_ACTIVE_Msk                   (0x1UL << DMA_CH2_RESTRICTION_STATUS_M2M_ACTIVE_Pos)
+#define DMA_CH2_RESTRICTION_STATUS_M2M_ACTIVE                       DMA_CH2_RESTRICTION_STATUS_M2M_ACTIVE_Msk
+
+/* Bit definitions for DMA_CH2_FIFO_STATUS */
+#define DMA_CH2_FIFO_STATUS_READ_RESERVATION_CAPACITY_Pos           (0U)  /*!< Free buffer space in bytes excluding reserved reads */
+#define DMA_CH2_FIFO_STATUS_READ_RESERVATION_CAPACITY_Msk           (0x3FUL << DMA_CH2_FIFO_STATUS_READ_RESERVATION_CAPACITY_Pos)
+#define DMA_CH2_FIFO_STATUS_READ_RESERVATION_CAPACITY               DMA_CH2_FIFO_STATUS_READ_RESERVATION_CAPACITY_Msk
+#define DMA_CH2_FIFO_STATUS_WRITE_UNASSIGNED_CAPACITY_Pos           (16U)  /*!< Received bytes not yet assigned to a write command */
+#define DMA_CH2_FIFO_STATUS_WRITE_UNASSIGNED_CAPACITY_Msk           (0x3FUL << DMA_CH2_FIFO_STATUS_WRITE_UNASSIGNED_CAPACITY_Pos)
+#define DMA_CH2_FIFO_STATUS_WRITE_UNASSIGNED_CAPACITY               DMA_CH2_FIFO_STATUS_WRITE_UNASSIGNED_CAPACITY_Msk
+
+/* Bit definitions for DMA_CH2_OUTSTANDING_STATUS */
+#define DMA_CH2_OUTSTANDING_STATUS_AR_ACCEPTED_PENDING_Pos          (0U)  /*!< Accepted read transactions pending completion */
+#define DMA_CH2_OUTSTANDING_STATUS_AR_ACCEPTED_PENDING_Msk          (0xFUL << DMA_CH2_OUTSTANDING_STATUS_AR_ACCEPTED_PENDING_Pos)
+#define DMA_CH2_OUTSTANDING_STATUS_AR_ACCEPTED_PENDING              DMA_CH2_OUTSTANDING_STATUS_AR_ACCEPTED_PENDING_Msk
+#define DMA_CH2_OUTSTANDING_STATUS_AW_ACCEPTED_PENDING_Pos          (8U)  /*!< Accepted write transactions pending response */
+#define DMA_CH2_OUTSTANDING_STATUS_AW_ACCEPTED_PENDING_Msk          (0xFUL << DMA_CH2_OUTSTANDING_STATUS_AW_ACCEPTED_PENDING_Pos)
+#define DMA_CH2_OUTSTANDING_STATUS_AW_ACCEPTED_PENDING              DMA_CH2_OUTSTANDING_STATUS_AW_ACCEPTED_PENDING_Msk
+
+/* Bit definitions for DMA_CH2_ENABLE */
+#define DMA_CH2_ENABLE_EN_Pos                                       (0U)  /*!< Enable channel */
+#define DMA_CH2_ENABLE_EN_Msk                                       (0x1UL << DMA_CH2_ENABLE_EN_Pos)
+#define DMA_CH2_ENABLE_EN                                           DMA_CH2_ENABLE_EN_Msk
+
+/* Bit definitions for DMA_CH2_START */
+#define DMA_CH2_START_START_Pos                                     (0U)  /*!< Start pulse */
+#define DMA_CH2_START_START_Msk                                     (0x1UL << DMA_CH2_START_START_Pos)
+#define DMA_CH2_START_START                                         DMA_CH2_START_START_Msk
+
+/* Bit definitions for DMA_CH2_ACTIVE_STATUS */
+#define DMA_CH2_ACTIVE_STATUS_READ_ACTIVE_Pos                       (0U)  /*!< Read side active */
+#define DMA_CH2_ACTIVE_STATUS_READ_ACTIVE_Msk                       (0x1UL << DMA_CH2_ACTIVE_STATUS_READ_ACTIVE_Pos)
+#define DMA_CH2_ACTIVE_STATUS_READ_ACTIVE                           DMA_CH2_ACTIVE_STATUS_READ_ACTIVE_Msk
+#define DMA_CH2_ACTIVE_STATUS_WRITE_ACTIVE_Pos                      (1U)  /*!< Write side active */
+#define DMA_CH2_ACTIVE_STATUS_WRITE_ACTIVE_Msk                      (0x1UL << DMA_CH2_ACTIVE_STATUS_WRITE_ACTIVE_Pos)
+#define DMA_CH2_ACTIVE_STATUS_WRITE_ACTIVE                          DMA_CH2_ACTIVE_STATUS_WRITE_ACTIVE_Msk
+
+/* Bit definitions for DMA_CH2_TRANSFER_COUNT */
+#define DMA_CH2_TRANSFER_COUNT_COMMAND_COUNT_Pos                    (0U)  /*!< Completed commands */
+#define DMA_CH2_TRANSFER_COUNT_COMMAND_COUNT_Msk                    (0xFFFUL << DMA_CH2_TRANSFER_COUNT_COMMAND_COUNT_Pos)
+#define DMA_CH2_TRANSFER_COUNT_COMMAND_COUNT                        DMA_CH2_TRANSFER_COUNT_COMMAND_COUNT_Msk
+#define DMA_CH2_TRANSFER_COUNT_PENDING_COUNT_Pos                    (16U)  /*!< Pending events */
+#define DMA_CH2_TRANSFER_COUNT_PENDING_COUNT_Msk                    (0xFUL << DMA_CH2_TRANSFER_COUNT_PENDING_COUNT_Pos)
+#define DMA_CH2_TRANSFER_COUNT_PENDING_COUNT                        DMA_CH2_TRANSFER_COUNT_PENDING_COUNT_Msk
+
+/* Bit definitions for DMA_CH2_INT_RAW_STATUS */
+#define DMA_CH2_INT_RAW_STATUS_CMD_DONE_Pos                         (0U)  /*!< Command complete */
+#define DMA_CH2_INT_RAW_STATUS_CMD_DONE_Msk                         (0x1UL << DMA_CH2_INT_RAW_STATUS_CMD_DONE_Pos)
+#define DMA_CH2_INT_RAW_STATUS_CMD_DONE                             DMA_CH2_INT_RAW_STATUS_CMD_DONE_Msk
+#define DMA_CH2_INT_RAW_STATUS_RD_SLVERR_Pos                        (1U)  /*!< Read slave error */
+#define DMA_CH2_INT_RAW_STATUS_RD_SLVERR_Msk                        (0x1UL << DMA_CH2_INT_RAW_STATUS_RD_SLVERR_Pos)
+#define DMA_CH2_INT_RAW_STATUS_RD_SLVERR                            DMA_CH2_INT_RAW_STATUS_RD_SLVERR_Msk
+#define DMA_CH2_INT_RAW_STATUS_WR_SLVERR_Pos                        (2U)  /*!< Write slave error */
+#define DMA_CH2_INT_RAW_STATUS_WR_SLVERR_Msk                        (0x1UL << DMA_CH2_INT_RAW_STATUS_WR_SLVERR_Pos)
+#define DMA_CH2_INT_RAW_STATUS_WR_SLVERR                            DMA_CH2_INT_RAW_STATUS_WR_SLVERR_Msk
+#define DMA_CH2_INT_RAW_STATUS_RD_DECERR_Pos                        (3U)  /*!< Read decode error */
+#define DMA_CH2_INT_RAW_STATUS_RD_DECERR_Msk                        (0x1UL << DMA_CH2_INT_RAW_STATUS_RD_DECERR_Pos)
+#define DMA_CH2_INT_RAW_STATUS_RD_DECERR                            DMA_CH2_INT_RAW_STATUS_RD_DECERR_Msk
+#define DMA_CH2_INT_RAW_STATUS_WR_DECERR_Pos                        (4U)  /*!< Write decode error */
+#define DMA_CH2_INT_RAW_STATUS_WR_DECERR_Msk                        (0x1UL << DMA_CH2_INT_RAW_STATUS_WR_DECERR_Pos)
+#define DMA_CH2_INT_RAW_STATUS_WR_DECERR                            DMA_CH2_INT_RAW_STATUS_WR_DECERR_Msk
+#define DMA_CH2_INT_RAW_STATUS_FIFO_OVF_Pos                         (5U)  /*!< FIFO overflow */
+#define DMA_CH2_INT_RAW_STATUS_FIFO_OVF_Msk                         (0x1UL << DMA_CH2_INT_RAW_STATUS_FIFO_OVF_Pos)
+#define DMA_CH2_INT_RAW_STATUS_FIFO_OVF                             DMA_CH2_INT_RAW_STATUS_FIFO_OVF_Msk
+#define DMA_CH2_INT_RAW_STATUS_FIFO_UNF_Pos                         (6U)  /*!< FIFO underflow */
+#define DMA_CH2_INT_RAW_STATUS_FIFO_UNF_Msk                         (0x1UL << DMA_CH2_INT_RAW_STATUS_FIFO_UNF_Pos)
+#define DMA_CH2_INT_RAW_STATUS_FIFO_UNF                             DMA_CH2_INT_RAW_STATUS_FIFO_UNF_Msk
+#define DMA_CH2_INT_RAW_STATUS_RD_DATA_TO_Pos                       (7U)  /*!< Read data timeout */
+#define DMA_CH2_INT_RAW_STATUS_RD_DATA_TO_Msk                       (0x1UL << DMA_CH2_INT_RAW_STATUS_RD_DATA_TO_Pos)
+#define DMA_CH2_INT_RAW_STATUS_RD_DATA_TO                           DMA_CH2_INT_RAW_STATUS_RD_DATA_TO_Msk
+#define DMA_CH2_INT_RAW_STATUS_RD_ADDR_TO_Pos                       (8U)  /*!< Read address timeout */
+#define DMA_CH2_INT_RAW_STATUS_RD_ADDR_TO_Msk                       (0x1UL << DMA_CH2_INT_RAW_STATUS_RD_ADDR_TO_Pos)
+#define DMA_CH2_INT_RAW_STATUS_RD_ADDR_TO                           DMA_CH2_INT_RAW_STATUS_RD_ADDR_TO_Msk
+#define DMA_CH2_INT_RAW_STATUS_WR_RESP_TO_Pos                       (9U)  /*!< Write response timeout */
+#define DMA_CH2_INT_RAW_STATUS_WR_RESP_TO_Msk                       (0x1UL << DMA_CH2_INT_RAW_STATUS_WR_RESP_TO_Pos)
+#define DMA_CH2_INT_RAW_STATUS_WR_RESP_TO                           DMA_CH2_INT_RAW_STATUS_WR_RESP_TO_Msk
+#define DMA_CH2_INT_RAW_STATUS_WR_DATA_TO_Pos                       (10U)  /*!< Write data timeout */
+#define DMA_CH2_INT_RAW_STATUS_WR_DATA_TO_Msk                       (0x1UL << DMA_CH2_INT_RAW_STATUS_WR_DATA_TO_Pos)
+#define DMA_CH2_INT_RAW_STATUS_WR_DATA_TO                           DMA_CH2_INT_RAW_STATUS_WR_DATA_TO_Msk
+#define DMA_CH2_INT_RAW_STATUS_WR_ADDR_TO_Pos                       (11U)  /*!< Write address timeout */
+#define DMA_CH2_INT_RAW_STATUS_WR_ADDR_TO_Msk                       (0x1UL << DMA_CH2_INT_RAW_STATUS_WR_ADDR_TO_Pos)
+#define DMA_CH2_INT_RAW_STATUS_WR_ADDR_TO                           DMA_CH2_INT_RAW_STATUS_WR_ADDR_TO_Msk
+#define DMA_CH2_INT_RAW_STATUS_WATCHDOG_Pos                         (12U)  /*!< Watchdog event */
+#define DMA_CH2_INT_RAW_STATUS_WATCHDOG_Msk                         (0x1UL << DMA_CH2_INT_RAW_STATUS_WATCHDOG_Pos)
+#define DMA_CH2_INT_RAW_STATUS_WATCHDOG                             DMA_CH2_INT_RAW_STATUS_WATCHDOG_Msk
+
+/* Bit definitions for DMA_CH2_INT_CLEAR */
+#define DMA_CH2_INT_CLEAR_CMD_DONE_Pos                              (0U)  /*!< Command complete */
+#define DMA_CH2_INT_CLEAR_CMD_DONE_Msk                              (0x1UL << DMA_CH2_INT_CLEAR_CMD_DONE_Pos)
+#define DMA_CH2_INT_CLEAR_CMD_DONE                                  DMA_CH2_INT_CLEAR_CMD_DONE_Msk
+#define DMA_CH2_INT_CLEAR_RD_SLVERR_Pos                             (1U)  /*!< Read slave error */
+#define DMA_CH2_INT_CLEAR_RD_SLVERR_Msk                             (0x1UL << DMA_CH2_INT_CLEAR_RD_SLVERR_Pos)
+#define DMA_CH2_INT_CLEAR_RD_SLVERR                                 DMA_CH2_INT_CLEAR_RD_SLVERR_Msk
+#define DMA_CH2_INT_CLEAR_WR_SLVERR_Pos                             (2U)  /*!< Write slave error */
+#define DMA_CH2_INT_CLEAR_WR_SLVERR_Msk                             (0x1UL << DMA_CH2_INT_CLEAR_WR_SLVERR_Pos)
+#define DMA_CH2_INT_CLEAR_WR_SLVERR                                 DMA_CH2_INT_CLEAR_WR_SLVERR_Msk
+#define DMA_CH2_INT_CLEAR_RD_DECERR_Pos                             (3U)  /*!< Read decode error */
+#define DMA_CH2_INT_CLEAR_RD_DECERR_Msk                             (0x1UL << DMA_CH2_INT_CLEAR_RD_DECERR_Pos)
+#define DMA_CH2_INT_CLEAR_RD_DECERR                                 DMA_CH2_INT_CLEAR_RD_DECERR_Msk
+#define DMA_CH2_INT_CLEAR_WR_DECERR_Pos                             (4U)  /*!< Write decode error */
+#define DMA_CH2_INT_CLEAR_WR_DECERR_Msk                             (0x1UL << DMA_CH2_INT_CLEAR_WR_DECERR_Pos)
+#define DMA_CH2_INT_CLEAR_WR_DECERR                                 DMA_CH2_INT_CLEAR_WR_DECERR_Msk
+#define DMA_CH2_INT_CLEAR_FIFO_OVF_Pos                              (5U)  /*!< FIFO overflow */
+#define DMA_CH2_INT_CLEAR_FIFO_OVF_Msk                              (0x1UL << DMA_CH2_INT_CLEAR_FIFO_OVF_Pos)
+#define DMA_CH2_INT_CLEAR_FIFO_OVF                                  DMA_CH2_INT_CLEAR_FIFO_OVF_Msk
+#define DMA_CH2_INT_CLEAR_FIFO_UNF_Pos                              (6U)  /*!< FIFO underflow */
+#define DMA_CH2_INT_CLEAR_FIFO_UNF_Msk                              (0x1UL << DMA_CH2_INT_CLEAR_FIFO_UNF_Pos)
+#define DMA_CH2_INT_CLEAR_FIFO_UNF                                  DMA_CH2_INT_CLEAR_FIFO_UNF_Msk
+#define DMA_CH2_INT_CLEAR_RD_DATA_TO_Pos                            (7U)  /*!< Read data timeout */
+#define DMA_CH2_INT_CLEAR_RD_DATA_TO_Msk                            (0x1UL << DMA_CH2_INT_CLEAR_RD_DATA_TO_Pos)
+#define DMA_CH2_INT_CLEAR_RD_DATA_TO                                DMA_CH2_INT_CLEAR_RD_DATA_TO_Msk
+#define DMA_CH2_INT_CLEAR_RD_ADDR_TO_Pos                            (8U)  /*!< Read address timeout */
+#define DMA_CH2_INT_CLEAR_RD_ADDR_TO_Msk                            (0x1UL << DMA_CH2_INT_CLEAR_RD_ADDR_TO_Pos)
+#define DMA_CH2_INT_CLEAR_RD_ADDR_TO                                DMA_CH2_INT_CLEAR_RD_ADDR_TO_Msk
+#define DMA_CH2_INT_CLEAR_WR_RESP_TO_Pos                            (9U)  /*!< Write response timeout */
+#define DMA_CH2_INT_CLEAR_WR_RESP_TO_Msk                            (0x1UL << DMA_CH2_INT_CLEAR_WR_RESP_TO_Pos)
+#define DMA_CH2_INT_CLEAR_WR_RESP_TO                                DMA_CH2_INT_CLEAR_WR_RESP_TO_Msk
+#define DMA_CH2_INT_CLEAR_WR_DATA_TO_Pos                            (10U)  /*!< Write data timeout */
+#define DMA_CH2_INT_CLEAR_WR_DATA_TO_Msk                            (0x1UL << DMA_CH2_INT_CLEAR_WR_DATA_TO_Pos)
+#define DMA_CH2_INT_CLEAR_WR_DATA_TO                                DMA_CH2_INT_CLEAR_WR_DATA_TO_Msk
+#define DMA_CH2_INT_CLEAR_WR_ADDR_TO_Pos                            (11U)  /*!< Write address timeout */
+#define DMA_CH2_INT_CLEAR_WR_ADDR_TO_Msk                            (0x1UL << DMA_CH2_INT_CLEAR_WR_ADDR_TO_Pos)
+#define DMA_CH2_INT_CLEAR_WR_ADDR_TO                                DMA_CH2_INT_CLEAR_WR_ADDR_TO_Msk
+#define DMA_CH2_INT_CLEAR_WATCHDOG_Pos                              (12U)  /*!< Watchdog event */
+#define DMA_CH2_INT_CLEAR_WATCHDOG_Msk                              (0x1UL << DMA_CH2_INT_CLEAR_WATCHDOG_Pos)
+#define DMA_CH2_INT_CLEAR_WATCHDOG                                  DMA_CH2_INT_CLEAR_WATCHDOG_Msk
+
+/* Bit definitions for DMA_CH2_INT_ENABLE */
+#define DMA_CH2_INT_ENABLE_CMD_DONE_Pos                             (0U)  /*!< Command complete */
+#define DMA_CH2_INT_ENABLE_CMD_DONE_Msk                             (0x1UL << DMA_CH2_INT_ENABLE_CMD_DONE_Pos)
+#define DMA_CH2_INT_ENABLE_CMD_DONE                                 DMA_CH2_INT_ENABLE_CMD_DONE_Msk
+#define DMA_CH2_INT_ENABLE_RD_SLVERR_Pos                            (1U)  /*!< Read slave error */
+#define DMA_CH2_INT_ENABLE_RD_SLVERR_Msk                            (0x1UL << DMA_CH2_INT_ENABLE_RD_SLVERR_Pos)
+#define DMA_CH2_INT_ENABLE_RD_SLVERR                                DMA_CH2_INT_ENABLE_RD_SLVERR_Msk
+#define DMA_CH2_INT_ENABLE_WR_SLVERR_Pos                            (2U)  /*!< Write slave error */
+#define DMA_CH2_INT_ENABLE_WR_SLVERR_Msk                            (0x1UL << DMA_CH2_INT_ENABLE_WR_SLVERR_Pos)
+#define DMA_CH2_INT_ENABLE_WR_SLVERR                                DMA_CH2_INT_ENABLE_WR_SLVERR_Msk
+#define DMA_CH2_INT_ENABLE_RD_DECERR_Pos                            (3U)  /*!< Read decode error */
+#define DMA_CH2_INT_ENABLE_RD_DECERR_Msk                            (0x1UL << DMA_CH2_INT_ENABLE_RD_DECERR_Pos)
+#define DMA_CH2_INT_ENABLE_RD_DECERR                                DMA_CH2_INT_ENABLE_RD_DECERR_Msk
+#define DMA_CH2_INT_ENABLE_WR_DECERR_Pos                            (4U)  /*!< Write decode error */
+#define DMA_CH2_INT_ENABLE_WR_DECERR_Msk                            (0x1UL << DMA_CH2_INT_ENABLE_WR_DECERR_Pos)
+#define DMA_CH2_INT_ENABLE_WR_DECERR                                DMA_CH2_INT_ENABLE_WR_DECERR_Msk
+#define DMA_CH2_INT_ENABLE_FIFO_OVF_Pos                             (5U)  /*!< FIFO overflow */
+#define DMA_CH2_INT_ENABLE_FIFO_OVF_Msk                             (0x1UL << DMA_CH2_INT_ENABLE_FIFO_OVF_Pos)
+#define DMA_CH2_INT_ENABLE_FIFO_OVF                                 DMA_CH2_INT_ENABLE_FIFO_OVF_Msk
+#define DMA_CH2_INT_ENABLE_FIFO_UNF_Pos                             (6U)  /*!< FIFO underflow */
+#define DMA_CH2_INT_ENABLE_FIFO_UNF_Msk                             (0x1UL << DMA_CH2_INT_ENABLE_FIFO_UNF_Pos)
+#define DMA_CH2_INT_ENABLE_FIFO_UNF                                 DMA_CH2_INT_ENABLE_FIFO_UNF_Msk
+#define DMA_CH2_INT_ENABLE_RD_DATA_TO_Pos                           (7U)  /*!< Read data timeout */
+#define DMA_CH2_INT_ENABLE_RD_DATA_TO_Msk                           (0x1UL << DMA_CH2_INT_ENABLE_RD_DATA_TO_Pos)
+#define DMA_CH2_INT_ENABLE_RD_DATA_TO                               DMA_CH2_INT_ENABLE_RD_DATA_TO_Msk
+#define DMA_CH2_INT_ENABLE_RD_ADDR_TO_Pos                           (8U)  /*!< Read address timeout */
+#define DMA_CH2_INT_ENABLE_RD_ADDR_TO_Msk                           (0x1UL << DMA_CH2_INT_ENABLE_RD_ADDR_TO_Pos)
+#define DMA_CH2_INT_ENABLE_RD_ADDR_TO                               DMA_CH2_INT_ENABLE_RD_ADDR_TO_Msk
+#define DMA_CH2_INT_ENABLE_WR_RESP_TO_Pos                           (9U)  /*!< Write response timeout */
+#define DMA_CH2_INT_ENABLE_WR_RESP_TO_Msk                           (0x1UL << DMA_CH2_INT_ENABLE_WR_RESP_TO_Pos)
+#define DMA_CH2_INT_ENABLE_WR_RESP_TO                               DMA_CH2_INT_ENABLE_WR_RESP_TO_Msk
+#define DMA_CH2_INT_ENABLE_WR_DATA_TO_Pos                           (10U)  /*!< Write data timeout */
+#define DMA_CH2_INT_ENABLE_WR_DATA_TO_Msk                           (0x1UL << DMA_CH2_INT_ENABLE_WR_DATA_TO_Pos)
+#define DMA_CH2_INT_ENABLE_WR_DATA_TO                               DMA_CH2_INT_ENABLE_WR_DATA_TO_Msk
+#define DMA_CH2_INT_ENABLE_WR_ADDR_TO_Pos                           (11U)  /*!< Write address timeout */
+#define DMA_CH2_INT_ENABLE_WR_ADDR_TO_Msk                           (0x1UL << DMA_CH2_INT_ENABLE_WR_ADDR_TO_Pos)
+#define DMA_CH2_INT_ENABLE_WR_ADDR_TO                               DMA_CH2_INT_ENABLE_WR_ADDR_TO_Msk
+#define DMA_CH2_INT_ENABLE_WATCHDOG_Pos                             (12U)  /*!< Watchdog event */
+#define DMA_CH2_INT_ENABLE_WATCHDOG_Msk                             (0x1UL << DMA_CH2_INT_ENABLE_WATCHDOG_Pos)
+#define DMA_CH2_INT_ENABLE_WATCHDOG                                 DMA_CH2_INT_ENABLE_WATCHDOG_Msk
+
+/* Bit definitions for DMA_CH2_INT_STATUS */
+#define DMA_CH2_INT_STATUS_CMD_DONE_Pos                             (0U)  /*!< Command complete */
+#define DMA_CH2_INT_STATUS_CMD_DONE_Msk                             (0x1UL << DMA_CH2_INT_STATUS_CMD_DONE_Pos)
+#define DMA_CH2_INT_STATUS_CMD_DONE                                 DMA_CH2_INT_STATUS_CMD_DONE_Msk
+#define DMA_CH2_INT_STATUS_RD_SLVERR_Pos                            (1U)  /*!< Read slave error */
+#define DMA_CH2_INT_STATUS_RD_SLVERR_Msk                            (0x1UL << DMA_CH2_INT_STATUS_RD_SLVERR_Pos)
+#define DMA_CH2_INT_STATUS_RD_SLVERR                                DMA_CH2_INT_STATUS_RD_SLVERR_Msk
+#define DMA_CH2_INT_STATUS_WR_SLVERR_Pos                            (2U)  /*!< Write slave error */
+#define DMA_CH2_INT_STATUS_WR_SLVERR_Msk                            (0x1UL << DMA_CH2_INT_STATUS_WR_SLVERR_Pos)
+#define DMA_CH2_INT_STATUS_WR_SLVERR                                DMA_CH2_INT_STATUS_WR_SLVERR_Msk
+#define DMA_CH2_INT_STATUS_RD_DECERR_Pos                            (3U)  /*!< Read decode error */
+#define DMA_CH2_INT_STATUS_RD_DECERR_Msk                            (0x1UL << DMA_CH2_INT_STATUS_RD_DECERR_Pos)
+#define DMA_CH2_INT_STATUS_RD_DECERR                                DMA_CH2_INT_STATUS_RD_DECERR_Msk
+#define DMA_CH2_INT_STATUS_WR_DECERR_Pos                            (4U)  /*!< Write decode error */
+#define DMA_CH2_INT_STATUS_WR_DECERR_Msk                            (0x1UL << DMA_CH2_INT_STATUS_WR_DECERR_Pos)
+#define DMA_CH2_INT_STATUS_WR_DECERR                                DMA_CH2_INT_STATUS_WR_DECERR_Msk
+#define DMA_CH2_INT_STATUS_FIFO_OVF_Pos                             (5U)  /*!< FIFO overflow */
+#define DMA_CH2_INT_STATUS_FIFO_OVF_Msk                             (0x1UL << DMA_CH2_INT_STATUS_FIFO_OVF_Pos)
+#define DMA_CH2_INT_STATUS_FIFO_OVF                                 DMA_CH2_INT_STATUS_FIFO_OVF_Msk
+#define DMA_CH2_INT_STATUS_FIFO_UNF_Pos                             (6U)  /*!< FIFO underflow */
+#define DMA_CH2_INT_STATUS_FIFO_UNF_Msk                             (0x1UL << DMA_CH2_INT_STATUS_FIFO_UNF_Pos)
+#define DMA_CH2_INT_STATUS_FIFO_UNF                                 DMA_CH2_INT_STATUS_FIFO_UNF_Msk
+#define DMA_CH2_INT_STATUS_RD_DATA_TO_Pos                           (7U)  /*!< Read data timeout */
+#define DMA_CH2_INT_STATUS_RD_DATA_TO_Msk                           (0x1UL << DMA_CH2_INT_STATUS_RD_DATA_TO_Pos)
+#define DMA_CH2_INT_STATUS_RD_DATA_TO                               DMA_CH2_INT_STATUS_RD_DATA_TO_Msk
+#define DMA_CH2_INT_STATUS_RD_ADDR_TO_Pos                           (8U)  /*!< Read address timeout */
+#define DMA_CH2_INT_STATUS_RD_ADDR_TO_Msk                           (0x1UL << DMA_CH2_INT_STATUS_RD_ADDR_TO_Pos)
+#define DMA_CH2_INT_STATUS_RD_ADDR_TO                               DMA_CH2_INT_STATUS_RD_ADDR_TO_Msk
+#define DMA_CH2_INT_STATUS_WR_RESP_TO_Pos                           (9U)  /*!< Write response timeout */
+#define DMA_CH2_INT_STATUS_WR_RESP_TO_Msk                           (0x1UL << DMA_CH2_INT_STATUS_WR_RESP_TO_Pos)
+#define DMA_CH2_INT_STATUS_WR_RESP_TO                               DMA_CH2_INT_STATUS_WR_RESP_TO_Msk
+#define DMA_CH2_INT_STATUS_WR_DATA_TO_Pos                           (10U)  /*!< Write data timeout */
+#define DMA_CH2_INT_STATUS_WR_DATA_TO_Msk                           (0x1UL << DMA_CH2_INT_STATUS_WR_DATA_TO_Pos)
+#define DMA_CH2_INT_STATUS_WR_DATA_TO                               DMA_CH2_INT_STATUS_WR_DATA_TO_Msk
+#define DMA_CH2_INT_STATUS_WR_ADDR_TO_Pos                           (11U)  /*!< Write address timeout */
+#define DMA_CH2_INT_STATUS_WR_ADDR_TO_Msk                           (0x1UL << DMA_CH2_INT_STATUS_WR_ADDR_TO_Pos)
+#define DMA_CH2_INT_STATUS_WR_ADDR_TO                               DMA_CH2_INT_STATUS_WR_ADDR_TO_Msk
+#define DMA_CH2_INT_STATUS_WATCHDOG_Pos                             (12U)  /*!< Watchdog event */
+#define DMA_CH2_INT_STATUS_WATCHDOG_Msk                             (0x1UL << DMA_CH2_INT_STATUS_WATCHDOG_Pos)
+#define DMA_CH2_INT_STATUS_WATCHDOG                                 DMA_CH2_INT_STATUS_WATCHDOG_Msk
+
+/* Bit definitions for DMA_CH3_CMD_READ_ADDR */
+#define DMA_CH3_CMD_READ_ADDR_ADDR_Pos                              (0U)  /*!< Source address of first item */
+#define DMA_CH3_CMD_READ_ADDR_ADDR_Msk                              (0xFFFFFFFFUL << DMA_CH3_CMD_READ_ADDR_ADDR_Pos)
+#define DMA_CH3_CMD_READ_ADDR_ADDR                                  DMA_CH3_CMD_READ_ADDR_ADDR_Msk
+
+/* Bit definitions for DMA_CH3_CMD_WRITE_ADDR */
+#define DMA_CH3_CMD_WRITE_ADDR_ADDR_Pos                             (0U)  /*!< Destination address of first item */
+#define DMA_CH3_CMD_WRITE_ADDR_ADDR_Msk                             (0xFFFFFFFFUL << DMA_CH3_CMD_WRITE_ADDR_ADDR_Pos)
+#define DMA_CH3_CMD_WRITE_ADDR_ADDR                                 DMA_CH3_CMD_WRITE_ADDR_ADDR_Msk
+
+/* Bit definitions for DMA_CH3_CMD_TRANSFER_SIZE */
+#define DMA_CH3_CMD_TRANSFER_SIZE_SIZE_Pos                          (0U)  /*!< Transfer size */
+#define DMA_CH3_CMD_TRANSFER_SIZE_SIZE_Msk                          (0x3FFUL << DMA_CH3_CMD_TRANSFER_SIZE_SIZE_Pos)
+#define DMA_CH3_CMD_TRANSFER_SIZE_SIZE                              DMA_CH3_CMD_TRANSFER_SIZE_SIZE_Msk
+
+/* Bit definitions for DMA_CH3_CMD_CONTROL */
+#define DMA_CH3_CMD_CONTROL_CMD_SET_INT_Pos                         (0U)  /*!< Enable command completion event in CMD_DONE */
+#define DMA_CH3_CMD_CONTROL_CMD_SET_INT_Msk                         (0x1UL << DMA_CH3_CMD_CONTROL_CMD_SET_INT_Pos)
+#define DMA_CH3_CMD_CONTROL_CMD_SET_INT                             DMA_CH3_CMD_CONTROL_CMD_SET_INT_Msk
+#define DMA_CH3_CMD_CONTROL_CMD_LAST_Pos                            (1U)  /*!< Last command in sequence (set 1 for single command) */
+#define DMA_CH3_CMD_CONTROL_CMD_LAST_Msk                            (0x1UL << DMA_CH3_CMD_CONTROL_CMD_LAST_Pos)
+#define DMA_CH3_CMD_CONTROL_CMD_LAST                                DMA_CH3_CMD_CONTROL_CMD_LAST_Msk
+#define DMA_CH3_CMD_CONTROL_NEXT_COMMAND_ADDR_Pos                   (2U)  /*!< Bits [31:2] of next command address (word-aligned) */
+#define DMA_CH3_CMD_CONTROL_NEXT_COMMAND_ADDR_Msk                   (0x3FFFFFFFUL << DMA_CH3_CMD_CONTROL_NEXT_COMMAND_ADDR_Pos)
+#define DMA_CH3_CMD_CONTROL_NEXT_COMMAND_ADDR                       DMA_CH3_CMD_CONTROL_NEXT_COMMAND_ADDR_Msk
+
+/* Bit definitions for DMA_CH3_READ_CONFIG */
+#define DMA_CH3_READ_CONFIG_BURST_SIZE_Pos                          (0U)  /*!< Burst size in bytes */
+#define DMA_CH3_READ_CONFIG_BURST_SIZE_Msk                          (0x7FUL << DMA_CH3_READ_CONFIG_BURST_SIZE_Pos)
+#define DMA_CH3_READ_CONFIG_BURST_SIZE                              DMA_CH3_READ_CONFIG_BURST_SIZE_Msk
+#define DMA_CH3_READ_CONFIG_TOKEN_COUNT_Pos                         (16U)  /*!< Token count */
+#define DMA_CH3_READ_CONFIG_TOKEN_COUNT_Msk                         (0x3FUL << DMA_CH3_READ_CONFIG_TOKEN_COUNT_Pos)
+#define DMA_CH3_READ_CONFIG_TOKEN_COUNT                             DMA_CH3_READ_CONFIG_TOKEN_COUNT_Msk
+#define DMA_CH3_READ_CONFIG_OUTSTANDING_LIMIT_Pos                   (24U)  /*!< Outstanding limit */
+#define DMA_CH3_READ_CONFIG_OUTSTANDING_LIMIT_Msk                   (0xFUL << DMA_CH3_READ_CONFIG_OUTSTANDING_LIMIT_Pos)
+#define DMA_CH3_READ_CONFIG_OUTSTANDING_LIMIT                       DMA_CH3_READ_CONFIG_OUTSTANDING_LIMIT_Msk
+#define DMA_CH3_READ_CONFIG_OUTSTANDING_EN_Pos                      (30U)  /*!< Enable outstanding transactions */
+#define DMA_CH3_READ_CONFIG_OUTSTANDING_EN_Msk                      (0x1UL << DMA_CH3_READ_CONFIG_OUTSTANDING_EN_Pos)
+#define DMA_CH3_READ_CONFIG_OUTSTANDING_EN                          DMA_CH3_READ_CONFIG_OUTSTANDING_EN_Msk
+#define DMA_CH3_READ_CONFIG_ADDR_INC_Pos                            (31U)  /*!< Increment address */
+#define DMA_CH3_READ_CONFIG_ADDR_INC_Msk                            (0x1UL << DMA_CH3_READ_CONFIG_ADDR_INC_Pos)
+#define DMA_CH3_READ_CONFIG_ADDR_INC                                DMA_CH3_READ_CONFIG_ADDR_INC_Msk
+
+/* Bit definitions for DMA_CH3_WRITE_CONFIG */
+#define DMA_CH3_WRITE_CONFIG_BURST_SIZE_Pos                         (0U)  /*!< Burst size in bytes */
+#define DMA_CH3_WRITE_CONFIG_BURST_SIZE_Msk                         (0x7FUL << DMA_CH3_WRITE_CONFIG_BURST_SIZE_Pos)
+#define DMA_CH3_WRITE_CONFIG_BURST_SIZE                             DMA_CH3_WRITE_CONFIG_BURST_SIZE_Msk
+#define DMA_CH3_WRITE_CONFIG_TOKEN_COUNT_Pos                        (16U)  /*!< Token count */
+#define DMA_CH3_WRITE_CONFIG_TOKEN_COUNT_Msk                        (0x3FUL << DMA_CH3_WRITE_CONFIG_TOKEN_COUNT_Pos)
+#define DMA_CH3_WRITE_CONFIG_TOKEN_COUNT                            DMA_CH3_WRITE_CONFIG_TOKEN_COUNT_Msk
+#define DMA_CH3_WRITE_CONFIG_OUTSTANDING_LIMIT_Pos                  (24U)  /*!< Outstanding limit */
+#define DMA_CH3_WRITE_CONFIG_OUTSTANDING_LIMIT_Msk                  (0xFUL << DMA_CH3_WRITE_CONFIG_OUTSTANDING_LIMIT_Pos)
+#define DMA_CH3_WRITE_CONFIG_OUTSTANDING_LIMIT                      DMA_CH3_WRITE_CONFIG_OUTSTANDING_LIMIT_Msk
+#define DMA_CH3_WRITE_CONFIG_OUTSTANDING_EN_Pos                     (30U)  /*!< Enable outstanding transactions */
+#define DMA_CH3_WRITE_CONFIG_OUTSTANDING_EN_Msk                     (0x1UL << DMA_CH3_WRITE_CONFIG_OUTSTANDING_EN_Pos)
+#define DMA_CH3_WRITE_CONFIG_OUTSTANDING_EN                         DMA_CH3_WRITE_CONFIG_OUTSTANDING_EN_Msk
+#define DMA_CH3_WRITE_CONFIG_ADDR_INC_Pos                           (31U)  /*!< Increment address */
+#define DMA_CH3_WRITE_CONFIG_ADDR_INC_Msk                           (0x1UL << DMA_CH3_WRITE_CONFIG_ADDR_INC_Pos)
+#define DMA_CH3_WRITE_CONFIG_ADDR_INC                               DMA_CH3_WRITE_CONFIG_ADDR_INC_Msk
+
+/* Bit definitions for DMA_CH3_MODE_CONFIG */
+#define DMA_CH3_MODE_CONFIG_END_SWAP_Pos                            (28U)  /*!< Endianness swap mode */
+#define DMA_CH3_MODE_CONFIG_END_SWAP_Msk                            (0x3UL << DMA_CH3_MODE_CONFIG_END_SWAP_Pos)
+#define DMA_CH3_MODE_CONFIG_END_SWAP                                DMA_CH3_MODE_CONFIG_END_SWAP_Msk
+
+/* Bit definitions for DMA_CH3_PERIPHERAL_CONFIG */
+#define DMA_CH3_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Pos                 (0U)  /*!< Read peripheral ID */
+#define DMA_CH3_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Msk                 (0x1FUL << DMA_CH3_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Pos)
+#define DMA_CH3_PERIPHERAL_CONFIG_RD_PERIPH_NUM                     DMA_CH3_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Msk
+#define DMA_CH3_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Pos               (8U)  /*!< Read request delay */
+#define DMA_CH3_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Msk               (0x7UL << DMA_CH3_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Pos)
+#define DMA_CH3_PERIPHERAL_CONFIG_RD_PERIPH_DELAY                   DMA_CH3_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Msk
+#define DMA_CH3_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Pos                 (16U)  /*!< Write peripheral ID */
+#define DMA_CH3_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Msk                 (0x1FUL << DMA_CH3_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Pos)
+#define DMA_CH3_PERIPHERAL_CONFIG_WR_PERIPH_NUM                     DMA_CH3_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Msk
+#define DMA_CH3_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Pos               (24U)  /*!< Write request delay */
+#define DMA_CH3_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Msk               (0x7UL << DMA_CH3_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Pos)
+#define DMA_CH3_PERIPHERAL_CONFIG_WR_PERIPH_DELAY                   DMA_CH3_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Msk
+
+/* Bit definitions for DMA_CH3_AXI_ATTR */
+#define DMA_CH3_AXI_ATTR_RD_CACHE_Pos                               (0U)  /*!< Read cache attribute */
+#define DMA_CH3_AXI_ATTR_RD_CACHE_Msk                               (0xFUL << DMA_CH3_AXI_ATTR_RD_CACHE_Pos)
+#define DMA_CH3_AXI_ATTR_RD_CACHE                                   DMA_CH3_AXI_ATTR_RD_CACHE_Msk
+#define DMA_CH3_AXI_ATTR_RD_PROT_Pos                                (4U)  /*!< Read protection attribute */
+#define DMA_CH3_AXI_ATTR_RD_PROT_Msk                                (0x3UL << DMA_CH3_AXI_ATTR_RD_PROT_Pos)
+#define DMA_CH3_AXI_ATTR_RD_PROT                                    DMA_CH3_AXI_ATTR_RD_PROT_Msk
+#define DMA_CH3_AXI_ATTR_RD_OVERRIDE_EN_Pos                         (7U)  /*!< Override read attributes */
+#define DMA_CH3_AXI_ATTR_RD_OVERRIDE_EN_Msk                         (0x1UL << DMA_CH3_AXI_ATTR_RD_OVERRIDE_EN_Pos)
+#define DMA_CH3_AXI_ATTR_RD_OVERRIDE_EN                             DMA_CH3_AXI_ATTR_RD_OVERRIDE_EN_Msk
+#define DMA_CH3_AXI_ATTR_WR_CACHE_Pos                               (8U)  /*!< Write cache attribute */
+#define DMA_CH3_AXI_ATTR_WR_CACHE_Msk                               (0xFUL << DMA_CH3_AXI_ATTR_WR_CACHE_Pos)
+#define DMA_CH3_AXI_ATTR_WR_CACHE                                   DMA_CH3_AXI_ATTR_WR_CACHE_Msk
+#define DMA_CH3_AXI_ATTR_WR_PROT_Pos                                (12U)  /*!< Write protection attribute */
+#define DMA_CH3_AXI_ATTR_WR_PROT_Msk                                (0x3UL << DMA_CH3_AXI_ATTR_WR_PROT_Pos)
+#define DMA_CH3_AXI_ATTR_WR_PROT                                    DMA_CH3_AXI_ATTR_WR_PROT_Msk
+#define DMA_CH3_AXI_ATTR_WR_OVERRIDE_EN_Pos                         (15U)  /*!< Override write attributes */
+#define DMA_CH3_AXI_ATTR_WR_OVERRIDE_EN_Msk                         (0x1UL << DMA_CH3_AXI_ATTR_WR_OVERRIDE_EN_Pos)
+#define DMA_CH3_AXI_ATTR_WR_OVERRIDE_EN                             DMA_CH3_AXI_ATTR_WR_OVERRIDE_EN_Msk
+
+/* Bit definitions for DMA_CH3_RESTRICTION_STATUS */
+#define DMA_CH3_RESTRICTION_STATUS_SOURCE_FULL_FIFO_BURST_OK_Pos    (0U)  /*!< Source address permits full-FIFO burst */
+#define DMA_CH3_RESTRICTION_STATUS_SOURCE_FULL_FIFO_BURST_OK_Msk    (0x1UL << DMA_CH3_RESTRICTION_STATUS_SOURCE_FULL_FIFO_BURST_OK_Pos)
+#define DMA_CH3_RESTRICTION_STATUS_SOURCE_FULL_FIFO_BURST_OK        DMA_CH3_RESTRICTION_STATUS_SOURCE_FULL_FIFO_BURST_OK_Msk
+#define DMA_CH3_RESTRICTION_STATUS_DEST_FULL_FIFO_BURST_OK_Pos      (1U)  /*!< Destination address permits full-FIFO burst */
+#define DMA_CH3_RESTRICTION_STATUS_DEST_FULL_FIFO_BURST_OK_Msk      (0x1UL << DMA_CH3_RESTRICTION_STATUS_DEST_FULL_FIFO_BURST_OK_Pos)
+#define DMA_CH3_RESTRICTION_STATUS_DEST_FULL_FIFO_BURST_OK          DMA_CH3_RESTRICTION_STATUS_DEST_FULL_FIFO_BURST_OK_Msk
+#define DMA_CH3_RESTRICTION_STATUS_BOTH_FULL_FIFO_BURST_OK_Pos      (2U)  /*!< Both endpoints permit full-FIFO burst */
+#define DMA_CH3_RESTRICTION_STATUS_BOTH_FULL_FIFO_BURST_OK_Msk      (0x1UL << DMA_CH3_RESTRICTION_STATUS_BOTH_FULL_FIFO_BURST_OK_Pos)
+#define DMA_CH3_RESTRICTION_STATUS_BOTH_FULL_FIFO_BURST_OK          DMA_CH3_RESTRICTION_STATUS_BOTH_FULL_FIFO_BURST_OK_Msk
+#define DMA_CH3_RESTRICTION_STATUS_RD_MULTI_PENDING_ACTIVE_Pos      (5U)  /*!< Read multiple-pending mode active */
+#define DMA_CH3_RESTRICTION_STATUS_RD_MULTI_PENDING_ACTIVE_Msk      (0x1UL << DMA_CH3_RESTRICTION_STATUS_RD_MULTI_PENDING_ACTIVE_Pos)
+#define DMA_CH3_RESTRICTION_STATUS_RD_MULTI_PENDING_ACTIVE          DMA_CH3_RESTRICTION_STATUS_RD_MULTI_PENDING_ACTIVE_Msk
+#define DMA_CH3_RESTRICTION_STATUS_WR_MULTI_PENDING_ACTIVE_Pos      (6U)  /*!< Write multiple-pending mode active */
+#define DMA_CH3_RESTRICTION_STATUS_WR_MULTI_PENDING_ACTIVE_Msk      (0x1UL << DMA_CH3_RESTRICTION_STATUS_WR_MULTI_PENDING_ACTIVE_Pos)
+#define DMA_CH3_RESTRICTION_STATUS_WR_MULTI_PENDING_ACTIVE          DMA_CH3_RESTRICTION_STATUS_WR_MULTI_PENDING_ACTIVE_Msk
+#define DMA_CH3_RESTRICTION_STATUS_M2M_ACTIVE_Pos                   (8U)  /*!< Memory-to-memory configuration active */
+#define DMA_CH3_RESTRICTION_STATUS_M2M_ACTIVE_Msk                   (0x1UL << DMA_CH3_RESTRICTION_STATUS_M2M_ACTIVE_Pos)
+#define DMA_CH3_RESTRICTION_STATUS_M2M_ACTIVE                       DMA_CH3_RESTRICTION_STATUS_M2M_ACTIVE_Msk
+
+/* Bit definitions for DMA_CH3_FIFO_STATUS */
+#define DMA_CH3_FIFO_STATUS_READ_RESERVATION_CAPACITY_Pos           (0U)  /*!< Free buffer space in bytes excluding reserved reads */
+#define DMA_CH3_FIFO_STATUS_READ_RESERVATION_CAPACITY_Msk           (0x3FUL << DMA_CH3_FIFO_STATUS_READ_RESERVATION_CAPACITY_Pos)
+#define DMA_CH3_FIFO_STATUS_READ_RESERVATION_CAPACITY               DMA_CH3_FIFO_STATUS_READ_RESERVATION_CAPACITY_Msk
+#define DMA_CH3_FIFO_STATUS_WRITE_UNASSIGNED_CAPACITY_Pos           (16U)  /*!< Received bytes not yet assigned to a write command */
+#define DMA_CH3_FIFO_STATUS_WRITE_UNASSIGNED_CAPACITY_Msk           (0x3FUL << DMA_CH3_FIFO_STATUS_WRITE_UNASSIGNED_CAPACITY_Pos)
+#define DMA_CH3_FIFO_STATUS_WRITE_UNASSIGNED_CAPACITY               DMA_CH3_FIFO_STATUS_WRITE_UNASSIGNED_CAPACITY_Msk
+
+/* Bit definitions for DMA_CH3_OUTSTANDING_STATUS */
+#define DMA_CH3_OUTSTANDING_STATUS_AR_ACCEPTED_PENDING_Pos          (0U)  /*!< Accepted read transactions pending completion */
+#define DMA_CH3_OUTSTANDING_STATUS_AR_ACCEPTED_PENDING_Msk          (0xFUL << DMA_CH3_OUTSTANDING_STATUS_AR_ACCEPTED_PENDING_Pos)
+#define DMA_CH3_OUTSTANDING_STATUS_AR_ACCEPTED_PENDING              DMA_CH3_OUTSTANDING_STATUS_AR_ACCEPTED_PENDING_Msk
+#define DMA_CH3_OUTSTANDING_STATUS_AW_ACCEPTED_PENDING_Pos          (8U)  /*!< Accepted write transactions pending response */
+#define DMA_CH3_OUTSTANDING_STATUS_AW_ACCEPTED_PENDING_Msk          (0xFUL << DMA_CH3_OUTSTANDING_STATUS_AW_ACCEPTED_PENDING_Pos)
+#define DMA_CH3_OUTSTANDING_STATUS_AW_ACCEPTED_PENDING              DMA_CH3_OUTSTANDING_STATUS_AW_ACCEPTED_PENDING_Msk
+
+/* Bit definitions for DMA_CH3_ENABLE */
+#define DMA_CH3_ENABLE_EN_Pos                                       (0U)  /*!< Enable channel */
+#define DMA_CH3_ENABLE_EN_Msk                                       (0x1UL << DMA_CH3_ENABLE_EN_Pos)
+#define DMA_CH3_ENABLE_EN                                           DMA_CH3_ENABLE_EN_Msk
+
+/* Bit definitions for DMA_CH3_START */
+#define DMA_CH3_START_START_Pos                                     (0U)  /*!< Start pulse */
+#define DMA_CH3_START_START_Msk                                     (0x1UL << DMA_CH3_START_START_Pos)
+#define DMA_CH3_START_START                                         DMA_CH3_START_START_Msk
+
+/* Bit definitions for DMA_CH3_ACTIVE_STATUS */
+#define DMA_CH3_ACTIVE_STATUS_READ_ACTIVE_Pos                       (0U)  /*!< Read side active */
+#define DMA_CH3_ACTIVE_STATUS_READ_ACTIVE_Msk                       (0x1UL << DMA_CH3_ACTIVE_STATUS_READ_ACTIVE_Pos)
+#define DMA_CH3_ACTIVE_STATUS_READ_ACTIVE                           DMA_CH3_ACTIVE_STATUS_READ_ACTIVE_Msk
+#define DMA_CH3_ACTIVE_STATUS_WRITE_ACTIVE_Pos                      (1U)  /*!< Write side active */
+#define DMA_CH3_ACTIVE_STATUS_WRITE_ACTIVE_Msk                      (0x1UL << DMA_CH3_ACTIVE_STATUS_WRITE_ACTIVE_Pos)
+#define DMA_CH3_ACTIVE_STATUS_WRITE_ACTIVE                          DMA_CH3_ACTIVE_STATUS_WRITE_ACTIVE_Msk
+
+/* Bit definitions for DMA_CH3_TRANSFER_COUNT */
+#define DMA_CH3_TRANSFER_COUNT_COMMAND_COUNT_Pos                    (0U)  /*!< Completed commands */
+#define DMA_CH3_TRANSFER_COUNT_COMMAND_COUNT_Msk                    (0xFFFUL << DMA_CH3_TRANSFER_COUNT_COMMAND_COUNT_Pos)
+#define DMA_CH3_TRANSFER_COUNT_COMMAND_COUNT                        DMA_CH3_TRANSFER_COUNT_COMMAND_COUNT_Msk
+#define DMA_CH3_TRANSFER_COUNT_PENDING_COUNT_Pos                    (16U)  /*!< Pending events */
+#define DMA_CH3_TRANSFER_COUNT_PENDING_COUNT_Msk                    (0xFUL << DMA_CH3_TRANSFER_COUNT_PENDING_COUNT_Pos)
+#define DMA_CH3_TRANSFER_COUNT_PENDING_COUNT                        DMA_CH3_TRANSFER_COUNT_PENDING_COUNT_Msk
+
+/* Bit definitions for DMA_CH3_INT_RAW_STATUS */
+#define DMA_CH3_INT_RAW_STATUS_CMD_DONE_Pos                         (0U)  /*!< Command complete */
+#define DMA_CH3_INT_RAW_STATUS_CMD_DONE_Msk                         (0x1UL << DMA_CH3_INT_RAW_STATUS_CMD_DONE_Pos)
+#define DMA_CH3_INT_RAW_STATUS_CMD_DONE                             DMA_CH3_INT_RAW_STATUS_CMD_DONE_Msk
+#define DMA_CH3_INT_RAW_STATUS_RD_SLVERR_Pos                        (1U)  /*!< Read slave error */
+#define DMA_CH3_INT_RAW_STATUS_RD_SLVERR_Msk                        (0x1UL << DMA_CH3_INT_RAW_STATUS_RD_SLVERR_Pos)
+#define DMA_CH3_INT_RAW_STATUS_RD_SLVERR                            DMA_CH3_INT_RAW_STATUS_RD_SLVERR_Msk
+#define DMA_CH3_INT_RAW_STATUS_WR_SLVERR_Pos                        (2U)  /*!< Write slave error */
+#define DMA_CH3_INT_RAW_STATUS_WR_SLVERR_Msk                        (0x1UL << DMA_CH3_INT_RAW_STATUS_WR_SLVERR_Pos)
+#define DMA_CH3_INT_RAW_STATUS_WR_SLVERR                            DMA_CH3_INT_RAW_STATUS_WR_SLVERR_Msk
+#define DMA_CH3_INT_RAW_STATUS_RD_DECERR_Pos                        (3U)  /*!< Read decode error */
+#define DMA_CH3_INT_RAW_STATUS_RD_DECERR_Msk                        (0x1UL << DMA_CH3_INT_RAW_STATUS_RD_DECERR_Pos)
+#define DMA_CH3_INT_RAW_STATUS_RD_DECERR                            DMA_CH3_INT_RAW_STATUS_RD_DECERR_Msk
+#define DMA_CH3_INT_RAW_STATUS_WR_DECERR_Pos                        (4U)  /*!< Write decode error */
+#define DMA_CH3_INT_RAW_STATUS_WR_DECERR_Msk                        (0x1UL << DMA_CH3_INT_RAW_STATUS_WR_DECERR_Pos)
+#define DMA_CH3_INT_RAW_STATUS_WR_DECERR                            DMA_CH3_INT_RAW_STATUS_WR_DECERR_Msk
+#define DMA_CH3_INT_RAW_STATUS_FIFO_OVF_Pos                         (5U)  /*!< FIFO overflow */
+#define DMA_CH3_INT_RAW_STATUS_FIFO_OVF_Msk                         (0x1UL << DMA_CH3_INT_RAW_STATUS_FIFO_OVF_Pos)
+#define DMA_CH3_INT_RAW_STATUS_FIFO_OVF                             DMA_CH3_INT_RAW_STATUS_FIFO_OVF_Msk
+#define DMA_CH3_INT_RAW_STATUS_FIFO_UNF_Pos                         (6U)  /*!< FIFO underflow */
+#define DMA_CH3_INT_RAW_STATUS_FIFO_UNF_Msk                         (0x1UL << DMA_CH3_INT_RAW_STATUS_FIFO_UNF_Pos)
+#define DMA_CH3_INT_RAW_STATUS_FIFO_UNF                             DMA_CH3_INT_RAW_STATUS_FIFO_UNF_Msk
+#define DMA_CH3_INT_RAW_STATUS_RD_DATA_TO_Pos                       (7U)  /*!< Read data timeout */
+#define DMA_CH3_INT_RAW_STATUS_RD_DATA_TO_Msk                       (0x1UL << DMA_CH3_INT_RAW_STATUS_RD_DATA_TO_Pos)
+#define DMA_CH3_INT_RAW_STATUS_RD_DATA_TO                           DMA_CH3_INT_RAW_STATUS_RD_DATA_TO_Msk
+#define DMA_CH3_INT_RAW_STATUS_RD_ADDR_TO_Pos                       (8U)  /*!< Read address timeout */
+#define DMA_CH3_INT_RAW_STATUS_RD_ADDR_TO_Msk                       (0x1UL << DMA_CH3_INT_RAW_STATUS_RD_ADDR_TO_Pos)
+#define DMA_CH3_INT_RAW_STATUS_RD_ADDR_TO                           DMA_CH3_INT_RAW_STATUS_RD_ADDR_TO_Msk
+#define DMA_CH3_INT_RAW_STATUS_WR_RESP_TO_Pos                       (9U)  /*!< Write response timeout */
+#define DMA_CH3_INT_RAW_STATUS_WR_RESP_TO_Msk                       (0x1UL << DMA_CH3_INT_RAW_STATUS_WR_RESP_TO_Pos)
+#define DMA_CH3_INT_RAW_STATUS_WR_RESP_TO                           DMA_CH3_INT_RAW_STATUS_WR_RESP_TO_Msk
+#define DMA_CH3_INT_RAW_STATUS_WR_DATA_TO_Pos                       (10U)  /*!< Write data timeout */
+#define DMA_CH3_INT_RAW_STATUS_WR_DATA_TO_Msk                       (0x1UL << DMA_CH3_INT_RAW_STATUS_WR_DATA_TO_Pos)
+#define DMA_CH3_INT_RAW_STATUS_WR_DATA_TO                           DMA_CH3_INT_RAW_STATUS_WR_DATA_TO_Msk
+#define DMA_CH3_INT_RAW_STATUS_WR_ADDR_TO_Pos                       (11U)  /*!< Write address timeout */
+#define DMA_CH3_INT_RAW_STATUS_WR_ADDR_TO_Msk                       (0x1UL << DMA_CH3_INT_RAW_STATUS_WR_ADDR_TO_Pos)
+#define DMA_CH3_INT_RAW_STATUS_WR_ADDR_TO                           DMA_CH3_INT_RAW_STATUS_WR_ADDR_TO_Msk
+#define DMA_CH3_INT_RAW_STATUS_WATCHDOG_Pos                         (12U)  /*!< Watchdog event */
+#define DMA_CH3_INT_RAW_STATUS_WATCHDOG_Msk                         (0x1UL << DMA_CH3_INT_RAW_STATUS_WATCHDOG_Pos)
+#define DMA_CH3_INT_RAW_STATUS_WATCHDOG                             DMA_CH3_INT_RAW_STATUS_WATCHDOG_Msk
+
+/* Bit definitions for DMA_CH3_INT_CLEAR */
+#define DMA_CH3_INT_CLEAR_CMD_DONE_Pos                              (0U)  /*!< Command complete */
+#define DMA_CH3_INT_CLEAR_CMD_DONE_Msk                              (0x1UL << DMA_CH3_INT_CLEAR_CMD_DONE_Pos)
+#define DMA_CH3_INT_CLEAR_CMD_DONE                                  DMA_CH3_INT_CLEAR_CMD_DONE_Msk
+#define DMA_CH3_INT_CLEAR_RD_SLVERR_Pos                             (1U)  /*!< Read slave error */
+#define DMA_CH3_INT_CLEAR_RD_SLVERR_Msk                             (0x1UL << DMA_CH3_INT_CLEAR_RD_SLVERR_Pos)
+#define DMA_CH3_INT_CLEAR_RD_SLVERR                                 DMA_CH3_INT_CLEAR_RD_SLVERR_Msk
+#define DMA_CH3_INT_CLEAR_WR_SLVERR_Pos                             (2U)  /*!< Write slave error */
+#define DMA_CH3_INT_CLEAR_WR_SLVERR_Msk                             (0x1UL << DMA_CH3_INT_CLEAR_WR_SLVERR_Pos)
+#define DMA_CH3_INT_CLEAR_WR_SLVERR                                 DMA_CH3_INT_CLEAR_WR_SLVERR_Msk
+#define DMA_CH3_INT_CLEAR_RD_DECERR_Pos                             (3U)  /*!< Read decode error */
+#define DMA_CH3_INT_CLEAR_RD_DECERR_Msk                             (0x1UL << DMA_CH3_INT_CLEAR_RD_DECERR_Pos)
+#define DMA_CH3_INT_CLEAR_RD_DECERR                                 DMA_CH3_INT_CLEAR_RD_DECERR_Msk
+#define DMA_CH3_INT_CLEAR_WR_DECERR_Pos                             (4U)  /*!< Write decode error */
+#define DMA_CH3_INT_CLEAR_WR_DECERR_Msk                             (0x1UL << DMA_CH3_INT_CLEAR_WR_DECERR_Pos)
+#define DMA_CH3_INT_CLEAR_WR_DECERR                                 DMA_CH3_INT_CLEAR_WR_DECERR_Msk
+#define DMA_CH3_INT_CLEAR_FIFO_OVF_Pos                              (5U)  /*!< FIFO overflow */
+#define DMA_CH3_INT_CLEAR_FIFO_OVF_Msk                              (0x1UL << DMA_CH3_INT_CLEAR_FIFO_OVF_Pos)
+#define DMA_CH3_INT_CLEAR_FIFO_OVF                                  DMA_CH3_INT_CLEAR_FIFO_OVF_Msk
+#define DMA_CH3_INT_CLEAR_FIFO_UNF_Pos                              (6U)  /*!< FIFO underflow */
+#define DMA_CH3_INT_CLEAR_FIFO_UNF_Msk                              (0x1UL << DMA_CH3_INT_CLEAR_FIFO_UNF_Pos)
+#define DMA_CH3_INT_CLEAR_FIFO_UNF                                  DMA_CH3_INT_CLEAR_FIFO_UNF_Msk
+#define DMA_CH3_INT_CLEAR_RD_DATA_TO_Pos                            (7U)  /*!< Read data timeout */
+#define DMA_CH3_INT_CLEAR_RD_DATA_TO_Msk                            (0x1UL << DMA_CH3_INT_CLEAR_RD_DATA_TO_Pos)
+#define DMA_CH3_INT_CLEAR_RD_DATA_TO                                DMA_CH3_INT_CLEAR_RD_DATA_TO_Msk
+#define DMA_CH3_INT_CLEAR_RD_ADDR_TO_Pos                            (8U)  /*!< Read address timeout */
+#define DMA_CH3_INT_CLEAR_RD_ADDR_TO_Msk                            (0x1UL << DMA_CH3_INT_CLEAR_RD_ADDR_TO_Pos)
+#define DMA_CH3_INT_CLEAR_RD_ADDR_TO                                DMA_CH3_INT_CLEAR_RD_ADDR_TO_Msk
+#define DMA_CH3_INT_CLEAR_WR_RESP_TO_Pos                            (9U)  /*!< Write response timeout */
+#define DMA_CH3_INT_CLEAR_WR_RESP_TO_Msk                            (0x1UL << DMA_CH3_INT_CLEAR_WR_RESP_TO_Pos)
+#define DMA_CH3_INT_CLEAR_WR_RESP_TO                                DMA_CH3_INT_CLEAR_WR_RESP_TO_Msk
+#define DMA_CH3_INT_CLEAR_WR_DATA_TO_Pos                            (10U)  /*!< Write data timeout */
+#define DMA_CH3_INT_CLEAR_WR_DATA_TO_Msk                            (0x1UL << DMA_CH3_INT_CLEAR_WR_DATA_TO_Pos)
+#define DMA_CH3_INT_CLEAR_WR_DATA_TO                                DMA_CH3_INT_CLEAR_WR_DATA_TO_Msk
+#define DMA_CH3_INT_CLEAR_WR_ADDR_TO_Pos                            (11U)  /*!< Write address timeout */
+#define DMA_CH3_INT_CLEAR_WR_ADDR_TO_Msk                            (0x1UL << DMA_CH3_INT_CLEAR_WR_ADDR_TO_Pos)
+#define DMA_CH3_INT_CLEAR_WR_ADDR_TO                                DMA_CH3_INT_CLEAR_WR_ADDR_TO_Msk
+#define DMA_CH3_INT_CLEAR_WATCHDOG_Pos                              (12U)  /*!< Watchdog event */
+#define DMA_CH3_INT_CLEAR_WATCHDOG_Msk                              (0x1UL << DMA_CH3_INT_CLEAR_WATCHDOG_Pos)
+#define DMA_CH3_INT_CLEAR_WATCHDOG                                  DMA_CH3_INT_CLEAR_WATCHDOG_Msk
+
+/* Bit definitions for DMA_CH3_INT_ENABLE */
+#define DMA_CH3_INT_ENABLE_CMD_DONE_Pos                             (0U)  /*!< Command complete */
+#define DMA_CH3_INT_ENABLE_CMD_DONE_Msk                             (0x1UL << DMA_CH3_INT_ENABLE_CMD_DONE_Pos)
+#define DMA_CH3_INT_ENABLE_CMD_DONE                                 DMA_CH3_INT_ENABLE_CMD_DONE_Msk
+#define DMA_CH3_INT_ENABLE_RD_SLVERR_Pos                            (1U)  /*!< Read slave error */
+#define DMA_CH3_INT_ENABLE_RD_SLVERR_Msk                            (0x1UL << DMA_CH3_INT_ENABLE_RD_SLVERR_Pos)
+#define DMA_CH3_INT_ENABLE_RD_SLVERR                                DMA_CH3_INT_ENABLE_RD_SLVERR_Msk
+#define DMA_CH3_INT_ENABLE_WR_SLVERR_Pos                            (2U)  /*!< Write slave error */
+#define DMA_CH3_INT_ENABLE_WR_SLVERR_Msk                            (0x1UL << DMA_CH3_INT_ENABLE_WR_SLVERR_Pos)
+#define DMA_CH3_INT_ENABLE_WR_SLVERR                                DMA_CH3_INT_ENABLE_WR_SLVERR_Msk
+#define DMA_CH3_INT_ENABLE_RD_DECERR_Pos                            (3U)  /*!< Read decode error */
+#define DMA_CH3_INT_ENABLE_RD_DECERR_Msk                            (0x1UL << DMA_CH3_INT_ENABLE_RD_DECERR_Pos)
+#define DMA_CH3_INT_ENABLE_RD_DECERR                                DMA_CH3_INT_ENABLE_RD_DECERR_Msk
+#define DMA_CH3_INT_ENABLE_WR_DECERR_Pos                            (4U)  /*!< Write decode error */
+#define DMA_CH3_INT_ENABLE_WR_DECERR_Msk                            (0x1UL << DMA_CH3_INT_ENABLE_WR_DECERR_Pos)
+#define DMA_CH3_INT_ENABLE_WR_DECERR                                DMA_CH3_INT_ENABLE_WR_DECERR_Msk
+#define DMA_CH3_INT_ENABLE_FIFO_OVF_Pos                             (5U)  /*!< FIFO overflow */
+#define DMA_CH3_INT_ENABLE_FIFO_OVF_Msk                             (0x1UL << DMA_CH3_INT_ENABLE_FIFO_OVF_Pos)
+#define DMA_CH3_INT_ENABLE_FIFO_OVF                                 DMA_CH3_INT_ENABLE_FIFO_OVF_Msk
+#define DMA_CH3_INT_ENABLE_FIFO_UNF_Pos                             (6U)  /*!< FIFO underflow */
+#define DMA_CH3_INT_ENABLE_FIFO_UNF_Msk                             (0x1UL << DMA_CH3_INT_ENABLE_FIFO_UNF_Pos)
+#define DMA_CH3_INT_ENABLE_FIFO_UNF                                 DMA_CH3_INT_ENABLE_FIFO_UNF_Msk
+#define DMA_CH3_INT_ENABLE_RD_DATA_TO_Pos                           (7U)  /*!< Read data timeout */
+#define DMA_CH3_INT_ENABLE_RD_DATA_TO_Msk                           (0x1UL << DMA_CH3_INT_ENABLE_RD_DATA_TO_Pos)
+#define DMA_CH3_INT_ENABLE_RD_DATA_TO                               DMA_CH3_INT_ENABLE_RD_DATA_TO_Msk
+#define DMA_CH3_INT_ENABLE_RD_ADDR_TO_Pos                           (8U)  /*!< Read address timeout */
+#define DMA_CH3_INT_ENABLE_RD_ADDR_TO_Msk                           (0x1UL << DMA_CH3_INT_ENABLE_RD_ADDR_TO_Pos)
+#define DMA_CH3_INT_ENABLE_RD_ADDR_TO                               DMA_CH3_INT_ENABLE_RD_ADDR_TO_Msk
+#define DMA_CH3_INT_ENABLE_WR_RESP_TO_Pos                           (9U)  /*!< Write response timeout */
+#define DMA_CH3_INT_ENABLE_WR_RESP_TO_Msk                           (0x1UL << DMA_CH3_INT_ENABLE_WR_RESP_TO_Pos)
+#define DMA_CH3_INT_ENABLE_WR_RESP_TO                               DMA_CH3_INT_ENABLE_WR_RESP_TO_Msk
+#define DMA_CH3_INT_ENABLE_WR_DATA_TO_Pos                           (10U)  /*!< Write data timeout */
+#define DMA_CH3_INT_ENABLE_WR_DATA_TO_Msk                           (0x1UL << DMA_CH3_INT_ENABLE_WR_DATA_TO_Pos)
+#define DMA_CH3_INT_ENABLE_WR_DATA_TO                               DMA_CH3_INT_ENABLE_WR_DATA_TO_Msk
+#define DMA_CH3_INT_ENABLE_WR_ADDR_TO_Pos                           (11U)  /*!< Write address timeout */
+#define DMA_CH3_INT_ENABLE_WR_ADDR_TO_Msk                           (0x1UL << DMA_CH3_INT_ENABLE_WR_ADDR_TO_Pos)
+#define DMA_CH3_INT_ENABLE_WR_ADDR_TO                               DMA_CH3_INT_ENABLE_WR_ADDR_TO_Msk
+#define DMA_CH3_INT_ENABLE_WATCHDOG_Pos                             (12U)  /*!< Watchdog event */
+#define DMA_CH3_INT_ENABLE_WATCHDOG_Msk                             (0x1UL << DMA_CH3_INT_ENABLE_WATCHDOG_Pos)
+#define DMA_CH3_INT_ENABLE_WATCHDOG                                 DMA_CH3_INT_ENABLE_WATCHDOG_Msk
+
+/* Bit definitions for DMA_CH3_INT_STATUS */
+#define DMA_CH3_INT_STATUS_CMD_DONE_Pos                             (0U)  /*!< Command complete */
+#define DMA_CH3_INT_STATUS_CMD_DONE_Msk                             (0x1UL << DMA_CH3_INT_STATUS_CMD_DONE_Pos)
+#define DMA_CH3_INT_STATUS_CMD_DONE                                 DMA_CH3_INT_STATUS_CMD_DONE_Msk
+#define DMA_CH3_INT_STATUS_RD_SLVERR_Pos                            (1U)  /*!< Read slave error */
+#define DMA_CH3_INT_STATUS_RD_SLVERR_Msk                            (0x1UL << DMA_CH3_INT_STATUS_RD_SLVERR_Pos)
+#define DMA_CH3_INT_STATUS_RD_SLVERR                                DMA_CH3_INT_STATUS_RD_SLVERR_Msk
+#define DMA_CH3_INT_STATUS_WR_SLVERR_Pos                            (2U)  /*!< Write slave error */
+#define DMA_CH3_INT_STATUS_WR_SLVERR_Msk                            (0x1UL << DMA_CH3_INT_STATUS_WR_SLVERR_Pos)
+#define DMA_CH3_INT_STATUS_WR_SLVERR                                DMA_CH3_INT_STATUS_WR_SLVERR_Msk
+#define DMA_CH3_INT_STATUS_RD_DECERR_Pos                            (3U)  /*!< Read decode error */
+#define DMA_CH3_INT_STATUS_RD_DECERR_Msk                            (0x1UL << DMA_CH3_INT_STATUS_RD_DECERR_Pos)
+#define DMA_CH3_INT_STATUS_RD_DECERR                                DMA_CH3_INT_STATUS_RD_DECERR_Msk
+#define DMA_CH3_INT_STATUS_WR_DECERR_Pos                            (4U)  /*!< Write decode error */
+#define DMA_CH3_INT_STATUS_WR_DECERR_Msk                            (0x1UL << DMA_CH3_INT_STATUS_WR_DECERR_Pos)
+#define DMA_CH3_INT_STATUS_WR_DECERR                                DMA_CH3_INT_STATUS_WR_DECERR_Msk
+#define DMA_CH3_INT_STATUS_FIFO_OVF_Pos                             (5U)  /*!< FIFO overflow */
+#define DMA_CH3_INT_STATUS_FIFO_OVF_Msk                             (0x1UL << DMA_CH3_INT_STATUS_FIFO_OVF_Pos)
+#define DMA_CH3_INT_STATUS_FIFO_OVF                                 DMA_CH3_INT_STATUS_FIFO_OVF_Msk
+#define DMA_CH3_INT_STATUS_FIFO_UNF_Pos                             (6U)  /*!< FIFO underflow */
+#define DMA_CH3_INT_STATUS_FIFO_UNF_Msk                             (0x1UL << DMA_CH3_INT_STATUS_FIFO_UNF_Pos)
+#define DMA_CH3_INT_STATUS_FIFO_UNF                                 DMA_CH3_INT_STATUS_FIFO_UNF_Msk
+#define DMA_CH3_INT_STATUS_RD_DATA_TO_Pos                           (7U)  /*!< Read data timeout */
+#define DMA_CH3_INT_STATUS_RD_DATA_TO_Msk                           (0x1UL << DMA_CH3_INT_STATUS_RD_DATA_TO_Pos)
+#define DMA_CH3_INT_STATUS_RD_DATA_TO                               DMA_CH3_INT_STATUS_RD_DATA_TO_Msk
+#define DMA_CH3_INT_STATUS_RD_ADDR_TO_Pos                           (8U)  /*!< Read address timeout */
+#define DMA_CH3_INT_STATUS_RD_ADDR_TO_Msk                           (0x1UL << DMA_CH3_INT_STATUS_RD_ADDR_TO_Pos)
+#define DMA_CH3_INT_STATUS_RD_ADDR_TO                               DMA_CH3_INT_STATUS_RD_ADDR_TO_Msk
+#define DMA_CH3_INT_STATUS_WR_RESP_TO_Pos                           (9U)  /*!< Write response timeout */
+#define DMA_CH3_INT_STATUS_WR_RESP_TO_Msk                           (0x1UL << DMA_CH3_INT_STATUS_WR_RESP_TO_Pos)
+#define DMA_CH3_INT_STATUS_WR_RESP_TO                               DMA_CH3_INT_STATUS_WR_RESP_TO_Msk
+#define DMA_CH3_INT_STATUS_WR_DATA_TO_Pos                           (10U)  /*!< Write data timeout */
+#define DMA_CH3_INT_STATUS_WR_DATA_TO_Msk                           (0x1UL << DMA_CH3_INT_STATUS_WR_DATA_TO_Pos)
+#define DMA_CH3_INT_STATUS_WR_DATA_TO                               DMA_CH3_INT_STATUS_WR_DATA_TO_Msk
+#define DMA_CH3_INT_STATUS_WR_ADDR_TO_Pos                           (11U)  /*!< Write address timeout */
+#define DMA_CH3_INT_STATUS_WR_ADDR_TO_Msk                           (0x1UL << DMA_CH3_INT_STATUS_WR_ADDR_TO_Pos)
+#define DMA_CH3_INT_STATUS_WR_ADDR_TO                               DMA_CH3_INT_STATUS_WR_ADDR_TO_Msk
+#define DMA_CH3_INT_STATUS_WATCHDOG_Pos                             (12U)  /*!< Watchdog event */
+#define DMA_CH3_INT_STATUS_WATCHDOG_Msk                             (0x1UL << DMA_CH3_INT_STATUS_WATCHDOG_Pos)
+#define DMA_CH3_INT_STATUS_WATCHDOG                                 DMA_CH3_INT_STATUS_WATCHDOG_Msk
+
+/* Bit definitions for DMA_CH4_CMD_READ_ADDR */
+#define DMA_CH4_CMD_READ_ADDR_ADDR_Pos                              (0U)  /*!< Source address of first item */
+#define DMA_CH4_CMD_READ_ADDR_ADDR_Msk                              (0xFFFFFFFFUL << DMA_CH4_CMD_READ_ADDR_ADDR_Pos)
+#define DMA_CH4_CMD_READ_ADDR_ADDR                                  DMA_CH4_CMD_READ_ADDR_ADDR_Msk
+
+/* Bit definitions for DMA_CH4_CMD_WRITE_ADDR */
+#define DMA_CH4_CMD_WRITE_ADDR_ADDR_Pos                             (0U)  /*!< Destination address of first item */
+#define DMA_CH4_CMD_WRITE_ADDR_ADDR_Msk                             (0xFFFFFFFFUL << DMA_CH4_CMD_WRITE_ADDR_ADDR_Pos)
+#define DMA_CH4_CMD_WRITE_ADDR_ADDR                                 DMA_CH4_CMD_WRITE_ADDR_ADDR_Msk
+
+/* Bit definitions for DMA_CH4_CMD_TRANSFER_SIZE */
+#define DMA_CH4_CMD_TRANSFER_SIZE_SIZE_Pos                          (0U)  /*!< Transfer size */
+#define DMA_CH4_CMD_TRANSFER_SIZE_SIZE_Msk                          (0x3FFUL << DMA_CH4_CMD_TRANSFER_SIZE_SIZE_Pos)
+#define DMA_CH4_CMD_TRANSFER_SIZE_SIZE                              DMA_CH4_CMD_TRANSFER_SIZE_SIZE_Msk
+
+/* Bit definitions for DMA_CH4_CMD_CONTROL */
+#define DMA_CH4_CMD_CONTROL_CMD_SET_INT_Pos                         (0U)  /*!< Enable command completion event in CMD_DONE */
+#define DMA_CH4_CMD_CONTROL_CMD_SET_INT_Msk                         (0x1UL << DMA_CH4_CMD_CONTROL_CMD_SET_INT_Pos)
+#define DMA_CH4_CMD_CONTROL_CMD_SET_INT                             DMA_CH4_CMD_CONTROL_CMD_SET_INT_Msk
+#define DMA_CH4_CMD_CONTROL_CMD_LAST_Pos                            (1U)  /*!< Last command in sequence (set 1 for single command) */
+#define DMA_CH4_CMD_CONTROL_CMD_LAST_Msk                            (0x1UL << DMA_CH4_CMD_CONTROL_CMD_LAST_Pos)
+#define DMA_CH4_CMD_CONTROL_CMD_LAST                                DMA_CH4_CMD_CONTROL_CMD_LAST_Msk
+#define DMA_CH4_CMD_CONTROL_NEXT_COMMAND_ADDR_Pos                   (2U)  /*!< Bits [31:2] of next command address (word-aligned) */
+#define DMA_CH4_CMD_CONTROL_NEXT_COMMAND_ADDR_Msk                   (0x3FFFFFFFUL << DMA_CH4_CMD_CONTROL_NEXT_COMMAND_ADDR_Pos)
+#define DMA_CH4_CMD_CONTROL_NEXT_COMMAND_ADDR                       DMA_CH4_CMD_CONTROL_NEXT_COMMAND_ADDR_Msk
+
+/* Bit definitions for DMA_CH4_READ_CONFIG */
+#define DMA_CH4_READ_CONFIG_BURST_SIZE_Pos                          (0U)  /*!< Burst size in bytes */
+#define DMA_CH4_READ_CONFIG_BURST_SIZE_Msk                          (0x7FUL << DMA_CH4_READ_CONFIG_BURST_SIZE_Pos)
+#define DMA_CH4_READ_CONFIG_BURST_SIZE                              DMA_CH4_READ_CONFIG_BURST_SIZE_Msk
+#define DMA_CH4_READ_CONFIG_TOKEN_COUNT_Pos                         (16U)  /*!< Token count */
+#define DMA_CH4_READ_CONFIG_TOKEN_COUNT_Msk                         (0x3FUL << DMA_CH4_READ_CONFIG_TOKEN_COUNT_Pos)
+#define DMA_CH4_READ_CONFIG_TOKEN_COUNT                             DMA_CH4_READ_CONFIG_TOKEN_COUNT_Msk
+#define DMA_CH4_READ_CONFIG_OUTSTANDING_LIMIT_Pos                   (24U)  /*!< Outstanding limit */
+#define DMA_CH4_READ_CONFIG_OUTSTANDING_LIMIT_Msk                   (0xFUL << DMA_CH4_READ_CONFIG_OUTSTANDING_LIMIT_Pos)
+#define DMA_CH4_READ_CONFIG_OUTSTANDING_LIMIT                       DMA_CH4_READ_CONFIG_OUTSTANDING_LIMIT_Msk
+#define DMA_CH4_READ_CONFIG_OUTSTANDING_EN_Pos                      (30U)  /*!< Enable outstanding transactions */
+#define DMA_CH4_READ_CONFIG_OUTSTANDING_EN_Msk                      (0x1UL << DMA_CH4_READ_CONFIG_OUTSTANDING_EN_Pos)
+#define DMA_CH4_READ_CONFIG_OUTSTANDING_EN                          DMA_CH4_READ_CONFIG_OUTSTANDING_EN_Msk
+#define DMA_CH4_READ_CONFIG_ADDR_INC_Pos                            (31U)  /*!< Increment address */
+#define DMA_CH4_READ_CONFIG_ADDR_INC_Msk                            (0x1UL << DMA_CH4_READ_CONFIG_ADDR_INC_Pos)
+#define DMA_CH4_READ_CONFIG_ADDR_INC                                DMA_CH4_READ_CONFIG_ADDR_INC_Msk
+
+/* Bit definitions for DMA_CH4_WRITE_CONFIG */
+#define DMA_CH4_WRITE_CONFIG_BURST_SIZE_Pos                         (0U)  /*!< Burst size in bytes */
+#define DMA_CH4_WRITE_CONFIG_BURST_SIZE_Msk                         (0x7FUL << DMA_CH4_WRITE_CONFIG_BURST_SIZE_Pos)
+#define DMA_CH4_WRITE_CONFIG_BURST_SIZE                             DMA_CH4_WRITE_CONFIG_BURST_SIZE_Msk
+#define DMA_CH4_WRITE_CONFIG_TOKEN_COUNT_Pos                        (16U)  /*!< Token count */
+#define DMA_CH4_WRITE_CONFIG_TOKEN_COUNT_Msk                        (0x3FUL << DMA_CH4_WRITE_CONFIG_TOKEN_COUNT_Pos)
+#define DMA_CH4_WRITE_CONFIG_TOKEN_COUNT                            DMA_CH4_WRITE_CONFIG_TOKEN_COUNT_Msk
+#define DMA_CH4_WRITE_CONFIG_OUTSTANDING_LIMIT_Pos                  (24U)  /*!< Outstanding limit */
+#define DMA_CH4_WRITE_CONFIG_OUTSTANDING_LIMIT_Msk                  (0xFUL << DMA_CH4_WRITE_CONFIG_OUTSTANDING_LIMIT_Pos)
+#define DMA_CH4_WRITE_CONFIG_OUTSTANDING_LIMIT                      DMA_CH4_WRITE_CONFIG_OUTSTANDING_LIMIT_Msk
+#define DMA_CH4_WRITE_CONFIG_OUTSTANDING_EN_Pos                     (30U)  /*!< Enable outstanding transactions */
+#define DMA_CH4_WRITE_CONFIG_OUTSTANDING_EN_Msk                     (0x1UL << DMA_CH4_WRITE_CONFIG_OUTSTANDING_EN_Pos)
+#define DMA_CH4_WRITE_CONFIG_OUTSTANDING_EN                         DMA_CH4_WRITE_CONFIG_OUTSTANDING_EN_Msk
+#define DMA_CH4_WRITE_CONFIG_ADDR_INC_Pos                           (31U)  /*!< Increment address */
+#define DMA_CH4_WRITE_CONFIG_ADDR_INC_Msk                           (0x1UL << DMA_CH4_WRITE_CONFIG_ADDR_INC_Pos)
+#define DMA_CH4_WRITE_CONFIG_ADDR_INC                               DMA_CH4_WRITE_CONFIG_ADDR_INC_Msk
+
+/* Bit definitions for DMA_CH4_MODE_CONFIG */
+#define DMA_CH4_MODE_CONFIG_END_SWAP_Pos                            (28U)  /*!< Endianness swap mode */
+#define DMA_CH4_MODE_CONFIG_END_SWAP_Msk                            (0x3UL << DMA_CH4_MODE_CONFIG_END_SWAP_Pos)
+#define DMA_CH4_MODE_CONFIG_END_SWAP                                DMA_CH4_MODE_CONFIG_END_SWAP_Msk
+
+/* Bit definitions for DMA_CH4_PERIPHERAL_CONFIG */
+#define DMA_CH4_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Pos                 (0U)  /*!< Read peripheral ID */
+#define DMA_CH4_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Msk                 (0x1FUL << DMA_CH4_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Pos)
+#define DMA_CH4_PERIPHERAL_CONFIG_RD_PERIPH_NUM                     DMA_CH4_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Msk
+#define DMA_CH4_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Pos               (8U)  /*!< Read request delay */
+#define DMA_CH4_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Msk               (0x7UL << DMA_CH4_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Pos)
+#define DMA_CH4_PERIPHERAL_CONFIG_RD_PERIPH_DELAY                   DMA_CH4_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Msk
+#define DMA_CH4_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Pos                 (16U)  /*!< Write peripheral ID */
+#define DMA_CH4_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Msk                 (0x1FUL << DMA_CH4_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Pos)
+#define DMA_CH4_PERIPHERAL_CONFIG_WR_PERIPH_NUM                     DMA_CH4_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Msk
+#define DMA_CH4_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Pos               (24U)  /*!< Write request delay */
+#define DMA_CH4_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Msk               (0x7UL << DMA_CH4_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Pos)
+#define DMA_CH4_PERIPHERAL_CONFIG_WR_PERIPH_DELAY                   DMA_CH4_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Msk
+
+/* Bit definitions for DMA_CH4_AXI_ATTR */
+#define DMA_CH4_AXI_ATTR_RD_CACHE_Pos                               (0U)  /*!< Read cache attribute */
+#define DMA_CH4_AXI_ATTR_RD_CACHE_Msk                               (0xFUL << DMA_CH4_AXI_ATTR_RD_CACHE_Pos)
+#define DMA_CH4_AXI_ATTR_RD_CACHE                                   DMA_CH4_AXI_ATTR_RD_CACHE_Msk
+#define DMA_CH4_AXI_ATTR_RD_PROT_Pos                                (4U)  /*!< Read protection attribute */
+#define DMA_CH4_AXI_ATTR_RD_PROT_Msk                                (0x3UL << DMA_CH4_AXI_ATTR_RD_PROT_Pos)
+#define DMA_CH4_AXI_ATTR_RD_PROT                                    DMA_CH4_AXI_ATTR_RD_PROT_Msk
+#define DMA_CH4_AXI_ATTR_RD_OVERRIDE_EN_Pos                         (7U)  /*!< Override read attributes */
+#define DMA_CH4_AXI_ATTR_RD_OVERRIDE_EN_Msk                         (0x1UL << DMA_CH4_AXI_ATTR_RD_OVERRIDE_EN_Pos)
+#define DMA_CH4_AXI_ATTR_RD_OVERRIDE_EN                             DMA_CH4_AXI_ATTR_RD_OVERRIDE_EN_Msk
+#define DMA_CH4_AXI_ATTR_WR_CACHE_Pos                               (8U)  /*!< Write cache attribute */
+#define DMA_CH4_AXI_ATTR_WR_CACHE_Msk                               (0xFUL << DMA_CH4_AXI_ATTR_WR_CACHE_Pos)
+#define DMA_CH4_AXI_ATTR_WR_CACHE                                   DMA_CH4_AXI_ATTR_WR_CACHE_Msk
+#define DMA_CH4_AXI_ATTR_WR_PROT_Pos                                (12U)  /*!< Write protection attribute */
+#define DMA_CH4_AXI_ATTR_WR_PROT_Msk                                (0x3UL << DMA_CH4_AXI_ATTR_WR_PROT_Pos)
+#define DMA_CH4_AXI_ATTR_WR_PROT                                    DMA_CH4_AXI_ATTR_WR_PROT_Msk
+#define DMA_CH4_AXI_ATTR_WR_OVERRIDE_EN_Pos                         (15U)  /*!< Override write attributes */
+#define DMA_CH4_AXI_ATTR_WR_OVERRIDE_EN_Msk                         (0x1UL << DMA_CH4_AXI_ATTR_WR_OVERRIDE_EN_Pos)
+#define DMA_CH4_AXI_ATTR_WR_OVERRIDE_EN                             DMA_CH4_AXI_ATTR_WR_OVERRIDE_EN_Msk
+
+/* Bit definitions for DMA_CH4_RESTRICTION_STATUS */
+#define DMA_CH4_RESTRICTION_STATUS_SOURCE_FULL_FIFO_BURST_OK_Pos    (0U)  /*!< Source address permits full-FIFO burst */
+#define DMA_CH4_RESTRICTION_STATUS_SOURCE_FULL_FIFO_BURST_OK_Msk    (0x1UL << DMA_CH4_RESTRICTION_STATUS_SOURCE_FULL_FIFO_BURST_OK_Pos)
+#define DMA_CH4_RESTRICTION_STATUS_SOURCE_FULL_FIFO_BURST_OK        DMA_CH4_RESTRICTION_STATUS_SOURCE_FULL_FIFO_BURST_OK_Msk
+#define DMA_CH4_RESTRICTION_STATUS_DEST_FULL_FIFO_BURST_OK_Pos      (1U)  /*!< Destination address permits full-FIFO burst */
+#define DMA_CH4_RESTRICTION_STATUS_DEST_FULL_FIFO_BURST_OK_Msk      (0x1UL << DMA_CH4_RESTRICTION_STATUS_DEST_FULL_FIFO_BURST_OK_Pos)
+#define DMA_CH4_RESTRICTION_STATUS_DEST_FULL_FIFO_BURST_OK          DMA_CH4_RESTRICTION_STATUS_DEST_FULL_FIFO_BURST_OK_Msk
+#define DMA_CH4_RESTRICTION_STATUS_BOTH_FULL_FIFO_BURST_OK_Pos      (2U)  /*!< Both endpoints permit full-FIFO burst */
+#define DMA_CH4_RESTRICTION_STATUS_BOTH_FULL_FIFO_BURST_OK_Msk      (0x1UL << DMA_CH4_RESTRICTION_STATUS_BOTH_FULL_FIFO_BURST_OK_Pos)
+#define DMA_CH4_RESTRICTION_STATUS_BOTH_FULL_FIFO_BURST_OK          DMA_CH4_RESTRICTION_STATUS_BOTH_FULL_FIFO_BURST_OK_Msk
+#define DMA_CH4_RESTRICTION_STATUS_RD_MULTI_PENDING_ACTIVE_Pos      (5U)  /*!< Read multiple-pending mode active */
+#define DMA_CH4_RESTRICTION_STATUS_RD_MULTI_PENDING_ACTIVE_Msk      (0x1UL << DMA_CH4_RESTRICTION_STATUS_RD_MULTI_PENDING_ACTIVE_Pos)
+#define DMA_CH4_RESTRICTION_STATUS_RD_MULTI_PENDING_ACTIVE          DMA_CH4_RESTRICTION_STATUS_RD_MULTI_PENDING_ACTIVE_Msk
+#define DMA_CH4_RESTRICTION_STATUS_WR_MULTI_PENDING_ACTIVE_Pos      (6U)  /*!< Write multiple-pending mode active */
+#define DMA_CH4_RESTRICTION_STATUS_WR_MULTI_PENDING_ACTIVE_Msk      (0x1UL << DMA_CH4_RESTRICTION_STATUS_WR_MULTI_PENDING_ACTIVE_Pos)
+#define DMA_CH4_RESTRICTION_STATUS_WR_MULTI_PENDING_ACTIVE          DMA_CH4_RESTRICTION_STATUS_WR_MULTI_PENDING_ACTIVE_Msk
+#define DMA_CH4_RESTRICTION_STATUS_M2M_ACTIVE_Pos                   (8U)  /*!< Memory-to-memory configuration active */
+#define DMA_CH4_RESTRICTION_STATUS_M2M_ACTIVE_Msk                   (0x1UL << DMA_CH4_RESTRICTION_STATUS_M2M_ACTIVE_Pos)
+#define DMA_CH4_RESTRICTION_STATUS_M2M_ACTIVE                       DMA_CH4_RESTRICTION_STATUS_M2M_ACTIVE_Msk
+
+/* Bit definitions for DMA_CH4_FIFO_STATUS */
+#define DMA_CH4_FIFO_STATUS_READ_RESERVATION_CAPACITY_Pos           (0U)  /*!< Free buffer space in bytes excluding reserved reads */
+#define DMA_CH4_FIFO_STATUS_READ_RESERVATION_CAPACITY_Msk           (0x3FUL << DMA_CH4_FIFO_STATUS_READ_RESERVATION_CAPACITY_Pos)
+#define DMA_CH4_FIFO_STATUS_READ_RESERVATION_CAPACITY               DMA_CH4_FIFO_STATUS_READ_RESERVATION_CAPACITY_Msk
+#define DMA_CH4_FIFO_STATUS_WRITE_UNASSIGNED_CAPACITY_Pos           (16U)  /*!< Received bytes not yet assigned to a write command */
+#define DMA_CH4_FIFO_STATUS_WRITE_UNASSIGNED_CAPACITY_Msk           (0x3FUL << DMA_CH4_FIFO_STATUS_WRITE_UNASSIGNED_CAPACITY_Pos)
+#define DMA_CH4_FIFO_STATUS_WRITE_UNASSIGNED_CAPACITY               DMA_CH4_FIFO_STATUS_WRITE_UNASSIGNED_CAPACITY_Msk
+
+/* Bit definitions for DMA_CH4_OUTSTANDING_STATUS */
+#define DMA_CH4_OUTSTANDING_STATUS_AR_ACCEPTED_PENDING_Pos          (0U)  /*!< Accepted read transactions pending completion */
+#define DMA_CH4_OUTSTANDING_STATUS_AR_ACCEPTED_PENDING_Msk          (0xFUL << DMA_CH4_OUTSTANDING_STATUS_AR_ACCEPTED_PENDING_Pos)
+#define DMA_CH4_OUTSTANDING_STATUS_AR_ACCEPTED_PENDING              DMA_CH4_OUTSTANDING_STATUS_AR_ACCEPTED_PENDING_Msk
+#define DMA_CH4_OUTSTANDING_STATUS_AW_ACCEPTED_PENDING_Pos          (8U)  /*!< Accepted write transactions pending response */
+#define DMA_CH4_OUTSTANDING_STATUS_AW_ACCEPTED_PENDING_Msk          (0xFUL << DMA_CH4_OUTSTANDING_STATUS_AW_ACCEPTED_PENDING_Pos)
+#define DMA_CH4_OUTSTANDING_STATUS_AW_ACCEPTED_PENDING              DMA_CH4_OUTSTANDING_STATUS_AW_ACCEPTED_PENDING_Msk
+
+/* Bit definitions for DMA_CH4_ENABLE */
+#define DMA_CH4_ENABLE_EN_Pos                                       (0U)  /*!< Enable channel */
+#define DMA_CH4_ENABLE_EN_Msk                                       (0x1UL << DMA_CH4_ENABLE_EN_Pos)
+#define DMA_CH4_ENABLE_EN                                           DMA_CH4_ENABLE_EN_Msk
+
+/* Bit definitions for DMA_CH4_START */
+#define DMA_CH4_START_START_Pos                                     (0U)  /*!< Start pulse */
+#define DMA_CH4_START_START_Msk                                     (0x1UL << DMA_CH4_START_START_Pos)
+#define DMA_CH4_START_START                                         DMA_CH4_START_START_Msk
+
+/* Bit definitions for DMA_CH4_ACTIVE_STATUS */
+#define DMA_CH4_ACTIVE_STATUS_READ_ACTIVE_Pos                       (0U)  /*!< Read side active */
+#define DMA_CH4_ACTIVE_STATUS_READ_ACTIVE_Msk                       (0x1UL << DMA_CH4_ACTIVE_STATUS_READ_ACTIVE_Pos)
+#define DMA_CH4_ACTIVE_STATUS_READ_ACTIVE                           DMA_CH4_ACTIVE_STATUS_READ_ACTIVE_Msk
+#define DMA_CH4_ACTIVE_STATUS_WRITE_ACTIVE_Pos                      (1U)  /*!< Write side active */
+#define DMA_CH4_ACTIVE_STATUS_WRITE_ACTIVE_Msk                      (0x1UL << DMA_CH4_ACTIVE_STATUS_WRITE_ACTIVE_Pos)
+#define DMA_CH4_ACTIVE_STATUS_WRITE_ACTIVE                          DMA_CH4_ACTIVE_STATUS_WRITE_ACTIVE_Msk
+
+/* Bit definitions for DMA_CH4_TRANSFER_COUNT */
+#define DMA_CH4_TRANSFER_COUNT_COMMAND_COUNT_Pos                    (0U)  /*!< Completed commands */
+#define DMA_CH4_TRANSFER_COUNT_COMMAND_COUNT_Msk                    (0xFFFUL << DMA_CH4_TRANSFER_COUNT_COMMAND_COUNT_Pos)
+#define DMA_CH4_TRANSFER_COUNT_COMMAND_COUNT                        DMA_CH4_TRANSFER_COUNT_COMMAND_COUNT_Msk
+#define DMA_CH4_TRANSFER_COUNT_PENDING_COUNT_Pos                    (16U)  /*!< Pending events */
+#define DMA_CH4_TRANSFER_COUNT_PENDING_COUNT_Msk                    (0xFUL << DMA_CH4_TRANSFER_COUNT_PENDING_COUNT_Pos)
+#define DMA_CH4_TRANSFER_COUNT_PENDING_COUNT                        DMA_CH4_TRANSFER_COUNT_PENDING_COUNT_Msk
+
+/* Bit definitions for DMA_CH4_INT_RAW_STATUS */
+#define DMA_CH4_INT_RAW_STATUS_CMD_DONE_Pos                         (0U)  /*!< Command complete */
+#define DMA_CH4_INT_RAW_STATUS_CMD_DONE_Msk                         (0x1UL << DMA_CH4_INT_RAW_STATUS_CMD_DONE_Pos)
+#define DMA_CH4_INT_RAW_STATUS_CMD_DONE                             DMA_CH4_INT_RAW_STATUS_CMD_DONE_Msk
+#define DMA_CH4_INT_RAW_STATUS_RD_SLVERR_Pos                        (1U)  /*!< Read slave error */
+#define DMA_CH4_INT_RAW_STATUS_RD_SLVERR_Msk                        (0x1UL << DMA_CH4_INT_RAW_STATUS_RD_SLVERR_Pos)
+#define DMA_CH4_INT_RAW_STATUS_RD_SLVERR                            DMA_CH4_INT_RAW_STATUS_RD_SLVERR_Msk
+#define DMA_CH4_INT_RAW_STATUS_WR_SLVERR_Pos                        (2U)  /*!< Write slave error */
+#define DMA_CH4_INT_RAW_STATUS_WR_SLVERR_Msk                        (0x1UL << DMA_CH4_INT_RAW_STATUS_WR_SLVERR_Pos)
+#define DMA_CH4_INT_RAW_STATUS_WR_SLVERR                            DMA_CH4_INT_RAW_STATUS_WR_SLVERR_Msk
+#define DMA_CH4_INT_RAW_STATUS_RD_DECERR_Pos                        (3U)  /*!< Read decode error */
+#define DMA_CH4_INT_RAW_STATUS_RD_DECERR_Msk                        (0x1UL << DMA_CH4_INT_RAW_STATUS_RD_DECERR_Pos)
+#define DMA_CH4_INT_RAW_STATUS_RD_DECERR                            DMA_CH4_INT_RAW_STATUS_RD_DECERR_Msk
+#define DMA_CH4_INT_RAW_STATUS_WR_DECERR_Pos                        (4U)  /*!< Write decode error */
+#define DMA_CH4_INT_RAW_STATUS_WR_DECERR_Msk                        (0x1UL << DMA_CH4_INT_RAW_STATUS_WR_DECERR_Pos)
+#define DMA_CH4_INT_RAW_STATUS_WR_DECERR                            DMA_CH4_INT_RAW_STATUS_WR_DECERR_Msk
+#define DMA_CH4_INT_RAW_STATUS_FIFO_OVF_Pos                         (5U)  /*!< FIFO overflow */
+#define DMA_CH4_INT_RAW_STATUS_FIFO_OVF_Msk                         (0x1UL << DMA_CH4_INT_RAW_STATUS_FIFO_OVF_Pos)
+#define DMA_CH4_INT_RAW_STATUS_FIFO_OVF                             DMA_CH4_INT_RAW_STATUS_FIFO_OVF_Msk
+#define DMA_CH4_INT_RAW_STATUS_FIFO_UNF_Pos                         (6U)  /*!< FIFO underflow */
+#define DMA_CH4_INT_RAW_STATUS_FIFO_UNF_Msk                         (0x1UL << DMA_CH4_INT_RAW_STATUS_FIFO_UNF_Pos)
+#define DMA_CH4_INT_RAW_STATUS_FIFO_UNF                             DMA_CH4_INT_RAW_STATUS_FIFO_UNF_Msk
+#define DMA_CH4_INT_RAW_STATUS_RD_DATA_TO_Pos                       (7U)  /*!< Read data timeout */
+#define DMA_CH4_INT_RAW_STATUS_RD_DATA_TO_Msk                       (0x1UL << DMA_CH4_INT_RAW_STATUS_RD_DATA_TO_Pos)
+#define DMA_CH4_INT_RAW_STATUS_RD_DATA_TO                           DMA_CH4_INT_RAW_STATUS_RD_DATA_TO_Msk
+#define DMA_CH4_INT_RAW_STATUS_RD_ADDR_TO_Pos                       (8U)  /*!< Read address timeout */
+#define DMA_CH4_INT_RAW_STATUS_RD_ADDR_TO_Msk                       (0x1UL << DMA_CH4_INT_RAW_STATUS_RD_ADDR_TO_Pos)
+#define DMA_CH4_INT_RAW_STATUS_RD_ADDR_TO                           DMA_CH4_INT_RAW_STATUS_RD_ADDR_TO_Msk
+#define DMA_CH4_INT_RAW_STATUS_WR_RESP_TO_Pos                       (9U)  /*!< Write response timeout */
+#define DMA_CH4_INT_RAW_STATUS_WR_RESP_TO_Msk                       (0x1UL << DMA_CH4_INT_RAW_STATUS_WR_RESP_TO_Pos)
+#define DMA_CH4_INT_RAW_STATUS_WR_RESP_TO                           DMA_CH4_INT_RAW_STATUS_WR_RESP_TO_Msk
+#define DMA_CH4_INT_RAW_STATUS_WR_DATA_TO_Pos                       (10U)  /*!< Write data timeout */
+#define DMA_CH4_INT_RAW_STATUS_WR_DATA_TO_Msk                       (0x1UL << DMA_CH4_INT_RAW_STATUS_WR_DATA_TO_Pos)
+#define DMA_CH4_INT_RAW_STATUS_WR_DATA_TO                           DMA_CH4_INT_RAW_STATUS_WR_DATA_TO_Msk
+#define DMA_CH4_INT_RAW_STATUS_WR_ADDR_TO_Pos                       (11U)  /*!< Write address timeout */
+#define DMA_CH4_INT_RAW_STATUS_WR_ADDR_TO_Msk                       (0x1UL << DMA_CH4_INT_RAW_STATUS_WR_ADDR_TO_Pos)
+#define DMA_CH4_INT_RAW_STATUS_WR_ADDR_TO                           DMA_CH4_INT_RAW_STATUS_WR_ADDR_TO_Msk
+#define DMA_CH4_INT_RAW_STATUS_WATCHDOG_Pos                         (12U)  /*!< Watchdog event */
+#define DMA_CH4_INT_RAW_STATUS_WATCHDOG_Msk                         (0x1UL << DMA_CH4_INT_RAW_STATUS_WATCHDOG_Pos)
+#define DMA_CH4_INT_RAW_STATUS_WATCHDOG                             DMA_CH4_INT_RAW_STATUS_WATCHDOG_Msk
+
+/* Bit definitions for DMA_CH4_INT_CLEAR */
+#define DMA_CH4_INT_CLEAR_CMD_DONE_Pos                              (0U)  /*!< Command complete */
+#define DMA_CH4_INT_CLEAR_CMD_DONE_Msk                              (0x1UL << DMA_CH4_INT_CLEAR_CMD_DONE_Pos)
+#define DMA_CH4_INT_CLEAR_CMD_DONE                                  DMA_CH4_INT_CLEAR_CMD_DONE_Msk
+#define DMA_CH4_INT_CLEAR_RD_SLVERR_Pos                             (1U)  /*!< Read slave error */
+#define DMA_CH4_INT_CLEAR_RD_SLVERR_Msk                             (0x1UL << DMA_CH4_INT_CLEAR_RD_SLVERR_Pos)
+#define DMA_CH4_INT_CLEAR_RD_SLVERR                                 DMA_CH4_INT_CLEAR_RD_SLVERR_Msk
+#define DMA_CH4_INT_CLEAR_WR_SLVERR_Pos                             (2U)  /*!< Write slave error */
+#define DMA_CH4_INT_CLEAR_WR_SLVERR_Msk                             (0x1UL << DMA_CH4_INT_CLEAR_WR_SLVERR_Pos)
+#define DMA_CH4_INT_CLEAR_WR_SLVERR                                 DMA_CH4_INT_CLEAR_WR_SLVERR_Msk
+#define DMA_CH4_INT_CLEAR_RD_DECERR_Pos                             (3U)  /*!< Read decode error */
+#define DMA_CH4_INT_CLEAR_RD_DECERR_Msk                             (0x1UL << DMA_CH4_INT_CLEAR_RD_DECERR_Pos)
+#define DMA_CH4_INT_CLEAR_RD_DECERR                                 DMA_CH4_INT_CLEAR_RD_DECERR_Msk
+#define DMA_CH4_INT_CLEAR_WR_DECERR_Pos                             (4U)  /*!< Write decode error */
+#define DMA_CH4_INT_CLEAR_WR_DECERR_Msk                             (0x1UL << DMA_CH4_INT_CLEAR_WR_DECERR_Pos)
+#define DMA_CH4_INT_CLEAR_WR_DECERR                                 DMA_CH4_INT_CLEAR_WR_DECERR_Msk
+#define DMA_CH4_INT_CLEAR_FIFO_OVF_Pos                              (5U)  /*!< FIFO overflow */
+#define DMA_CH4_INT_CLEAR_FIFO_OVF_Msk                              (0x1UL << DMA_CH4_INT_CLEAR_FIFO_OVF_Pos)
+#define DMA_CH4_INT_CLEAR_FIFO_OVF                                  DMA_CH4_INT_CLEAR_FIFO_OVF_Msk
+#define DMA_CH4_INT_CLEAR_FIFO_UNF_Pos                              (6U)  /*!< FIFO underflow */
+#define DMA_CH4_INT_CLEAR_FIFO_UNF_Msk                              (0x1UL << DMA_CH4_INT_CLEAR_FIFO_UNF_Pos)
+#define DMA_CH4_INT_CLEAR_FIFO_UNF                                  DMA_CH4_INT_CLEAR_FIFO_UNF_Msk
+#define DMA_CH4_INT_CLEAR_RD_DATA_TO_Pos                            (7U)  /*!< Read data timeout */
+#define DMA_CH4_INT_CLEAR_RD_DATA_TO_Msk                            (0x1UL << DMA_CH4_INT_CLEAR_RD_DATA_TO_Pos)
+#define DMA_CH4_INT_CLEAR_RD_DATA_TO                                DMA_CH4_INT_CLEAR_RD_DATA_TO_Msk
+#define DMA_CH4_INT_CLEAR_RD_ADDR_TO_Pos                            (8U)  /*!< Read address timeout */
+#define DMA_CH4_INT_CLEAR_RD_ADDR_TO_Msk                            (0x1UL << DMA_CH4_INT_CLEAR_RD_ADDR_TO_Pos)
+#define DMA_CH4_INT_CLEAR_RD_ADDR_TO                                DMA_CH4_INT_CLEAR_RD_ADDR_TO_Msk
+#define DMA_CH4_INT_CLEAR_WR_RESP_TO_Pos                            (9U)  /*!< Write response timeout */
+#define DMA_CH4_INT_CLEAR_WR_RESP_TO_Msk                            (0x1UL << DMA_CH4_INT_CLEAR_WR_RESP_TO_Pos)
+#define DMA_CH4_INT_CLEAR_WR_RESP_TO                                DMA_CH4_INT_CLEAR_WR_RESP_TO_Msk
+#define DMA_CH4_INT_CLEAR_WR_DATA_TO_Pos                            (10U)  /*!< Write data timeout */
+#define DMA_CH4_INT_CLEAR_WR_DATA_TO_Msk                            (0x1UL << DMA_CH4_INT_CLEAR_WR_DATA_TO_Pos)
+#define DMA_CH4_INT_CLEAR_WR_DATA_TO                                DMA_CH4_INT_CLEAR_WR_DATA_TO_Msk
+#define DMA_CH4_INT_CLEAR_WR_ADDR_TO_Pos                            (11U)  /*!< Write address timeout */
+#define DMA_CH4_INT_CLEAR_WR_ADDR_TO_Msk                            (0x1UL << DMA_CH4_INT_CLEAR_WR_ADDR_TO_Pos)
+#define DMA_CH4_INT_CLEAR_WR_ADDR_TO                                DMA_CH4_INT_CLEAR_WR_ADDR_TO_Msk
+#define DMA_CH4_INT_CLEAR_WATCHDOG_Pos                              (12U)  /*!< Watchdog event */
+#define DMA_CH4_INT_CLEAR_WATCHDOG_Msk                              (0x1UL << DMA_CH4_INT_CLEAR_WATCHDOG_Pos)
+#define DMA_CH4_INT_CLEAR_WATCHDOG                                  DMA_CH4_INT_CLEAR_WATCHDOG_Msk
+
+/* Bit definitions for DMA_CH4_INT_ENABLE */
+#define DMA_CH4_INT_ENABLE_CMD_DONE_Pos                             (0U)  /*!< Command complete */
+#define DMA_CH4_INT_ENABLE_CMD_DONE_Msk                             (0x1UL << DMA_CH4_INT_ENABLE_CMD_DONE_Pos)
+#define DMA_CH4_INT_ENABLE_CMD_DONE                                 DMA_CH4_INT_ENABLE_CMD_DONE_Msk
+#define DMA_CH4_INT_ENABLE_RD_SLVERR_Pos                            (1U)  /*!< Read slave error */
+#define DMA_CH4_INT_ENABLE_RD_SLVERR_Msk                            (0x1UL << DMA_CH4_INT_ENABLE_RD_SLVERR_Pos)
+#define DMA_CH4_INT_ENABLE_RD_SLVERR                                DMA_CH4_INT_ENABLE_RD_SLVERR_Msk
+#define DMA_CH4_INT_ENABLE_WR_SLVERR_Pos                            (2U)  /*!< Write slave error */
+#define DMA_CH4_INT_ENABLE_WR_SLVERR_Msk                            (0x1UL << DMA_CH4_INT_ENABLE_WR_SLVERR_Pos)
+#define DMA_CH4_INT_ENABLE_WR_SLVERR                                DMA_CH4_INT_ENABLE_WR_SLVERR_Msk
+#define DMA_CH4_INT_ENABLE_RD_DECERR_Pos                            (3U)  /*!< Read decode error */
+#define DMA_CH4_INT_ENABLE_RD_DECERR_Msk                            (0x1UL << DMA_CH4_INT_ENABLE_RD_DECERR_Pos)
+#define DMA_CH4_INT_ENABLE_RD_DECERR                                DMA_CH4_INT_ENABLE_RD_DECERR_Msk
+#define DMA_CH4_INT_ENABLE_WR_DECERR_Pos                            (4U)  /*!< Write decode error */
+#define DMA_CH4_INT_ENABLE_WR_DECERR_Msk                            (0x1UL << DMA_CH4_INT_ENABLE_WR_DECERR_Pos)
+#define DMA_CH4_INT_ENABLE_WR_DECERR                                DMA_CH4_INT_ENABLE_WR_DECERR_Msk
+#define DMA_CH4_INT_ENABLE_FIFO_OVF_Pos                             (5U)  /*!< FIFO overflow */
+#define DMA_CH4_INT_ENABLE_FIFO_OVF_Msk                             (0x1UL << DMA_CH4_INT_ENABLE_FIFO_OVF_Pos)
+#define DMA_CH4_INT_ENABLE_FIFO_OVF                                 DMA_CH4_INT_ENABLE_FIFO_OVF_Msk
+#define DMA_CH4_INT_ENABLE_FIFO_UNF_Pos                             (6U)  /*!< FIFO underflow */
+#define DMA_CH4_INT_ENABLE_FIFO_UNF_Msk                             (0x1UL << DMA_CH4_INT_ENABLE_FIFO_UNF_Pos)
+#define DMA_CH4_INT_ENABLE_FIFO_UNF                                 DMA_CH4_INT_ENABLE_FIFO_UNF_Msk
+#define DMA_CH4_INT_ENABLE_RD_DATA_TO_Pos                           (7U)  /*!< Read data timeout */
+#define DMA_CH4_INT_ENABLE_RD_DATA_TO_Msk                           (0x1UL << DMA_CH4_INT_ENABLE_RD_DATA_TO_Pos)
+#define DMA_CH4_INT_ENABLE_RD_DATA_TO                               DMA_CH4_INT_ENABLE_RD_DATA_TO_Msk
+#define DMA_CH4_INT_ENABLE_RD_ADDR_TO_Pos                           (8U)  /*!< Read address timeout */
+#define DMA_CH4_INT_ENABLE_RD_ADDR_TO_Msk                           (0x1UL << DMA_CH4_INT_ENABLE_RD_ADDR_TO_Pos)
+#define DMA_CH4_INT_ENABLE_RD_ADDR_TO                               DMA_CH4_INT_ENABLE_RD_ADDR_TO_Msk
+#define DMA_CH4_INT_ENABLE_WR_RESP_TO_Pos                           (9U)  /*!< Write response timeout */
+#define DMA_CH4_INT_ENABLE_WR_RESP_TO_Msk                           (0x1UL << DMA_CH4_INT_ENABLE_WR_RESP_TO_Pos)
+#define DMA_CH4_INT_ENABLE_WR_RESP_TO                               DMA_CH4_INT_ENABLE_WR_RESP_TO_Msk
+#define DMA_CH4_INT_ENABLE_WR_DATA_TO_Pos                           (10U)  /*!< Write data timeout */
+#define DMA_CH4_INT_ENABLE_WR_DATA_TO_Msk                           (0x1UL << DMA_CH4_INT_ENABLE_WR_DATA_TO_Pos)
+#define DMA_CH4_INT_ENABLE_WR_DATA_TO                               DMA_CH4_INT_ENABLE_WR_DATA_TO_Msk
+#define DMA_CH4_INT_ENABLE_WR_ADDR_TO_Pos                           (11U)  /*!< Write address timeout */
+#define DMA_CH4_INT_ENABLE_WR_ADDR_TO_Msk                           (0x1UL << DMA_CH4_INT_ENABLE_WR_ADDR_TO_Pos)
+#define DMA_CH4_INT_ENABLE_WR_ADDR_TO                               DMA_CH4_INT_ENABLE_WR_ADDR_TO_Msk
+#define DMA_CH4_INT_ENABLE_WATCHDOG_Pos                             (12U)  /*!< Watchdog event */
+#define DMA_CH4_INT_ENABLE_WATCHDOG_Msk                             (0x1UL << DMA_CH4_INT_ENABLE_WATCHDOG_Pos)
+#define DMA_CH4_INT_ENABLE_WATCHDOG                                 DMA_CH4_INT_ENABLE_WATCHDOG_Msk
+
+/* Bit definitions for DMA_CH4_INT_STATUS */
+#define DMA_CH4_INT_STATUS_CMD_DONE_Pos                             (0U)  /*!< Command complete */
+#define DMA_CH4_INT_STATUS_CMD_DONE_Msk                             (0x1UL << DMA_CH4_INT_STATUS_CMD_DONE_Pos)
+#define DMA_CH4_INT_STATUS_CMD_DONE                                 DMA_CH4_INT_STATUS_CMD_DONE_Msk
+#define DMA_CH4_INT_STATUS_RD_SLVERR_Pos                            (1U)  /*!< Read slave error */
+#define DMA_CH4_INT_STATUS_RD_SLVERR_Msk                            (0x1UL << DMA_CH4_INT_STATUS_RD_SLVERR_Pos)
+#define DMA_CH4_INT_STATUS_RD_SLVERR                                DMA_CH4_INT_STATUS_RD_SLVERR_Msk
+#define DMA_CH4_INT_STATUS_WR_SLVERR_Pos                            (2U)  /*!< Write slave error */
+#define DMA_CH4_INT_STATUS_WR_SLVERR_Msk                            (0x1UL << DMA_CH4_INT_STATUS_WR_SLVERR_Pos)
+#define DMA_CH4_INT_STATUS_WR_SLVERR                                DMA_CH4_INT_STATUS_WR_SLVERR_Msk
+#define DMA_CH4_INT_STATUS_RD_DECERR_Pos                            (3U)  /*!< Read decode error */
+#define DMA_CH4_INT_STATUS_RD_DECERR_Msk                            (0x1UL << DMA_CH4_INT_STATUS_RD_DECERR_Pos)
+#define DMA_CH4_INT_STATUS_RD_DECERR                                DMA_CH4_INT_STATUS_RD_DECERR_Msk
+#define DMA_CH4_INT_STATUS_WR_DECERR_Pos                            (4U)  /*!< Write decode error */
+#define DMA_CH4_INT_STATUS_WR_DECERR_Msk                            (0x1UL << DMA_CH4_INT_STATUS_WR_DECERR_Pos)
+#define DMA_CH4_INT_STATUS_WR_DECERR                                DMA_CH4_INT_STATUS_WR_DECERR_Msk
+#define DMA_CH4_INT_STATUS_FIFO_OVF_Pos                             (5U)  /*!< FIFO overflow */
+#define DMA_CH4_INT_STATUS_FIFO_OVF_Msk                             (0x1UL << DMA_CH4_INT_STATUS_FIFO_OVF_Pos)
+#define DMA_CH4_INT_STATUS_FIFO_OVF                                 DMA_CH4_INT_STATUS_FIFO_OVF_Msk
+#define DMA_CH4_INT_STATUS_FIFO_UNF_Pos                             (6U)  /*!< FIFO underflow */
+#define DMA_CH4_INT_STATUS_FIFO_UNF_Msk                             (0x1UL << DMA_CH4_INT_STATUS_FIFO_UNF_Pos)
+#define DMA_CH4_INT_STATUS_FIFO_UNF                                 DMA_CH4_INT_STATUS_FIFO_UNF_Msk
+#define DMA_CH4_INT_STATUS_RD_DATA_TO_Pos                           (7U)  /*!< Read data timeout */
+#define DMA_CH4_INT_STATUS_RD_DATA_TO_Msk                           (0x1UL << DMA_CH4_INT_STATUS_RD_DATA_TO_Pos)
+#define DMA_CH4_INT_STATUS_RD_DATA_TO                               DMA_CH4_INT_STATUS_RD_DATA_TO_Msk
+#define DMA_CH4_INT_STATUS_RD_ADDR_TO_Pos                           (8U)  /*!< Read address timeout */
+#define DMA_CH4_INT_STATUS_RD_ADDR_TO_Msk                           (0x1UL << DMA_CH4_INT_STATUS_RD_ADDR_TO_Pos)
+#define DMA_CH4_INT_STATUS_RD_ADDR_TO                               DMA_CH4_INT_STATUS_RD_ADDR_TO_Msk
+#define DMA_CH4_INT_STATUS_WR_RESP_TO_Pos                           (9U)  /*!< Write response timeout */
+#define DMA_CH4_INT_STATUS_WR_RESP_TO_Msk                           (0x1UL << DMA_CH4_INT_STATUS_WR_RESP_TO_Pos)
+#define DMA_CH4_INT_STATUS_WR_RESP_TO                               DMA_CH4_INT_STATUS_WR_RESP_TO_Msk
+#define DMA_CH4_INT_STATUS_WR_DATA_TO_Pos                           (10U)  /*!< Write data timeout */
+#define DMA_CH4_INT_STATUS_WR_DATA_TO_Msk                           (0x1UL << DMA_CH4_INT_STATUS_WR_DATA_TO_Pos)
+#define DMA_CH4_INT_STATUS_WR_DATA_TO                               DMA_CH4_INT_STATUS_WR_DATA_TO_Msk
+#define DMA_CH4_INT_STATUS_WR_ADDR_TO_Pos                           (11U)  /*!< Write address timeout */
+#define DMA_CH4_INT_STATUS_WR_ADDR_TO_Msk                           (0x1UL << DMA_CH4_INT_STATUS_WR_ADDR_TO_Pos)
+#define DMA_CH4_INT_STATUS_WR_ADDR_TO                               DMA_CH4_INT_STATUS_WR_ADDR_TO_Msk
+#define DMA_CH4_INT_STATUS_WATCHDOG_Pos                             (12U)  /*!< Watchdog event */
+#define DMA_CH4_INT_STATUS_WATCHDOG_Msk                             (0x1UL << DMA_CH4_INT_STATUS_WATCHDOG_Pos)
+#define DMA_CH4_INT_STATUS_WATCHDOG                                 DMA_CH4_INT_STATUS_WATCHDOG_Msk
+
+/* Bit definitions for DMA_CH5_CMD_READ_ADDR */
+#define DMA_CH5_CMD_READ_ADDR_ADDR_Pos                              (0U)  /*!< Source address of first item */
+#define DMA_CH5_CMD_READ_ADDR_ADDR_Msk                              (0xFFFFFFFFUL << DMA_CH5_CMD_READ_ADDR_ADDR_Pos)
+#define DMA_CH5_CMD_READ_ADDR_ADDR                                  DMA_CH5_CMD_READ_ADDR_ADDR_Msk
+
+/* Bit definitions for DMA_CH5_CMD_WRITE_ADDR */
+#define DMA_CH5_CMD_WRITE_ADDR_ADDR_Pos                             (0U)  /*!< Destination address of first item */
+#define DMA_CH5_CMD_WRITE_ADDR_ADDR_Msk                             (0xFFFFFFFFUL << DMA_CH5_CMD_WRITE_ADDR_ADDR_Pos)
+#define DMA_CH5_CMD_WRITE_ADDR_ADDR                                 DMA_CH5_CMD_WRITE_ADDR_ADDR_Msk
+
+/* Bit definitions for DMA_CH5_CMD_TRANSFER_SIZE */
+#define DMA_CH5_CMD_TRANSFER_SIZE_SIZE_Pos                          (0U)  /*!< Transfer size */
+#define DMA_CH5_CMD_TRANSFER_SIZE_SIZE_Msk                          (0x3FFUL << DMA_CH5_CMD_TRANSFER_SIZE_SIZE_Pos)
+#define DMA_CH5_CMD_TRANSFER_SIZE_SIZE                              DMA_CH5_CMD_TRANSFER_SIZE_SIZE_Msk
+
+/* Bit definitions for DMA_CH5_CMD_CONTROL */
+#define DMA_CH5_CMD_CONTROL_CMD_SET_INT_Pos                         (0U)  /*!< Enable command completion event in CMD_DONE */
+#define DMA_CH5_CMD_CONTROL_CMD_SET_INT_Msk                         (0x1UL << DMA_CH5_CMD_CONTROL_CMD_SET_INT_Pos)
+#define DMA_CH5_CMD_CONTROL_CMD_SET_INT                             DMA_CH5_CMD_CONTROL_CMD_SET_INT_Msk
+#define DMA_CH5_CMD_CONTROL_CMD_LAST_Pos                            (1U)  /*!< Last command in sequence (set 1 for single command) */
+#define DMA_CH5_CMD_CONTROL_CMD_LAST_Msk                            (0x1UL << DMA_CH5_CMD_CONTROL_CMD_LAST_Pos)
+#define DMA_CH5_CMD_CONTROL_CMD_LAST                                DMA_CH5_CMD_CONTROL_CMD_LAST_Msk
+#define DMA_CH5_CMD_CONTROL_NEXT_COMMAND_ADDR_Pos                   (2U)  /*!< Bits [31:2] of next command address (word-aligned) */
+#define DMA_CH5_CMD_CONTROL_NEXT_COMMAND_ADDR_Msk                   (0x3FFFFFFFUL << DMA_CH5_CMD_CONTROL_NEXT_COMMAND_ADDR_Pos)
+#define DMA_CH5_CMD_CONTROL_NEXT_COMMAND_ADDR                       DMA_CH5_CMD_CONTROL_NEXT_COMMAND_ADDR_Msk
+
+/* Bit definitions for DMA_CH5_READ_CONFIG */
+#define DMA_CH5_READ_CONFIG_BURST_SIZE_Pos                          (0U)  /*!< Burst size in bytes */
+#define DMA_CH5_READ_CONFIG_BURST_SIZE_Msk                          (0x7FUL << DMA_CH5_READ_CONFIG_BURST_SIZE_Pos)
+#define DMA_CH5_READ_CONFIG_BURST_SIZE                              DMA_CH5_READ_CONFIG_BURST_SIZE_Msk
+#define DMA_CH5_READ_CONFIG_TOKEN_COUNT_Pos                         (16U)  /*!< Token count */
+#define DMA_CH5_READ_CONFIG_TOKEN_COUNT_Msk                         (0x3FUL << DMA_CH5_READ_CONFIG_TOKEN_COUNT_Pos)
+#define DMA_CH5_READ_CONFIG_TOKEN_COUNT                             DMA_CH5_READ_CONFIG_TOKEN_COUNT_Msk
+#define DMA_CH5_READ_CONFIG_OUTSTANDING_LIMIT_Pos                   (24U)  /*!< Outstanding limit */
+#define DMA_CH5_READ_CONFIG_OUTSTANDING_LIMIT_Msk                   (0xFUL << DMA_CH5_READ_CONFIG_OUTSTANDING_LIMIT_Pos)
+#define DMA_CH5_READ_CONFIG_OUTSTANDING_LIMIT                       DMA_CH5_READ_CONFIG_OUTSTANDING_LIMIT_Msk
+#define DMA_CH5_READ_CONFIG_OUTSTANDING_EN_Pos                      (30U)  /*!< Enable outstanding transactions */
+#define DMA_CH5_READ_CONFIG_OUTSTANDING_EN_Msk                      (0x1UL << DMA_CH5_READ_CONFIG_OUTSTANDING_EN_Pos)
+#define DMA_CH5_READ_CONFIG_OUTSTANDING_EN                          DMA_CH5_READ_CONFIG_OUTSTANDING_EN_Msk
+#define DMA_CH5_READ_CONFIG_ADDR_INC_Pos                            (31U)  /*!< Increment address */
+#define DMA_CH5_READ_CONFIG_ADDR_INC_Msk                            (0x1UL << DMA_CH5_READ_CONFIG_ADDR_INC_Pos)
+#define DMA_CH5_READ_CONFIG_ADDR_INC                                DMA_CH5_READ_CONFIG_ADDR_INC_Msk
+
+/* Bit definitions for DMA_CH5_WRITE_CONFIG */
+#define DMA_CH5_WRITE_CONFIG_BURST_SIZE_Pos                         (0U)  /*!< Burst size in bytes */
+#define DMA_CH5_WRITE_CONFIG_BURST_SIZE_Msk                         (0x7FUL << DMA_CH5_WRITE_CONFIG_BURST_SIZE_Pos)
+#define DMA_CH5_WRITE_CONFIG_BURST_SIZE                             DMA_CH5_WRITE_CONFIG_BURST_SIZE_Msk
+#define DMA_CH5_WRITE_CONFIG_TOKEN_COUNT_Pos                        (16U)  /*!< Token count */
+#define DMA_CH5_WRITE_CONFIG_TOKEN_COUNT_Msk                        (0x3FUL << DMA_CH5_WRITE_CONFIG_TOKEN_COUNT_Pos)
+#define DMA_CH5_WRITE_CONFIG_TOKEN_COUNT                            DMA_CH5_WRITE_CONFIG_TOKEN_COUNT_Msk
+#define DMA_CH5_WRITE_CONFIG_OUTSTANDING_LIMIT_Pos                  (24U)  /*!< Outstanding limit */
+#define DMA_CH5_WRITE_CONFIG_OUTSTANDING_LIMIT_Msk                  (0xFUL << DMA_CH5_WRITE_CONFIG_OUTSTANDING_LIMIT_Pos)
+#define DMA_CH5_WRITE_CONFIG_OUTSTANDING_LIMIT                      DMA_CH5_WRITE_CONFIG_OUTSTANDING_LIMIT_Msk
+#define DMA_CH5_WRITE_CONFIG_OUTSTANDING_EN_Pos                     (30U)  /*!< Enable outstanding transactions */
+#define DMA_CH5_WRITE_CONFIG_OUTSTANDING_EN_Msk                     (0x1UL << DMA_CH5_WRITE_CONFIG_OUTSTANDING_EN_Pos)
+#define DMA_CH5_WRITE_CONFIG_OUTSTANDING_EN                         DMA_CH5_WRITE_CONFIG_OUTSTANDING_EN_Msk
+#define DMA_CH5_WRITE_CONFIG_ADDR_INC_Pos                           (31U)  /*!< Increment address */
+#define DMA_CH5_WRITE_CONFIG_ADDR_INC_Msk                           (0x1UL << DMA_CH5_WRITE_CONFIG_ADDR_INC_Pos)
+#define DMA_CH5_WRITE_CONFIG_ADDR_INC                               DMA_CH5_WRITE_CONFIG_ADDR_INC_Msk
+
+/* Bit definitions for DMA_CH5_MODE_CONFIG */
+#define DMA_CH5_MODE_CONFIG_END_SWAP_Pos                            (28U)  /*!< Endianness swap mode */
+#define DMA_CH5_MODE_CONFIG_END_SWAP_Msk                            (0x3UL << DMA_CH5_MODE_CONFIG_END_SWAP_Pos)
+#define DMA_CH5_MODE_CONFIG_END_SWAP                                DMA_CH5_MODE_CONFIG_END_SWAP_Msk
+
+/* Bit definitions for DMA_CH5_PERIPHERAL_CONFIG */
+#define DMA_CH5_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Pos                 (0U)  /*!< Read peripheral ID */
+#define DMA_CH5_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Msk                 (0x1FUL << DMA_CH5_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Pos)
+#define DMA_CH5_PERIPHERAL_CONFIG_RD_PERIPH_NUM                     DMA_CH5_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Msk
+#define DMA_CH5_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Pos               (8U)  /*!< Read request delay */
+#define DMA_CH5_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Msk               (0x7UL << DMA_CH5_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Pos)
+#define DMA_CH5_PERIPHERAL_CONFIG_RD_PERIPH_DELAY                   DMA_CH5_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Msk
+#define DMA_CH5_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Pos                 (16U)  /*!< Write peripheral ID */
+#define DMA_CH5_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Msk                 (0x1FUL << DMA_CH5_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Pos)
+#define DMA_CH5_PERIPHERAL_CONFIG_WR_PERIPH_NUM                     DMA_CH5_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Msk
+#define DMA_CH5_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Pos               (24U)  /*!< Write request delay */
+#define DMA_CH5_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Msk               (0x7UL << DMA_CH5_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Pos)
+#define DMA_CH5_PERIPHERAL_CONFIG_WR_PERIPH_DELAY                   DMA_CH5_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Msk
+
+/* Bit definitions for DMA_CH5_AXI_ATTR */
+#define DMA_CH5_AXI_ATTR_RD_CACHE_Pos                               (0U)  /*!< Read cache attribute */
+#define DMA_CH5_AXI_ATTR_RD_CACHE_Msk                               (0xFUL << DMA_CH5_AXI_ATTR_RD_CACHE_Pos)
+#define DMA_CH5_AXI_ATTR_RD_CACHE                                   DMA_CH5_AXI_ATTR_RD_CACHE_Msk
+#define DMA_CH5_AXI_ATTR_RD_PROT_Pos                                (4U)  /*!< Read protection attribute */
+#define DMA_CH5_AXI_ATTR_RD_PROT_Msk                                (0x3UL << DMA_CH5_AXI_ATTR_RD_PROT_Pos)
+#define DMA_CH5_AXI_ATTR_RD_PROT                                    DMA_CH5_AXI_ATTR_RD_PROT_Msk
+#define DMA_CH5_AXI_ATTR_RD_OVERRIDE_EN_Pos                         (7U)  /*!< Override read attributes */
+#define DMA_CH5_AXI_ATTR_RD_OVERRIDE_EN_Msk                         (0x1UL << DMA_CH5_AXI_ATTR_RD_OVERRIDE_EN_Pos)
+#define DMA_CH5_AXI_ATTR_RD_OVERRIDE_EN                             DMA_CH5_AXI_ATTR_RD_OVERRIDE_EN_Msk
+#define DMA_CH5_AXI_ATTR_WR_CACHE_Pos                               (8U)  /*!< Write cache attribute */
+#define DMA_CH5_AXI_ATTR_WR_CACHE_Msk                               (0xFUL << DMA_CH5_AXI_ATTR_WR_CACHE_Pos)
+#define DMA_CH5_AXI_ATTR_WR_CACHE                                   DMA_CH5_AXI_ATTR_WR_CACHE_Msk
+#define DMA_CH5_AXI_ATTR_WR_PROT_Pos                                (12U)  /*!< Write protection attribute */
+#define DMA_CH5_AXI_ATTR_WR_PROT_Msk                                (0x3UL << DMA_CH5_AXI_ATTR_WR_PROT_Pos)
+#define DMA_CH5_AXI_ATTR_WR_PROT                                    DMA_CH5_AXI_ATTR_WR_PROT_Msk
+#define DMA_CH5_AXI_ATTR_WR_OVERRIDE_EN_Pos                         (15U)  /*!< Override write attributes */
+#define DMA_CH5_AXI_ATTR_WR_OVERRIDE_EN_Msk                         (0x1UL << DMA_CH5_AXI_ATTR_WR_OVERRIDE_EN_Pos)
+#define DMA_CH5_AXI_ATTR_WR_OVERRIDE_EN                             DMA_CH5_AXI_ATTR_WR_OVERRIDE_EN_Msk
+
+/* Bit definitions for DMA_CH5_RESTRICTION_STATUS */
+#define DMA_CH5_RESTRICTION_STATUS_SOURCE_FULL_FIFO_BURST_OK_Pos    (0U)  /*!< Source address permits full-FIFO burst */
+#define DMA_CH5_RESTRICTION_STATUS_SOURCE_FULL_FIFO_BURST_OK_Msk    (0x1UL << DMA_CH5_RESTRICTION_STATUS_SOURCE_FULL_FIFO_BURST_OK_Pos)
+#define DMA_CH5_RESTRICTION_STATUS_SOURCE_FULL_FIFO_BURST_OK        DMA_CH5_RESTRICTION_STATUS_SOURCE_FULL_FIFO_BURST_OK_Msk
+#define DMA_CH5_RESTRICTION_STATUS_DEST_FULL_FIFO_BURST_OK_Pos      (1U)  /*!< Destination address permits full-FIFO burst */
+#define DMA_CH5_RESTRICTION_STATUS_DEST_FULL_FIFO_BURST_OK_Msk      (0x1UL << DMA_CH5_RESTRICTION_STATUS_DEST_FULL_FIFO_BURST_OK_Pos)
+#define DMA_CH5_RESTRICTION_STATUS_DEST_FULL_FIFO_BURST_OK          DMA_CH5_RESTRICTION_STATUS_DEST_FULL_FIFO_BURST_OK_Msk
+#define DMA_CH5_RESTRICTION_STATUS_BOTH_FULL_FIFO_BURST_OK_Pos      (2U)  /*!< Both endpoints permit full-FIFO burst */
+#define DMA_CH5_RESTRICTION_STATUS_BOTH_FULL_FIFO_BURST_OK_Msk      (0x1UL << DMA_CH5_RESTRICTION_STATUS_BOTH_FULL_FIFO_BURST_OK_Pos)
+#define DMA_CH5_RESTRICTION_STATUS_BOTH_FULL_FIFO_BURST_OK          DMA_CH5_RESTRICTION_STATUS_BOTH_FULL_FIFO_BURST_OK_Msk
+#define DMA_CH5_RESTRICTION_STATUS_RD_MULTI_PENDING_ACTIVE_Pos      (5U)  /*!< Read multiple-pending mode active */
+#define DMA_CH5_RESTRICTION_STATUS_RD_MULTI_PENDING_ACTIVE_Msk      (0x1UL << DMA_CH5_RESTRICTION_STATUS_RD_MULTI_PENDING_ACTIVE_Pos)
+#define DMA_CH5_RESTRICTION_STATUS_RD_MULTI_PENDING_ACTIVE          DMA_CH5_RESTRICTION_STATUS_RD_MULTI_PENDING_ACTIVE_Msk
+#define DMA_CH5_RESTRICTION_STATUS_WR_MULTI_PENDING_ACTIVE_Pos      (6U)  /*!< Write multiple-pending mode active */
+#define DMA_CH5_RESTRICTION_STATUS_WR_MULTI_PENDING_ACTIVE_Msk      (0x1UL << DMA_CH5_RESTRICTION_STATUS_WR_MULTI_PENDING_ACTIVE_Pos)
+#define DMA_CH5_RESTRICTION_STATUS_WR_MULTI_PENDING_ACTIVE          DMA_CH5_RESTRICTION_STATUS_WR_MULTI_PENDING_ACTIVE_Msk
+#define DMA_CH5_RESTRICTION_STATUS_M2M_ACTIVE_Pos                   (8U)  /*!< Memory-to-memory configuration active */
+#define DMA_CH5_RESTRICTION_STATUS_M2M_ACTIVE_Msk                   (0x1UL << DMA_CH5_RESTRICTION_STATUS_M2M_ACTIVE_Pos)
+#define DMA_CH5_RESTRICTION_STATUS_M2M_ACTIVE                       DMA_CH5_RESTRICTION_STATUS_M2M_ACTIVE_Msk
+
+/* Bit definitions for DMA_CH5_FIFO_STATUS */
+#define DMA_CH5_FIFO_STATUS_READ_RESERVATION_CAPACITY_Pos           (0U)  /*!< Free buffer space in bytes excluding reserved reads */
+#define DMA_CH5_FIFO_STATUS_READ_RESERVATION_CAPACITY_Msk           (0x3FUL << DMA_CH5_FIFO_STATUS_READ_RESERVATION_CAPACITY_Pos)
+#define DMA_CH5_FIFO_STATUS_READ_RESERVATION_CAPACITY               DMA_CH5_FIFO_STATUS_READ_RESERVATION_CAPACITY_Msk
+#define DMA_CH5_FIFO_STATUS_WRITE_UNASSIGNED_CAPACITY_Pos           (16U)  /*!< Received bytes not yet assigned to a write command */
+#define DMA_CH5_FIFO_STATUS_WRITE_UNASSIGNED_CAPACITY_Msk           (0x3FUL << DMA_CH5_FIFO_STATUS_WRITE_UNASSIGNED_CAPACITY_Pos)
+#define DMA_CH5_FIFO_STATUS_WRITE_UNASSIGNED_CAPACITY               DMA_CH5_FIFO_STATUS_WRITE_UNASSIGNED_CAPACITY_Msk
+
+/* Bit definitions for DMA_CH5_OUTSTANDING_STATUS */
+#define DMA_CH5_OUTSTANDING_STATUS_AR_ACCEPTED_PENDING_Pos          (0U)  /*!< Accepted read transactions pending completion */
+#define DMA_CH5_OUTSTANDING_STATUS_AR_ACCEPTED_PENDING_Msk          (0xFUL << DMA_CH5_OUTSTANDING_STATUS_AR_ACCEPTED_PENDING_Pos)
+#define DMA_CH5_OUTSTANDING_STATUS_AR_ACCEPTED_PENDING              DMA_CH5_OUTSTANDING_STATUS_AR_ACCEPTED_PENDING_Msk
+#define DMA_CH5_OUTSTANDING_STATUS_AW_ACCEPTED_PENDING_Pos          (8U)  /*!< Accepted write transactions pending response */
+#define DMA_CH5_OUTSTANDING_STATUS_AW_ACCEPTED_PENDING_Msk          (0xFUL << DMA_CH5_OUTSTANDING_STATUS_AW_ACCEPTED_PENDING_Pos)
+#define DMA_CH5_OUTSTANDING_STATUS_AW_ACCEPTED_PENDING              DMA_CH5_OUTSTANDING_STATUS_AW_ACCEPTED_PENDING_Msk
+
+/* Bit definitions for DMA_CH5_ENABLE */
+#define DMA_CH5_ENABLE_EN_Pos                                       (0U)  /*!< Enable channel */
+#define DMA_CH5_ENABLE_EN_Msk                                       (0x1UL << DMA_CH5_ENABLE_EN_Pos)
+#define DMA_CH5_ENABLE_EN                                           DMA_CH5_ENABLE_EN_Msk
+
+/* Bit definitions for DMA_CH5_START */
+#define DMA_CH5_START_START_Pos                                     (0U)  /*!< Start pulse */
+#define DMA_CH5_START_START_Msk                                     (0x1UL << DMA_CH5_START_START_Pos)
+#define DMA_CH5_START_START                                         DMA_CH5_START_START_Msk
+
+/* Bit definitions for DMA_CH5_ACTIVE_STATUS */
+#define DMA_CH5_ACTIVE_STATUS_READ_ACTIVE_Pos                       (0U)  /*!< Read side active */
+#define DMA_CH5_ACTIVE_STATUS_READ_ACTIVE_Msk                       (0x1UL << DMA_CH5_ACTIVE_STATUS_READ_ACTIVE_Pos)
+#define DMA_CH5_ACTIVE_STATUS_READ_ACTIVE                           DMA_CH5_ACTIVE_STATUS_READ_ACTIVE_Msk
+#define DMA_CH5_ACTIVE_STATUS_WRITE_ACTIVE_Pos                      (1U)  /*!< Write side active */
+#define DMA_CH5_ACTIVE_STATUS_WRITE_ACTIVE_Msk                      (0x1UL << DMA_CH5_ACTIVE_STATUS_WRITE_ACTIVE_Pos)
+#define DMA_CH5_ACTIVE_STATUS_WRITE_ACTIVE                          DMA_CH5_ACTIVE_STATUS_WRITE_ACTIVE_Msk
+
+/* Bit definitions for DMA_CH5_TRANSFER_COUNT */
+#define DMA_CH5_TRANSFER_COUNT_COMMAND_COUNT_Pos                    (0U)  /*!< Completed commands */
+#define DMA_CH5_TRANSFER_COUNT_COMMAND_COUNT_Msk                    (0xFFFUL << DMA_CH5_TRANSFER_COUNT_COMMAND_COUNT_Pos)
+#define DMA_CH5_TRANSFER_COUNT_COMMAND_COUNT                        DMA_CH5_TRANSFER_COUNT_COMMAND_COUNT_Msk
+#define DMA_CH5_TRANSFER_COUNT_PENDING_COUNT_Pos                    (16U)  /*!< Pending events */
+#define DMA_CH5_TRANSFER_COUNT_PENDING_COUNT_Msk                    (0xFUL << DMA_CH5_TRANSFER_COUNT_PENDING_COUNT_Pos)
+#define DMA_CH5_TRANSFER_COUNT_PENDING_COUNT                        DMA_CH5_TRANSFER_COUNT_PENDING_COUNT_Msk
+
+/* Bit definitions for DMA_CH5_INT_RAW_STATUS */
+#define DMA_CH5_INT_RAW_STATUS_CMD_DONE_Pos                         (0U)  /*!< Command complete */
+#define DMA_CH5_INT_RAW_STATUS_CMD_DONE_Msk                         (0x1UL << DMA_CH5_INT_RAW_STATUS_CMD_DONE_Pos)
+#define DMA_CH5_INT_RAW_STATUS_CMD_DONE                             DMA_CH5_INT_RAW_STATUS_CMD_DONE_Msk
+#define DMA_CH5_INT_RAW_STATUS_RD_SLVERR_Pos                        (1U)  /*!< Read slave error */
+#define DMA_CH5_INT_RAW_STATUS_RD_SLVERR_Msk                        (0x1UL << DMA_CH5_INT_RAW_STATUS_RD_SLVERR_Pos)
+#define DMA_CH5_INT_RAW_STATUS_RD_SLVERR                            DMA_CH5_INT_RAW_STATUS_RD_SLVERR_Msk
+#define DMA_CH5_INT_RAW_STATUS_WR_SLVERR_Pos                        (2U)  /*!< Write slave error */
+#define DMA_CH5_INT_RAW_STATUS_WR_SLVERR_Msk                        (0x1UL << DMA_CH5_INT_RAW_STATUS_WR_SLVERR_Pos)
+#define DMA_CH5_INT_RAW_STATUS_WR_SLVERR                            DMA_CH5_INT_RAW_STATUS_WR_SLVERR_Msk
+#define DMA_CH5_INT_RAW_STATUS_RD_DECERR_Pos                        (3U)  /*!< Read decode error */
+#define DMA_CH5_INT_RAW_STATUS_RD_DECERR_Msk                        (0x1UL << DMA_CH5_INT_RAW_STATUS_RD_DECERR_Pos)
+#define DMA_CH5_INT_RAW_STATUS_RD_DECERR                            DMA_CH5_INT_RAW_STATUS_RD_DECERR_Msk
+#define DMA_CH5_INT_RAW_STATUS_WR_DECERR_Pos                        (4U)  /*!< Write decode error */
+#define DMA_CH5_INT_RAW_STATUS_WR_DECERR_Msk                        (0x1UL << DMA_CH5_INT_RAW_STATUS_WR_DECERR_Pos)
+#define DMA_CH5_INT_RAW_STATUS_WR_DECERR                            DMA_CH5_INT_RAW_STATUS_WR_DECERR_Msk
+#define DMA_CH5_INT_RAW_STATUS_FIFO_OVF_Pos                         (5U)  /*!< FIFO overflow */
+#define DMA_CH5_INT_RAW_STATUS_FIFO_OVF_Msk                         (0x1UL << DMA_CH5_INT_RAW_STATUS_FIFO_OVF_Pos)
+#define DMA_CH5_INT_RAW_STATUS_FIFO_OVF                             DMA_CH5_INT_RAW_STATUS_FIFO_OVF_Msk
+#define DMA_CH5_INT_RAW_STATUS_FIFO_UNF_Pos                         (6U)  /*!< FIFO underflow */
+#define DMA_CH5_INT_RAW_STATUS_FIFO_UNF_Msk                         (0x1UL << DMA_CH5_INT_RAW_STATUS_FIFO_UNF_Pos)
+#define DMA_CH5_INT_RAW_STATUS_FIFO_UNF                             DMA_CH5_INT_RAW_STATUS_FIFO_UNF_Msk
+#define DMA_CH5_INT_RAW_STATUS_RD_DATA_TO_Pos                       (7U)  /*!< Read data timeout */
+#define DMA_CH5_INT_RAW_STATUS_RD_DATA_TO_Msk                       (0x1UL << DMA_CH5_INT_RAW_STATUS_RD_DATA_TO_Pos)
+#define DMA_CH5_INT_RAW_STATUS_RD_DATA_TO                           DMA_CH5_INT_RAW_STATUS_RD_DATA_TO_Msk
+#define DMA_CH5_INT_RAW_STATUS_RD_ADDR_TO_Pos                       (8U)  /*!< Read address timeout */
+#define DMA_CH5_INT_RAW_STATUS_RD_ADDR_TO_Msk                       (0x1UL << DMA_CH5_INT_RAW_STATUS_RD_ADDR_TO_Pos)
+#define DMA_CH5_INT_RAW_STATUS_RD_ADDR_TO                           DMA_CH5_INT_RAW_STATUS_RD_ADDR_TO_Msk
+#define DMA_CH5_INT_RAW_STATUS_WR_RESP_TO_Pos                       (9U)  /*!< Write response timeout */
+#define DMA_CH5_INT_RAW_STATUS_WR_RESP_TO_Msk                       (0x1UL << DMA_CH5_INT_RAW_STATUS_WR_RESP_TO_Pos)
+#define DMA_CH5_INT_RAW_STATUS_WR_RESP_TO                           DMA_CH5_INT_RAW_STATUS_WR_RESP_TO_Msk
+#define DMA_CH5_INT_RAW_STATUS_WR_DATA_TO_Pos                       (10U)  /*!< Write data timeout */
+#define DMA_CH5_INT_RAW_STATUS_WR_DATA_TO_Msk                       (0x1UL << DMA_CH5_INT_RAW_STATUS_WR_DATA_TO_Pos)
+#define DMA_CH5_INT_RAW_STATUS_WR_DATA_TO                           DMA_CH5_INT_RAW_STATUS_WR_DATA_TO_Msk
+#define DMA_CH5_INT_RAW_STATUS_WR_ADDR_TO_Pos                       (11U)  /*!< Write address timeout */
+#define DMA_CH5_INT_RAW_STATUS_WR_ADDR_TO_Msk                       (0x1UL << DMA_CH5_INT_RAW_STATUS_WR_ADDR_TO_Pos)
+#define DMA_CH5_INT_RAW_STATUS_WR_ADDR_TO                           DMA_CH5_INT_RAW_STATUS_WR_ADDR_TO_Msk
+#define DMA_CH5_INT_RAW_STATUS_WATCHDOG_Pos                         (12U)  /*!< Watchdog event */
+#define DMA_CH5_INT_RAW_STATUS_WATCHDOG_Msk                         (0x1UL << DMA_CH5_INT_RAW_STATUS_WATCHDOG_Pos)
+#define DMA_CH5_INT_RAW_STATUS_WATCHDOG                             DMA_CH5_INT_RAW_STATUS_WATCHDOG_Msk
+
+/* Bit definitions for DMA_CH5_INT_CLEAR */
+#define DMA_CH5_INT_CLEAR_CMD_DONE_Pos                              (0U)  /*!< Command complete */
+#define DMA_CH5_INT_CLEAR_CMD_DONE_Msk                              (0x1UL << DMA_CH5_INT_CLEAR_CMD_DONE_Pos)
+#define DMA_CH5_INT_CLEAR_CMD_DONE                                  DMA_CH5_INT_CLEAR_CMD_DONE_Msk
+#define DMA_CH5_INT_CLEAR_RD_SLVERR_Pos                             (1U)  /*!< Read slave error */
+#define DMA_CH5_INT_CLEAR_RD_SLVERR_Msk                             (0x1UL << DMA_CH5_INT_CLEAR_RD_SLVERR_Pos)
+#define DMA_CH5_INT_CLEAR_RD_SLVERR                                 DMA_CH5_INT_CLEAR_RD_SLVERR_Msk
+#define DMA_CH5_INT_CLEAR_WR_SLVERR_Pos                             (2U)  /*!< Write slave error */
+#define DMA_CH5_INT_CLEAR_WR_SLVERR_Msk                             (0x1UL << DMA_CH5_INT_CLEAR_WR_SLVERR_Pos)
+#define DMA_CH5_INT_CLEAR_WR_SLVERR                                 DMA_CH5_INT_CLEAR_WR_SLVERR_Msk
+#define DMA_CH5_INT_CLEAR_RD_DECERR_Pos                             (3U)  /*!< Read decode error */
+#define DMA_CH5_INT_CLEAR_RD_DECERR_Msk                             (0x1UL << DMA_CH5_INT_CLEAR_RD_DECERR_Pos)
+#define DMA_CH5_INT_CLEAR_RD_DECERR                                 DMA_CH5_INT_CLEAR_RD_DECERR_Msk
+#define DMA_CH5_INT_CLEAR_WR_DECERR_Pos                             (4U)  /*!< Write decode error */
+#define DMA_CH5_INT_CLEAR_WR_DECERR_Msk                             (0x1UL << DMA_CH5_INT_CLEAR_WR_DECERR_Pos)
+#define DMA_CH5_INT_CLEAR_WR_DECERR                                 DMA_CH5_INT_CLEAR_WR_DECERR_Msk
+#define DMA_CH5_INT_CLEAR_FIFO_OVF_Pos                              (5U)  /*!< FIFO overflow */
+#define DMA_CH5_INT_CLEAR_FIFO_OVF_Msk                              (0x1UL << DMA_CH5_INT_CLEAR_FIFO_OVF_Pos)
+#define DMA_CH5_INT_CLEAR_FIFO_OVF                                  DMA_CH5_INT_CLEAR_FIFO_OVF_Msk
+#define DMA_CH5_INT_CLEAR_FIFO_UNF_Pos                              (6U)  /*!< FIFO underflow */
+#define DMA_CH5_INT_CLEAR_FIFO_UNF_Msk                              (0x1UL << DMA_CH5_INT_CLEAR_FIFO_UNF_Pos)
+#define DMA_CH5_INT_CLEAR_FIFO_UNF                                  DMA_CH5_INT_CLEAR_FIFO_UNF_Msk
+#define DMA_CH5_INT_CLEAR_RD_DATA_TO_Pos                            (7U)  /*!< Read data timeout */
+#define DMA_CH5_INT_CLEAR_RD_DATA_TO_Msk                            (0x1UL << DMA_CH5_INT_CLEAR_RD_DATA_TO_Pos)
+#define DMA_CH5_INT_CLEAR_RD_DATA_TO                                DMA_CH5_INT_CLEAR_RD_DATA_TO_Msk
+#define DMA_CH5_INT_CLEAR_RD_ADDR_TO_Pos                            (8U)  /*!< Read address timeout */
+#define DMA_CH5_INT_CLEAR_RD_ADDR_TO_Msk                            (0x1UL << DMA_CH5_INT_CLEAR_RD_ADDR_TO_Pos)
+#define DMA_CH5_INT_CLEAR_RD_ADDR_TO                                DMA_CH5_INT_CLEAR_RD_ADDR_TO_Msk
+#define DMA_CH5_INT_CLEAR_WR_RESP_TO_Pos                            (9U)  /*!< Write response timeout */
+#define DMA_CH5_INT_CLEAR_WR_RESP_TO_Msk                            (0x1UL << DMA_CH5_INT_CLEAR_WR_RESP_TO_Pos)
+#define DMA_CH5_INT_CLEAR_WR_RESP_TO                                DMA_CH5_INT_CLEAR_WR_RESP_TO_Msk
+#define DMA_CH5_INT_CLEAR_WR_DATA_TO_Pos                            (10U)  /*!< Write data timeout */
+#define DMA_CH5_INT_CLEAR_WR_DATA_TO_Msk                            (0x1UL << DMA_CH5_INT_CLEAR_WR_DATA_TO_Pos)
+#define DMA_CH5_INT_CLEAR_WR_DATA_TO                                DMA_CH5_INT_CLEAR_WR_DATA_TO_Msk
+#define DMA_CH5_INT_CLEAR_WR_ADDR_TO_Pos                            (11U)  /*!< Write address timeout */
+#define DMA_CH5_INT_CLEAR_WR_ADDR_TO_Msk                            (0x1UL << DMA_CH5_INT_CLEAR_WR_ADDR_TO_Pos)
+#define DMA_CH5_INT_CLEAR_WR_ADDR_TO                                DMA_CH5_INT_CLEAR_WR_ADDR_TO_Msk
+#define DMA_CH5_INT_CLEAR_WATCHDOG_Pos                              (12U)  /*!< Watchdog event */
+#define DMA_CH5_INT_CLEAR_WATCHDOG_Msk                              (0x1UL << DMA_CH5_INT_CLEAR_WATCHDOG_Pos)
+#define DMA_CH5_INT_CLEAR_WATCHDOG                                  DMA_CH5_INT_CLEAR_WATCHDOG_Msk
+
+/* Bit definitions for DMA_CH5_INT_ENABLE */
+#define DMA_CH5_INT_ENABLE_CMD_DONE_Pos                             (0U)  /*!< Command complete */
+#define DMA_CH5_INT_ENABLE_CMD_DONE_Msk                             (0x1UL << DMA_CH5_INT_ENABLE_CMD_DONE_Pos)
+#define DMA_CH5_INT_ENABLE_CMD_DONE                                 DMA_CH5_INT_ENABLE_CMD_DONE_Msk
+#define DMA_CH5_INT_ENABLE_RD_SLVERR_Pos                            (1U)  /*!< Read slave error */
+#define DMA_CH5_INT_ENABLE_RD_SLVERR_Msk                            (0x1UL << DMA_CH5_INT_ENABLE_RD_SLVERR_Pos)
+#define DMA_CH5_INT_ENABLE_RD_SLVERR                                DMA_CH5_INT_ENABLE_RD_SLVERR_Msk
+#define DMA_CH5_INT_ENABLE_WR_SLVERR_Pos                            (2U)  /*!< Write slave error */
+#define DMA_CH5_INT_ENABLE_WR_SLVERR_Msk                            (0x1UL << DMA_CH5_INT_ENABLE_WR_SLVERR_Pos)
+#define DMA_CH5_INT_ENABLE_WR_SLVERR                                DMA_CH5_INT_ENABLE_WR_SLVERR_Msk
+#define DMA_CH5_INT_ENABLE_RD_DECERR_Pos                            (3U)  /*!< Read decode error */
+#define DMA_CH5_INT_ENABLE_RD_DECERR_Msk                            (0x1UL << DMA_CH5_INT_ENABLE_RD_DECERR_Pos)
+#define DMA_CH5_INT_ENABLE_RD_DECERR                                DMA_CH5_INT_ENABLE_RD_DECERR_Msk
+#define DMA_CH5_INT_ENABLE_WR_DECERR_Pos                            (4U)  /*!< Write decode error */
+#define DMA_CH5_INT_ENABLE_WR_DECERR_Msk                            (0x1UL << DMA_CH5_INT_ENABLE_WR_DECERR_Pos)
+#define DMA_CH5_INT_ENABLE_WR_DECERR                                DMA_CH5_INT_ENABLE_WR_DECERR_Msk
+#define DMA_CH5_INT_ENABLE_FIFO_OVF_Pos                             (5U)  /*!< FIFO overflow */
+#define DMA_CH5_INT_ENABLE_FIFO_OVF_Msk                             (0x1UL << DMA_CH5_INT_ENABLE_FIFO_OVF_Pos)
+#define DMA_CH5_INT_ENABLE_FIFO_OVF                                 DMA_CH5_INT_ENABLE_FIFO_OVF_Msk
+#define DMA_CH5_INT_ENABLE_FIFO_UNF_Pos                             (6U)  /*!< FIFO underflow */
+#define DMA_CH5_INT_ENABLE_FIFO_UNF_Msk                             (0x1UL << DMA_CH5_INT_ENABLE_FIFO_UNF_Pos)
+#define DMA_CH5_INT_ENABLE_FIFO_UNF                                 DMA_CH5_INT_ENABLE_FIFO_UNF_Msk
+#define DMA_CH5_INT_ENABLE_RD_DATA_TO_Pos                           (7U)  /*!< Read data timeout */
+#define DMA_CH5_INT_ENABLE_RD_DATA_TO_Msk                           (0x1UL << DMA_CH5_INT_ENABLE_RD_DATA_TO_Pos)
+#define DMA_CH5_INT_ENABLE_RD_DATA_TO                               DMA_CH5_INT_ENABLE_RD_DATA_TO_Msk
+#define DMA_CH5_INT_ENABLE_RD_ADDR_TO_Pos                           (8U)  /*!< Read address timeout */
+#define DMA_CH5_INT_ENABLE_RD_ADDR_TO_Msk                           (0x1UL << DMA_CH5_INT_ENABLE_RD_ADDR_TO_Pos)
+#define DMA_CH5_INT_ENABLE_RD_ADDR_TO                               DMA_CH5_INT_ENABLE_RD_ADDR_TO_Msk
+#define DMA_CH5_INT_ENABLE_WR_RESP_TO_Pos                           (9U)  /*!< Write response timeout */
+#define DMA_CH5_INT_ENABLE_WR_RESP_TO_Msk                           (0x1UL << DMA_CH5_INT_ENABLE_WR_RESP_TO_Pos)
+#define DMA_CH5_INT_ENABLE_WR_RESP_TO                               DMA_CH5_INT_ENABLE_WR_RESP_TO_Msk
+#define DMA_CH5_INT_ENABLE_WR_DATA_TO_Pos                           (10U)  /*!< Write data timeout */
+#define DMA_CH5_INT_ENABLE_WR_DATA_TO_Msk                           (0x1UL << DMA_CH5_INT_ENABLE_WR_DATA_TO_Pos)
+#define DMA_CH5_INT_ENABLE_WR_DATA_TO                               DMA_CH5_INT_ENABLE_WR_DATA_TO_Msk
+#define DMA_CH5_INT_ENABLE_WR_ADDR_TO_Pos                           (11U)  /*!< Write address timeout */
+#define DMA_CH5_INT_ENABLE_WR_ADDR_TO_Msk                           (0x1UL << DMA_CH5_INT_ENABLE_WR_ADDR_TO_Pos)
+#define DMA_CH5_INT_ENABLE_WR_ADDR_TO                               DMA_CH5_INT_ENABLE_WR_ADDR_TO_Msk
+#define DMA_CH5_INT_ENABLE_WATCHDOG_Pos                             (12U)  /*!< Watchdog event */
+#define DMA_CH5_INT_ENABLE_WATCHDOG_Msk                             (0x1UL << DMA_CH5_INT_ENABLE_WATCHDOG_Pos)
+#define DMA_CH5_INT_ENABLE_WATCHDOG                                 DMA_CH5_INT_ENABLE_WATCHDOG_Msk
+
+/* Bit definitions for DMA_CH5_INT_STATUS */
+#define DMA_CH5_INT_STATUS_CMD_DONE_Pos                             (0U)  /*!< Command complete */
+#define DMA_CH5_INT_STATUS_CMD_DONE_Msk                             (0x1UL << DMA_CH5_INT_STATUS_CMD_DONE_Pos)
+#define DMA_CH5_INT_STATUS_CMD_DONE                                 DMA_CH5_INT_STATUS_CMD_DONE_Msk
+#define DMA_CH5_INT_STATUS_RD_SLVERR_Pos                            (1U)  /*!< Read slave error */
+#define DMA_CH5_INT_STATUS_RD_SLVERR_Msk                            (0x1UL << DMA_CH5_INT_STATUS_RD_SLVERR_Pos)
+#define DMA_CH5_INT_STATUS_RD_SLVERR                                DMA_CH5_INT_STATUS_RD_SLVERR_Msk
+#define DMA_CH5_INT_STATUS_WR_SLVERR_Pos                            (2U)  /*!< Write slave error */
+#define DMA_CH5_INT_STATUS_WR_SLVERR_Msk                            (0x1UL << DMA_CH5_INT_STATUS_WR_SLVERR_Pos)
+#define DMA_CH5_INT_STATUS_WR_SLVERR                                DMA_CH5_INT_STATUS_WR_SLVERR_Msk
+#define DMA_CH5_INT_STATUS_RD_DECERR_Pos                            (3U)  /*!< Read decode error */
+#define DMA_CH5_INT_STATUS_RD_DECERR_Msk                            (0x1UL << DMA_CH5_INT_STATUS_RD_DECERR_Pos)
+#define DMA_CH5_INT_STATUS_RD_DECERR                                DMA_CH5_INT_STATUS_RD_DECERR_Msk
+#define DMA_CH5_INT_STATUS_WR_DECERR_Pos                            (4U)  /*!< Write decode error */
+#define DMA_CH5_INT_STATUS_WR_DECERR_Msk                            (0x1UL << DMA_CH5_INT_STATUS_WR_DECERR_Pos)
+#define DMA_CH5_INT_STATUS_WR_DECERR                                DMA_CH5_INT_STATUS_WR_DECERR_Msk
+#define DMA_CH5_INT_STATUS_FIFO_OVF_Pos                             (5U)  /*!< FIFO overflow */
+#define DMA_CH5_INT_STATUS_FIFO_OVF_Msk                             (0x1UL << DMA_CH5_INT_STATUS_FIFO_OVF_Pos)
+#define DMA_CH5_INT_STATUS_FIFO_OVF                                 DMA_CH5_INT_STATUS_FIFO_OVF_Msk
+#define DMA_CH5_INT_STATUS_FIFO_UNF_Pos                             (6U)  /*!< FIFO underflow */
+#define DMA_CH5_INT_STATUS_FIFO_UNF_Msk                             (0x1UL << DMA_CH5_INT_STATUS_FIFO_UNF_Pos)
+#define DMA_CH5_INT_STATUS_FIFO_UNF                                 DMA_CH5_INT_STATUS_FIFO_UNF_Msk
+#define DMA_CH5_INT_STATUS_RD_DATA_TO_Pos                           (7U)  /*!< Read data timeout */
+#define DMA_CH5_INT_STATUS_RD_DATA_TO_Msk                           (0x1UL << DMA_CH5_INT_STATUS_RD_DATA_TO_Pos)
+#define DMA_CH5_INT_STATUS_RD_DATA_TO                               DMA_CH5_INT_STATUS_RD_DATA_TO_Msk
+#define DMA_CH5_INT_STATUS_RD_ADDR_TO_Pos                           (8U)  /*!< Read address timeout */
+#define DMA_CH5_INT_STATUS_RD_ADDR_TO_Msk                           (0x1UL << DMA_CH5_INT_STATUS_RD_ADDR_TO_Pos)
+#define DMA_CH5_INT_STATUS_RD_ADDR_TO                               DMA_CH5_INT_STATUS_RD_ADDR_TO_Msk
+#define DMA_CH5_INT_STATUS_WR_RESP_TO_Pos                           (9U)  /*!< Write response timeout */
+#define DMA_CH5_INT_STATUS_WR_RESP_TO_Msk                           (0x1UL << DMA_CH5_INT_STATUS_WR_RESP_TO_Pos)
+#define DMA_CH5_INT_STATUS_WR_RESP_TO                               DMA_CH5_INT_STATUS_WR_RESP_TO_Msk
+#define DMA_CH5_INT_STATUS_WR_DATA_TO_Pos                           (10U)  /*!< Write data timeout */
+#define DMA_CH5_INT_STATUS_WR_DATA_TO_Msk                           (0x1UL << DMA_CH5_INT_STATUS_WR_DATA_TO_Pos)
+#define DMA_CH5_INT_STATUS_WR_DATA_TO                               DMA_CH5_INT_STATUS_WR_DATA_TO_Msk
+#define DMA_CH5_INT_STATUS_WR_ADDR_TO_Pos                           (11U)  /*!< Write address timeout */
+#define DMA_CH5_INT_STATUS_WR_ADDR_TO_Msk                           (0x1UL << DMA_CH5_INT_STATUS_WR_ADDR_TO_Pos)
+#define DMA_CH5_INT_STATUS_WR_ADDR_TO                               DMA_CH5_INT_STATUS_WR_ADDR_TO_Msk
+#define DMA_CH5_INT_STATUS_WATCHDOG_Pos                             (12U)  /*!< Watchdog event */
+#define DMA_CH5_INT_STATUS_WATCHDOG_Msk                             (0x1UL << DMA_CH5_INT_STATUS_WATCHDOG_Pos)
+#define DMA_CH5_INT_STATUS_WATCHDOG                                 DMA_CH5_INT_STATUS_WATCHDOG_Msk
+
+/* Bit definitions for DMA_CH6_CMD_READ_ADDR */
+#define DMA_CH6_CMD_READ_ADDR_ADDR_Pos                              (0U)  /*!< Source address of first item */
+#define DMA_CH6_CMD_READ_ADDR_ADDR_Msk                              (0xFFFFFFFFUL << DMA_CH6_CMD_READ_ADDR_ADDR_Pos)
+#define DMA_CH6_CMD_READ_ADDR_ADDR                                  DMA_CH6_CMD_READ_ADDR_ADDR_Msk
+
+/* Bit definitions for DMA_CH6_CMD_WRITE_ADDR */
+#define DMA_CH6_CMD_WRITE_ADDR_ADDR_Pos                             (0U)  /*!< Destination address of first item */
+#define DMA_CH6_CMD_WRITE_ADDR_ADDR_Msk                             (0xFFFFFFFFUL << DMA_CH6_CMD_WRITE_ADDR_ADDR_Pos)
+#define DMA_CH6_CMD_WRITE_ADDR_ADDR                                 DMA_CH6_CMD_WRITE_ADDR_ADDR_Msk
+
+/* Bit definitions for DMA_CH6_CMD_TRANSFER_SIZE */
+#define DMA_CH6_CMD_TRANSFER_SIZE_SIZE_Pos                          (0U)  /*!< Transfer size */
+#define DMA_CH6_CMD_TRANSFER_SIZE_SIZE_Msk                          (0x3FFUL << DMA_CH6_CMD_TRANSFER_SIZE_SIZE_Pos)
+#define DMA_CH6_CMD_TRANSFER_SIZE_SIZE                              DMA_CH6_CMD_TRANSFER_SIZE_SIZE_Msk
+
+/* Bit definitions for DMA_CH6_CMD_CONTROL */
+#define DMA_CH6_CMD_CONTROL_CMD_SET_INT_Pos                         (0U)  /*!< Enable command completion event in CMD_DONE */
+#define DMA_CH6_CMD_CONTROL_CMD_SET_INT_Msk                         (0x1UL << DMA_CH6_CMD_CONTROL_CMD_SET_INT_Pos)
+#define DMA_CH6_CMD_CONTROL_CMD_SET_INT                             DMA_CH6_CMD_CONTROL_CMD_SET_INT_Msk
+#define DMA_CH6_CMD_CONTROL_CMD_LAST_Pos                            (1U)  /*!< Last command in sequence (set 1 for single command) */
+#define DMA_CH6_CMD_CONTROL_CMD_LAST_Msk                            (0x1UL << DMA_CH6_CMD_CONTROL_CMD_LAST_Pos)
+#define DMA_CH6_CMD_CONTROL_CMD_LAST                                DMA_CH6_CMD_CONTROL_CMD_LAST_Msk
+#define DMA_CH6_CMD_CONTROL_NEXT_COMMAND_ADDR_Pos                   (2U)  /*!< Bits [31:2] of next command address (word-aligned) */
+#define DMA_CH6_CMD_CONTROL_NEXT_COMMAND_ADDR_Msk                   (0x3FFFFFFFUL << DMA_CH6_CMD_CONTROL_NEXT_COMMAND_ADDR_Pos)
+#define DMA_CH6_CMD_CONTROL_NEXT_COMMAND_ADDR                       DMA_CH6_CMD_CONTROL_NEXT_COMMAND_ADDR_Msk
+
+/* Bit definitions for DMA_CH6_READ_CONFIG */
+#define DMA_CH6_READ_CONFIG_BURST_SIZE_Pos                          (0U)  /*!< Burst size in bytes */
+#define DMA_CH6_READ_CONFIG_BURST_SIZE_Msk                          (0x7FUL << DMA_CH6_READ_CONFIG_BURST_SIZE_Pos)
+#define DMA_CH6_READ_CONFIG_BURST_SIZE                              DMA_CH6_READ_CONFIG_BURST_SIZE_Msk
+#define DMA_CH6_READ_CONFIG_TOKEN_COUNT_Pos                         (16U)  /*!< Token count */
+#define DMA_CH6_READ_CONFIG_TOKEN_COUNT_Msk                         (0x3FUL << DMA_CH6_READ_CONFIG_TOKEN_COUNT_Pos)
+#define DMA_CH6_READ_CONFIG_TOKEN_COUNT                             DMA_CH6_READ_CONFIG_TOKEN_COUNT_Msk
+#define DMA_CH6_READ_CONFIG_OUTSTANDING_LIMIT_Pos                   (24U)  /*!< Outstanding limit */
+#define DMA_CH6_READ_CONFIG_OUTSTANDING_LIMIT_Msk                   (0xFUL << DMA_CH6_READ_CONFIG_OUTSTANDING_LIMIT_Pos)
+#define DMA_CH6_READ_CONFIG_OUTSTANDING_LIMIT                       DMA_CH6_READ_CONFIG_OUTSTANDING_LIMIT_Msk
+#define DMA_CH6_READ_CONFIG_OUTSTANDING_EN_Pos                      (30U)  /*!< Enable outstanding transactions */
+#define DMA_CH6_READ_CONFIG_OUTSTANDING_EN_Msk                      (0x1UL << DMA_CH6_READ_CONFIG_OUTSTANDING_EN_Pos)
+#define DMA_CH6_READ_CONFIG_OUTSTANDING_EN                          DMA_CH6_READ_CONFIG_OUTSTANDING_EN_Msk
+#define DMA_CH6_READ_CONFIG_ADDR_INC_Pos                            (31U)  /*!< Increment address */
+#define DMA_CH6_READ_CONFIG_ADDR_INC_Msk                            (0x1UL << DMA_CH6_READ_CONFIG_ADDR_INC_Pos)
+#define DMA_CH6_READ_CONFIG_ADDR_INC                                DMA_CH6_READ_CONFIG_ADDR_INC_Msk
+
+/* Bit definitions for DMA_CH6_WRITE_CONFIG */
+#define DMA_CH6_WRITE_CONFIG_BURST_SIZE_Pos                         (0U)  /*!< Burst size in bytes */
+#define DMA_CH6_WRITE_CONFIG_BURST_SIZE_Msk                         (0x7FUL << DMA_CH6_WRITE_CONFIG_BURST_SIZE_Pos)
+#define DMA_CH6_WRITE_CONFIG_BURST_SIZE                             DMA_CH6_WRITE_CONFIG_BURST_SIZE_Msk
+#define DMA_CH6_WRITE_CONFIG_TOKEN_COUNT_Pos                        (16U)  /*!< Token count */
+#define DMA_CH6_WRITE_CONFIG_TOKEN_COUNT_Msk                        (0x3FUL << DMA_CH6_WRITE_CONFIG_TOKEN_COUNT_Pos)
+#define DMA_CH6_WRITE_CONFIG_TOKEN_COUNT                            DMA_CH6_WRITE_CONFIG_TOKEN_COUNT_Msk
+#define DMA_CH6_WRITE_CONFIG_OUTSTANDING_LIMIT_Pos                  (24U)  /*!< Outstanding limit */
+#define DMA_CH6_WRITE_CONFIG_OUTSTANDING_LIMIT_Msk                  (0xFUL << DMA_CH6_WRITE_CONFIG_OUTSTANDING_LIMIT_Pos)
+#define DMA_CH6_WRITE_CONFIG_OUTSTANDING_LIMIT                      DMA_CH6_WRITE_CONFIG_OUTSTANDING_LIMIT_Msk
+#define DMA_CH6_WRITE_CONFIG_OUTSTANDING_EN_Pos                     (30U)  /*!< Enable outstanding transactions */
+#define DMA_CH6_WRITE_CONFIG_OUTSTANDING_EN_Msk                     (0x1UL << DMA_CH6_WRITE_CONFIG_OUTSTANDING_EN_Pos)
+#define DMA_CH6_WRITE_CONFIG_OUTSTANDING_EN                         DMA_CH6_WRITE_CONFIG_OUTSTANDING_EN_Msk
+#define DMA_CH6_WRITE_CONFIG_ADDR_INC_Pos                           (31U)  /*!< Increment address */
+#define DMA_CH6_WRITE_CONFIG_ADDR_INC_Msk                           (0x1UL << DMA_CH6_WRITE_CONFIG_ADDR_INC_Pos)
+#define DMA_CH6_WRITE_CONFIG_ADDR_INC                               DMA_CH6_WRITE_CONFIG_ADDR_INC_Msk
+
+/* Bit definitions for DMA_CH6_MODE_CONFIG */
+#define DMA_CH6_MODE_CONFIG_END_SWAP_Pos                            (28U)  /*!< Endianness swap mode */
+#define DMA_CH6_MODE_CONFIG_END_SWAP_Msk                            (0x3UL << DMA_CH6_MODE_CONFIG_END_SWAP_Pos)
+#define DMA_CH6_MODE_CONFIG_END_SWAP                                DMA_CH6_MODE_CONFIG_END_SWAP_Msk
+
+/* Bit definitions for DMA_CH6_PERIPHERAL_CONFIG */
+#define DMA_CH6_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Pos                 (0U)  /*!< Read peripheral ID */
+#define DMA_CH6_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Msk                 (0x1FUL << DMA_CH6_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Pos)
+#define DMA_CH6_PERIPHERAL_CONFIG_RD_PERIPH_NUM                     DMA_CH6_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Msk
+#define DMA_CH6_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Pos               (8U)  /*!< Read request delay */
+#define DMA_CH6_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Msk               (0x7UL << DMA_CH6_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Pos)
+#define DMA_CH6_PERIPHERAL_CONFIG_RD_PERIPH_DELAY                   DMA_CH6_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Msk
+#define DMA_CH6_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Pos                 (16U)  /*!< Write peripheral ID */
+#define DMA_CH6_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Msk                 (0x1FUL << DMA_CH6_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Pos)
+#define DMA_CH6_PERIPHERAL_CONFIG_WR_PERIPH_NUM                     DMA_CH6_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Msk
+#define DMA_CH6_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Pos               (24U)  /*!< Write request delay */
+#define DMA_CH6_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Msk               (0x7UL << DMA_CH6_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Pos)
+#define DMA_CH6_PERIPHERAL_CONFIG_WR_PERIPH_DELAY                   DMA_CH6_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Msk
+
+/* Bit definitions for DMA_CH6_AXI_ATTR */
+#define DMA_CH6_AXI_ATTR_RD_CACHE_Pos                               (0U)  /*!< Read cache attribute */
+#define DMA_CH6_AXI_ATTR_RD_CACHE_Msk                               (0xFUL << DMA_CH6_AXI_ATTR_RD_CACHE_Pos)
+#define DMA_CH6_AXI_ATTR_RD_CACHE                                   DMA_CH6_AXI_ATTR_RD_CACHE_Msk
+#define DMA_CH6_AXI_ATTR_RD_PROT_Pos                                (4U)  /*!< Read protection attribute */
+#define DMA_CH6_AXI_ATTR_RD_PROT_Msk                                (0x3UL << DMA_CH6_AXI_ATTR_RD_PROT_Pos)
+#define DMA_CH6_AXI_ATTR_RD_PROT                                    DMA_CH6_AXI_ATTR_RD_PROT_Msk
+#define DMA_CH6_AXI_ATTR_RD_OVERRIDE_EN_Pos                         (7U)  /*!< Override read attributes */
+#define DMA_CH6_AXI_ATTR_RD_OVERRIDE_EN_Msk                         (0x1UL << DMA_CH6_AXI_ATTR_RD_OVERRIDE_EN_Pos)
+#define DMA_CH6_AXI_ATTR_RD_OVERRIDE_EN                             DMA_CH6_AXI_ATTR_RD_OVERRIDE_EN_Msk
+#define DMA_CH6_AXI_ATTR_WR_CACHE_Pos                               (8U)  /*!< Write cache attribute */
+#define DMA_CH6_AXI_ATTR_WR_CACHE_Msk                               (0xFUL << DMA_CH6_AXI_ATTR_WR_CACHE_Pos)
+#define DMA_CH6_AXI_ATTR_WR_CACHE                                   DMA_CH6_AXI_ATTR_WR_CACHE_Msk
+#define DMA_CH6_AXI_ATTR_WR_PROT_Pos                                (12U)  /*!< Write protection attribute */
+#define DMA_CH6_AXI_ATTR_WR_PROT_Msk                                (0x3UL << DMA_CH6_AXI_ATTR_WR_PROT_Pos)
+#define DMA_CH6_AXI_ATTR_WR_PROT                                    DMA_CH6_AXI_ATTR_WR_PROT_Msk
+#define DMA_CH6_AXI_ATTR_WR_OVERRIDE_EN_Pos                         (15U)  /*!< Override write attributes */
+#define DMA_CH6_AXI_ATTR_WR_OVERRIDE_EN_Msk                         (0x1UL << DMA_CH6_AXI_ATTR_WR_OVERRIDE_EN_Pos)
+#define DMA_CH6_AXI_ATTR_WR_OVERRIDE_EN                             DMA_CH6_AXI_ATTR_WR_OVERRIDE_EN_Msk
+
+/* Bit definitions for DMA_CH6_RESTRICTION_STATUS */
+#define DMA_CH6_RESTRICTION_STATUS_SOURCE_FULL_FIFO_BURST_OK_Pos    (0U)  /*!< Source address permits full-FIFO burst */
+#define DMA_CH6_RESTRICTION_STATUS_SOURCE_FULL_FIFO_BURST_OK_Msk    (0x1UL << DMA_CH6_RESTRICTION_STATUS_SOURCE_FULL_FIFO_BURST_OK_Pos)
+#define DMA_CH6_RESTRICTION_STATUS_SOURCE_FULL_FIFO_BURST_OK        DMA_CH6_RESTRICTION_STATUS_SOURCE_FULL_FIFO_BURST_OK_Msk
+#define DMA_CH6_RESTRICTION_STATUS_DEST_FULL_FIFO_BURST_OK_Pos      (1U)  /*!< Destination address permits full-FIFO burst */
+#define DMA_CH6_RESTRICTION_STATUS_DEST_FULL_FIFO_BURST_OK_Msk      (0x1UL << DMA_CH6_RESTRICTION_STATUS_DEST_FULL_FIFO_BURST_OK_Pos)
+#define DMA_CH6_RESTRICTION_STATUS_DEST_FULL_FIFO_BURST_OK          DMA_CH6_RESTRICTION_STATUS_DEST_FULL_FIFO_BURST_OK_Msk
+#define DMA_CH6_RESTRICTION_STATUS_BOTH_FULL_FIFO_BURST_OK_Pos      (2U)  /*!< Both endpoints permit full-FIFO burst */
+#define DMA_CH6_RESTRICTION_STATUS_BOTH_FULL_FIFO_BURST_OK_Msk      (0x1UL << DMA_CH6_RESTRICTION_STATUS_BOTH_FULL_FIFO_BURST_OK_Pos)
+#define DMA_CH6_RESTRICTION_STATUS_BOTH_FULL_FIFO_BURST_OK          DMA_CH6_RESTRICTION_STATUS_BOTH_FULL_FIFO_BURST_OK_Msk
+#define DMA_CH6_RESTRICTION_STATUS_RD_MULTI_PENDING_ACTIVE_Pos      (5U)  /*!< Read multiple-pending mode active */
+#define DMA_CH6_RESTRICTION_STATUS_RD_MULTI_PENDING_ACTIVE_Msk      (0x1UL << DMA_CH6_RESTRICTION_STATUS_RD_MULTI_PENDING_ACTIVE_Pos)
+#define DMA_CH6_RESTRICTION_STATUS_RD_MULTI_PENDING_ACTIVE          DMA_CH6_RESTRICTION_STATUS_RD_MULTI_PENDING_ACTIVE_Msk
+#define DMA_CH6_RESTRICTION_STATUS_WR_MULTI_PENDING_ACTIVE_Pos      (6U)  /*!< Write multiple-pending mode active */
+#define DMA_CH6_RESTRICTION_STATUS_WR_MULTI_PENDING_ACTIVE_Msk      (0x1UL << DMA_CH6_RESTRICTION_STATUS_WR_MULTI_PENDING_ACTIVE_Pos)
+#define DMA_CH6_RESTRICTION_STATUS_WR_MULTI_PENDING_ACTIVE          DMA_CH6_RESTRICTION_STATUS_WR_MULTI_PENDING_ACTIVE_Msk
+#define DMA_CH6_RESTRICTION_STATUS_M2M_ACTIVE_Pos                   (8U)  /*!< Memory-to-memory configuration active */
+#define DMA_CH6_RESTRICTION_STATUS_M2M_ACTIVE_Msk                   (0x1UL << DMA_CH6_RESTRICTION_STATUS_M2M_ACTIVE_Pos)
+#define DMA_CH6_RESTRICTION_STATUS_M2M_ACTIVE                       DMA_CH6_RESTRICTION_STATUS_M2M_ACTIVE_Msk
+
+/* Bit definitions for DMA_CH6_FIFO_STATUS */
+#define DMA_CH6_FIFO_STATUS_READ_RESERVATION_CAPACITY_Pos           (0U)  /*!< Free buffer space in bytes excluding reserved reads */
+#define DMA_CH6_FIFO_STATUS_READ_RESERVATION_CAPACITY_Msk           (0x3FUL << DMA_CH6_FIFO_STATUS_READ_RESERVATION_CAPACITY_Pos)
+#define DMA_CH6_FIFO_STATUS_READ_RESERVATION_CAPACITY               DMA_CH6_FIFO_STATUS_READ_RESERVATION_CAPACITY_Msk
+#define DMA_CH6_FIFO_STATUS_WRITE_UNASSIGNED_CAPACITY_Pos           (16U)  /*!< Received bytes not yet assigned to a write command */
+#define DMA_CH6_FIFO_STATUS_WRITE_UNASSIGNED_CAPACITY_Msk           (0x3FUL << DMA_CH6_FIFO_STATUS_WRITE_UNASSIGNED_CAPACITY_Pos)
+#define DMA_CH6_FIFO_STATUS_WRITE_UNASSIGNED_CAPACITY               DMA_CH6_FIFO_STATUS_WRITE_UNASSIGNED_CAPACITY_Msk
+
+/* Bit definitions for DMA_CH6_OUTSTANDING_STATUS */
+#define DMA_CH6_OUTSTANDING_STATUS_AR_ACCEPTED_PENDING_Pos          (0U)  /*!< Accepted read transactions pending completion */
+#define DMA_CH6_OUTSTANDING_STATUS_AR_ACCEPTED_PENDING_Msk          (0xFUL << DMA_CH6_OUTSTANDING_STATUS_AR_ACCEPTED_PENDING_Pos)
+#define DMA_CH6_OUTSTANDING_STATUS_AR_ACCEPTED_PENDING              DMA_CH6_OUTSTANDING_STATUS_AR_ACCEPTED_PENDING_Msk
+#define DMA_CH6_OUTSTANDING_STATUS_AW_ACCEPTED_PENDING_Pos          (8U)  /*!< Accepted write transactions pending response */
+#define DMA_CH6_OUTSTANDING_STATUS_AW_ACCEPTED_PENDING_Msk          (0xFUL << DMA_CH6_OUTSTANDING_STATUS_AW_ACCEPTED_PENDING_Pos)
+#define DMA_CH6_OUTSTANDING_STATUS_AW_ACCEPTED_PENDING              DMA_CH6_OUTSTANDING_STATUS_AW_ACCEPTED_PENDING_Msk
+
+/* Bit definitions for DMA_CH6_ENABLE */
+#define DMA_CH6_ENABLE_EN_Pos                                       (0U)  /*!< Enable channel */
+#define DMA_CH6_ENABLE_EN_Msk                                       (0x1UL << DMA_CH6_ENABLE_EN_Pos)
+#define DMA_CH6_ENABLE_EN                                           DMA_CH6_ENABLE_EN_Msk
+
+/* Bit definitions for DMA_CH6_START */
+#define DMA_CH6_START_START_Pos                                     (0U)  /*!< Start pulse */
+#define DMA_CH6_START_START_Msk                                     (0x1UL << DMA_CH6_START_START_Pos)
+#define DMA_CH6_START_START                                         DMA_CH6_START_START_Msk
+
+/* Bit definitions for DMA_CH6_ACTIVE_STATUS */
+#define DMA_CH6_ACTIVE_STATUS_READ_ACTIVE_Pos                       (0U)  /*!< Read side active */
+#define DMA_CH6_ACTIVE_STATUS_READ_ACTIVE_Msk                       (0x1UL << DMA_CH6_ACTIVE_STATUS_READ_ACTIVE_Pos)
+#define DMA_CH6_ACTIVE_STATUS_READ_ACTIVE                           DMA_CH6_ACTIVE_STATUS_READ_ACTIVE_Msk
+#define DMA_CH6_ACTIVE_STATUS_WRITE_ACTIVE_Pos                      (1U)  /*!< Write side active */
+#define DMA_CH6_ACTIVE_STATUS_WRITE_ACTIVE_Msk                      (0x1UL << DMA_CH6_ACTIVE_STATUS_WRITE_ACTIVE_Pos)
+#define DMA_CH6_ACTIVE_STATUS_WRITE_ACTIVE                          DMA_CH6_ACTIVE_STATUS_WRITE_ACTIVE_Msk
+
+/* Bit definitions for DMA_CH6_TRANSFER_COUNT */
+#define DMA_CH6_TRANSFER_COUNT_COMMAND_COUNT_Pos                    (0U)  /*!< Completed commands */
+#define DMA_CH6_TRANSFER_COUNT_COMMAND_COUNT_Msk                    (0xFFFUL << DMA_CH6_TRANSFER_COUNT_COMMAND_COUNT_Pos)
+#define DMA_CH6_TRANSFER_COUNT_COMMAND_COUNT                        DMA_CH6_TRANSFER_COUNT_COMMAND_COUNT_Msk
+#define DMA_CH6_TRANSFER_COUNT_PENDING_COUNT_Pos                    (16U)  /*!< Pending events */
+#define DMA_CH6_TRANSFER_COUNT_PENDING_COUNT_Msk                    (0xFUL << DMA_CH6_TRANSFER_COUNT_PENDING_COUNT_Pos)
+#define DMA_CH6_TRANSFER_COUNT_PENDING_COUNT                        DMA_CH6_TRANSFER_COUNT_PENDING_COUNT_Msk
+
+/* Bit definitions for DMA_CH6_INT_RAW_STATUS */
+#define DMA_CH6_INT_RAW_STATUS_CMD_DONE_Pos                         (0U)  /*!< Command complete */
+#define DMA_CH6_INT_RAW_STATUS_CMD_DONE_Msk                         (0x1UL << DMA_CH6_INT_RAW_STATUS_CMD_DONE_Pos)
+#define DMA_CH6_INT_RAW_STATUS_CMD_DONE                             DMA_CH6_INT_RAW_STATUS_CMD_DONE_Msk
+#define DMA_CH6_INT_RAW_STATUS_RD_SLVERR_Pos                        (1U)  /*!< Read slave error */
+#define DMA_CH6_INT_RAW_STATUS_RD_SLVERR_Msk                        (0x1UL << DMA_CH6_INT_RAW_STATUS_RD_SLVERR_Pos)
+#define DMA_CH6_INT_RAW_STATUS_RD_SLVERR                            DMA_CH6_INT_RAW_STATUS_RD_SLVERR_Msk
+#define DMA_CH6_INT_RAW_STATUS_WR_SLVERR_Pos                        (2U)  /*!< Write slave error */
+#define DMA_CH6_INT_RAW_STATUS_WR_SLVERR_Msk                        (0x1UL << DMA_CH6_INT_RAW_STATUS_WR_SLVERR_Pos)
+#define DMA_CH6_INT_RAW_STATUS_WR_SLVERR                            DMA_CH6_INT_RAW_STATUS_WR_SLVERR_Msk
+#define DMA_CH6_INT_RAW_STATUS_RD_DECERR_Pos                        (3U)  /*!< Read decode error */
+#define DMA_CH6_INT_RAW_STATUS_RD_DECERR_Msk                        (0x1UL << DMA_CH6_INT_RAW_STATUS_RD_DECERR_Pos)
+#define DMA_CH6_INT_RAW_STATUS_RD_DECERR                            DMA_CH6_INT_RAW_STATUS_RD_DECERR_Msk
+#define DMA_CH6_INT_RAW_STATUS_WR_DECERR_Pos                        (4U)  /*!< Write decode error */
+#define DMA_CH6_INT_RAW_STATUS_WR_DECERR_Msk                        (0x1UL << DMA_CH6_INT_RAW_STATUS_WR_DECERR_Pos)
+#define DMA_CH6_INT_RAW_STATUS_WR_DECERR                            DMA_CH6_INT_RAW_STATUS_WR_DECERR_Msk
+#define DMA_CH6_INT_RAW_STATUS_FIFO_OVF_Pos                         (5U)  /*!< FIFO overflow */
+#define DMA_CH6_INT_RAW_STATUS_FIFO_OVF_Msk                         (0x1UL << DMA_CH6_INT_RAW_STATUS_FIFO_OVF_Pos)
+#define DMA_CH6_INT_RAW_STATUS_FIFO_OVF                             DMA_CH6_INT_RAW_STATUS_FIFO_OVF_Msk
+#define DMA_CH6_INT_RAW_STATUS_FIFO_UNF_Pos                         (6U)  /*!< FIFO underflow */
+#define DMA_CH6_INT_RAW_STATUS_FIFO_UNF_Msk                         (0x1UL << DMA_CH6_INT_RAW_STATUS_FIFO_UNF_Pos)
+#define DMA_CH6_INT_RAW_STATUS_FIFO_UNF                             DMA_CH6_INT_RAW_STATUS_FIFO_UNF_Msk
+#define DMA_CH6_INT_RAW_STATUS_RD_DATA_TO_Pos                       (7U)  /*!< Read data timeout */
+#define DMA_CH6_INT_RAW_STATUS_RD_DATA_TO_Msk                       (0x1UL << DMA_CH6_INT_RAW_STATUS_RD_DATA_TO_Pos)
+#define DMA_CH6_INT_RAW_STATUS_RD_DATA_TO                           DMA_CH6_INT_RAW_STATUS_RD_DATA_TO_Msk
+#define DMA_CH6_INT_RAW_STATUS_RD_ADDR_TO_Pos                       (8U)  /*!< Read address timeout */
+#define DMA_CH6_INT_RAW_STATUS_RD_ADDR_TO_Msk                       (0x1UL << DMA_CH6_INT_RAW_STATUS_RD_ADDR_TO_Pos)
+#define DMA_CH6_INT_RAW_STATUS_RD_ADDR_TO                           DMA_CH6_INT_RAW_STATUS_RD_ADDR_TO_Msk
+#define DMA_CH6_INT_RAW_STATUS_WR_RESP_TO_Pos                       (9U)  /*!< Write response timeout */
+#define DMA_CH6_INT_RAW_STATUS_WR_RESP_TO_Msk                       (0x1UL << DMA_CH6_INT_RAW_STATUS_WR_RESP_TO_Pos)
+#define DMA_CH6_INT_RAW_STATUS_WR_RESP_TO                           DMA_CH6_INT_RAW_STATUS_WR_RESP_TO_Msk
+#define DMA_CH6_INT_RAW_STATUS_WR_DATA_TO_Pos                       (10U)  /*!< Write data timeout */
+#define DMA_CH6_INT_RAW_STATUS_WR_DATA_TO_Msk                       (0x1UL << DMA_CH6_INT_RAW_STATUS_WR_DATA_TO_Pos)
+#define DMA_CH6_INT_RAW_STATUS_WR_DATA_TO                           DMA_CH6_INT_RAW_STATUS_WR_DATA_TO_Msk
+#define DMA_CH6_INT_RAW_STATUS_WR_ADDR_TO_Pos                       (11U)  /*!< Write address timeout */
+#define DMA_CH6_INT_RAW_STATUS_WR_ADDR_TO_Msk                       (0x1UL << DMA_CH6_INT_RAW_STATUS_WR_ADDR_TO_Pos)
+#define DMA_CH6_INT_RAW_STATUS_WR_ADDR_TO                           DMA_CH6_INT_RAW_STATUS_WR_ADDR_TO_Msk
+#define DMA_CH6_INT_RAW_STATUS_WATCHDOG_Pos                         (12U)  /*!< Watchdog event */
+#define DMA_CH6_INT_RAW_STATUS_WATCHDOG_Msk                         (0x1UL << DMA_CH6_INT_RAW_STATUS_WATCHDOG_Pos)
+#define DMA_CH6_INT_RAW_STATUS_WATCHDOG                             DMA_CH6_INT_RAW_STATUS_WATCHDOG_Msk
+
+/* Bit definitions for DMA_CH6_INT_CLEAR */
+#define DMA_CH6_INT_CLEAR_CMD_DONE_Pos                              (0U)  /*!< Command complete */
+#define DMA_CH6_INT_CLEAR_CMD_DONE_Msk                              (0x1UL << DMA_CH6_INT_CLEAR_CMD_DONE_Pos)
+#define DMA_CH6_INT_CLEAR_CMD_DONE                                  DMA_CH6_INT_CLEAR_CMD_DONE_Msk
+#define DMA_CH6_INT_CLEAR_RD_SLVERR_Pos                             (1U)  /*!< Read slave error */
+#define DMA_CH6_INT_CLEAR_RD_SLVERR_Msk                             (0x1UL << DMA_CH6_INT_CLEAR_RD_SLVERR_Pos)
+#define DMA_CH6_INT_CLEAR_RD_SLVERR                                 DMA_CH6_INT_CLEAR_RD_SLVERR_Msk
+#define DMA_CH6_INT_CLEAR_WR_SLVERR_Pos                             (2U)  /*!< Write slave error */
+#define DMA_CH6_INT_CLEAR_WR_SLVERR_Msk                             (0x1UL << DMA_CH6_INT_CLEAR_WR_SLVERR_Pos)
+#define DMA_CH6_INT_CLEAR_WR_SLVERR                                 DMA_CH6_INT_CLEAR_WR_SLVERR_Msk
+#define DMA_CH6_INT_CLEAR_RD_DECERR_Pos                             (3U)  /*!< Read decode error */
+#define DMA_CH6_INT_CLEAR_RD_DECERR_Msk                             (0x1UL << DMA_CH6_INT_CLEAR_RD_DECERR_Pos)
+#define DMA_CH6_INT_CLEAR_RD_DECERR                                 DMA_CH6_INT_CLEAR_RD_DECERR_Msk
+#define DMA_CH6_INT_CLEAR_WR_DECERR_Pos                             (4U)  /*!< Write decode error */
+#define DMA_CH6_INT_CLEAR_WR_DECERR_Msk                             (0x1UL << DMA_CH6_INT_CLEAR_WR_DECERR_Pos)
+#define DMA_CH6_INT_CLEAR_WR_DECERR                                 DMA_CH6_INT_CLEAR_WR_DECERR_Msk
+#define DMA_CH6_INT_CLEAR_FIFO_OVF_Pos                              (5U)  /*!< FIFO overflow */
+#define DMA_CH6_INT_CLEAR_FIFO_OVF_Msk                              (0x1UL << DMA_CH6_INT_CLEAR_FIFO_OVF_Pos)
+#define DMA_CH6_INT_CLEAR_FIFO_OVF                                  DMA_CH6_INT_CLEAR_FIFO_OVF_Msk
+#define DMA_CH6_INT_CLEAR_FIFO_UNF_Pos                              (6U)  /*!< FIFO underflow */
+#define DMA_CH6_INT_CLEAR_FIFO_UNF_Msk                              (0x1UL << DMA_CH6_INT_CLEAR_FIFO_UNF_Pos)
+#define DMA_CH6_INT_CLEAR_FIFO_UNF                                  DMA_CH6_INT_CLEAR_FIFO_UNF_Msk
+#define DMA_CH6_INT_CLEAR_RD_DATA_TO_Pos                            (7U)  /*!< Read data timeout */
+#define DMA_CH6_INT_CLEAR_RD_DATA_TO_Msk                            (0x1UL << DMA_CH6_INT_CLEAR_RD_DATA_TO_Pos)
+#define DMA_CH6_INT_CLEAR_RD_DATA_TO                                DMA_CH6_INT_CLEAR_RD_DATA_TO_Msk
+#define DMA_CH6_INT_CLEAR_RD_ADDR_TO_Pos                            (8U)  /*!< Read address timeout */
+#define DMA_CH6_INT_CLEAR_RD_ADDR_TO_Msk                            (0x1UL << DMA_CH6_INT_CLEAR_RD_ADDR_TO_Pos)
+#define DMA_CH6_INT_CLEAR_RD_ADDR_TO                                DMA_CH6_INT_CLEAR_RD_ADDR_TO_Msk
+#define DMA_CH6_INT_CLEAR_WR_RESP_TO_Pos                            (9U)  /*!< Write response timeout */
+#define DMA_CH6_INT_CLEAR_WR_RESP_TO_Msk                            (0x1UL << DMA_CH6_INT_CLEAR_WR_RESP_TO_Pos)
+#define DMA_CH6_INT_CLEAR_WR_RESP_TO                                DMA_CH6_INT_CLEAR_WR_RESP_TO_Msk
+#define DMA_CH6_INT_CLEAR_WR_DATA_TO_Pos                            (10U)  /*!< Write data timeout */
+#define DMA_CH6_INT_CLEAR_WR_DATA_TO_Msk                            (0x1UL << DMA_CH6_INT_CLEAR_WR_DATA_TO_Pos)
+#define DMA_CH6_INT_CLEAR_WR_DATA_TO                                DMA_CH6_INT_CLEAR_WR_DATA_TO_Msk
+#define DMA_CH6_INT_CLEAR_WR_ADDR_TO_Pos                            (11U)  /*!< Write address timeout */
+#define DMA_CH6_INT_CLEAR_WR_ADDR_TO_Msk                            (0x1UL << DMA_CH6_INT_CLEAR_WR_ADDR_TO_Pos)
+#define DMA_CH6_INT_CLEAR_WR_ADDR_TO                                DMA_CH6_INT_CLEAR_WR_ADDR_TO_Msk
+#define DMA_CH6_INT_CLEAR_WATCHDOG_Pos                              (12U)  /*!< Watchdog event */
+#define DMA_CH6_INT_CLEAR_WATCHDOG_Msk                              (0x1UL << DMA_CH6_INT_CLEAR_WATCHDOG_Pos)
+#define DMA_CH6_INT_CLEAR_WATCHDOG                                  DMA_CH6_INT_CLEAR_WATCHDOG_Msk
+
+/* Bit definitions for DMA_CH6_INT_ENABLE */
+#define DMA_CH6_INT_ENABLE_CMD_DONE_Pos                             (0U)  /*!< Command complete */
+#define DMA_CH6_INT_ENABLE_CMD_DONE_Msk                             (0x1UL << DMA_CH6_INT_ENABLE_CMD_DONE_Pos)
+#define DMA_CH6_INT_ENABLE_CMD_DONE                                 DMA_CH6_INT_ENABLE_CMD_DONE_Msk
+#define DMA_CH6_INT_ENABLE_RD_SLVERR_Pos                            (1U)  /*!< Read slave error */
+#define DMA_CH6_INT_ENABLE_RD_SLVERR_Msk                            (0x1UL << DMA_CH6_INT_ENABLE_RD_SLVERR_Pos)
+#define DMA_CH6_INT_ENABLE_RD_SLVERR                                DMA_CH6_INT_ENABLE_RD_SLVERR_Msk
+#define DMA_CH6_INT_ENABLE_WR_SLVERR_Pos                            (2U)  /*!< Write slave error */
+#define DMA_CH6_INT_ENABLE_WR_SLVERR_Msk                            (0x1UL << DMA_CH6_INT_ENABLE_WR_SLVERR_Pos)
+#define DMA_CH6_INT_ENABLE_WR_SLVERR                                DMA_CH6_INT_ENABLE_WR_SLVERR_Msk
+#define DMA_CH6_INT_ENABLE_RD_DECERR_Pos                            (3U)  /*!< Read decode error */
+#define DMA_CH6_INT_ENABLE_RD_DECERR_Msk                            (0x1UL << DMA_CH6_INT_ENABLE_RD_DECERR_Pos)
+#define DMA_CH6_INT_ENABLE_RD_DECERR                                DMA_CH6_INT_ENABLE_RD_DECERR_Msk
+#define DMA_CH6_INT_ENABLE_WR_DECERR_Pos                            (4U)  /*!< Write decode error */
+#define DMA_CH6_INT_ENABLE_WR_DECERR_Msk                            (0x1UL << DMA_CH6_INT_ENABLE_WR_DECERR_Pos)
+#define DMA_CH6_INT_ENABLE_WR_DECERR                                DMA_CH6_INT_ENABLE_WR_DECERR_Msk
+#define DMA_CH6_INT_ENABLE_FIFO_OVF_Pos                             (5U)  /*!< FIFO overflow */
+#define DMA_CH6_INT_ENABLE_FIFO_OVF_Msk                             (0x1UL << DMA_CH6_INT_ENABLE_FIFO_OVF_Pos)
+#define DMA_CH6_INT_ENABLE_FIFO_OVF                                 DMA_CH6_INT_ENABLE_FIFO_OVF_Msk
+#define DMA_CH6_INT_ENABLE_FIFO_UNF_Pos                             (6U)  /*!< FIFO underflow */
+#define DMA_CH6_INT_ENABLE_FIFO_UNF_Msk                             (0x1UL << DMA_CH6_INT_ENABLE_FIFO_UNF_Pos)
+#define DMA_CH6_INT_ENABLE_FIFO_UNF                                 DMA_CH6_INT_ENABLE_FIFO_UNF_Msk
+#define DMA_CH6_INT_ENABLE_RD_DATA_TO_Pos                           (7U)  /*!< Read data timeout */
+#define DMA_CH6_INT_ENABLE_RD_DATA_TO_Msk                           (0x1UL << DMA_CH6_INT_ENABLE_RD_DATA_TO_Pos)
+#define DMA_CH6_INT_ENABLE_RD_DATA_TO                               DMA_CH6_INT_ENABLE_RD_DATA_TO_Msk
+#define DMA_CH6_INT_ENABLE_RD_ADDR_TO_Pos                           (8U)  /*!< Read address timeout */
+#define DMA_CH6_INT_ENABLE_RD_ADDR_TO_Msk                           (0x1UL << DMA_CH6_INT_ENABLE_RD_ADDR_TO_Pos)
+#define DMA_CH6_INT_ENABLE_RD_ADDR_TO                               DMA_CH6_INT_ENABLE_RD_ADDR_TO_Msk
+#define DMA_CH6_INT_ENABLE_WR_RESP_TO_Pos                           (9U)  /*!< Write response timeout */
+#define DMA_CH6_INT_ENABLE_WR_RESP_TO_Msk                           (0x1UL << DMA_CH6_INT_ENABLE_WR_RESP_TO_Pos)
+#define DMA_CH6_INT_ENABLE_WR_RESP_TO                               DMA_CH6_INT_ENABLE_WR_RESP_TO_Msk
+#define DMA_CH6_INT_ENABLE_WR_DATA_TO_Pos                           (10U)  /*!< Write data timeout */
+#define DMA_CH6_INT_ENABLE_WR_DATA_TO_Msk                           (0x1UL << DMA_CH6_INT_ENABLE_WR_DATA_TO_Pos)
+#define DMA_CH6_INT_ENABLE_WR_DATA_TO                               DMA_CH6_INT_ENABLE_WR_DATA_TO_Msk
+#define DMA_CH6_INT_ENABLE_WR_ADDR_TO_Pos                           (11U)  /*!< Write address timeout */
+#define DMA_CH6_INT_ENABLE_WR_ADDR_TO_Msk                           (0x1UL << DMA_CH6_INT_ENABLE_WR_ADDR_TO_Pos)
+#define DMA_CH6_INT_ENABLE_WR_ADDR_TO                               DMA_CH6_INT_ENABLE_WR_ADDR_TO_Msk
+#define DMA_CH6_INT_ENABLE_WATCHDOG_Pos                             (12U)  /*!< Watchdog event */
+#define DMA_CH6_INT_ENABLE_WATCHDOG_Msk                             (0x1UL << DMA_CH6_INT_ENABLE_WATCHDOG_Pos)
+#define DMA_CH6_INT_ENABLE_WATCHDOG                                 DMA_CH6_INT_ENABLE_WATCHDOG_Msk
+
+/* Bit definitions for DMA_CH6_INT_STATUS */
+#define DMA_CH6_INT_STATUS_CMD_DONE_Pos                             (0U)  /*!< Command complete */
+#define DMA_CH6_INT_STATUS_CMD_DONE_Msk                             (0x1UL << DMA_CH6_INT_STATUS_CMD_DONE_Pos)
+#define DMA_CH6_INT_STATUS_CMD_DONE                                 DMA_CH6_INT_STATUS_CMD_DONE_Msk
+#define DMA_CH6_INT_STATUS_RD_SLVERR_Pos                            (1U)  /*!< Read slave error */
+#define DMA_CH6_INT_STATUS_RD_SLVERR_Msk                            (0x1UL << DMA_CH6_INT_STATUS_RD_SLVERR_Pos)
+#define DMA_CH6_INT_STATUS_RD_SLVERR                                DMA_CH6_INT_STATUS_RD_SLVERR_Msk
+#define DMA_CH6_INT_STATUS_WR_SLVERR_Pos                            (2U)  /*!< Write slave error */
+#define DMA_CH6_INT_STATUS_WR_SLVERR_Msk                            (0x1UL << DMA_CH6_INT_STATUS_WR_SLVERR_Pos)
+#define DMA_CH6_INT_STATUS_WR_SLVERR                                DMA_CH6_INT_STATUS_WR_SLVERR_Msk
+#define DMA_CH6_INT_STATUS_RD_DECERR_Pos                            (3U)  /*!< Read decode error */
+#define DMA_CH6_INT_STATUS_RD_DECERR_Msk                            (0x1UL << DMA_CH6_INT_STATUS_RD_DECERR_Pos)
+#define DMA_CH6_INT_STATUS_RD_DECERR                                DMA_CH6_INT_STATUS_RD_DECERR_Msk
+#define DMA_CH6_INT_STATUS_WR_DECERR_Pos                            (4U)  /*!< Write decode error */
+#define DMA_CH6_INT_STATUS_WR_DECERR_Msk                            (0x1UL << DMA_CH6_INT_STATUS_WR_DECERR_Pos)
+#define DMA_CH6_INT_STATUS_WR_DECERR                                DMA_CH6_INT_STATUS_WR_DECERR_Msk
+#define DMA_CH6_INT_STATUS_FIFO_OVF_Pos                             (5U)  /*!< FIFO overflow */
+#define DMA_CH6_INT_STATUS_FIFO_OVF_Msk                             (0x1UL << DMA_CH6_INT_STATUS_FIFO_OVF_Pos)
+#define DMA_CH6_INT_STATUS_FIFO_OVF                                 DMA_CH6_INT_STATUS_FIFO_OVF_Msk
+#define DMA_CH6_INT_STATUS_FIFO_UNF_Pos                             (6U)  /*!< FIFO underflow */
+#define DMA_CH6_INT_STATUS_FIFO_UNF_Msk                             (0x1UL << DMA_CH6_INT_STATUS_FIFO_UNF_Pos)
+#define DMA_CH6_INT_STATUS_FIFO_UNF                                 DMA_CH6_INT_STATUS_FIFO_UNF_Msk
+#define DMA_CH6_INT_STATUS_RD_DATA_TO_Pos                           (7U)  /*!< Read data timeout */
+#define DMA_CH6_INT_STATUS_RD_DATA_TO_Msk                           (0x1UL << DMA_CH6_INT_STATUS_RD_DATA_TO_Pos)
+#define DMA_CH6_INT_STATUS_RD_DATA_TO                               DMA_CH6_INT_STATUS_RD_DATA_TO_Msk
+#define DMA_CH6_INT_STATUS_RD_ADDR_TO_Pos                           (8U)  /*!< Read address timeout */
+#define DMA_CH6_INT_STATUS_RD_ADDR_TO_Msk                           (0x1UL << DMA_CH6_INT_STATUS_RD_ADDR_TO_Pos)
+#define DMA_CH6_INT_STATUS_RD_ADDR_TO                               DMA_CH6_INT_STATUS_RD_ADDR_TO_Msk
+#define DMA_CH6_INT_STATUS_WR_RESP_TO_Pos                           (9U)  /*!< Write response timeout */
+#define DMA_CH6_INT_STATUS_WR_RESP_TO_Msk                           (0x1UL << DMA_CH6_INT_STATUS_WR_RESP_TO_Pos)
+#define DMA_CH6_INT_STATUS_WR_RESP_TO                               DMA_CH6_INT_STATUS_WR_RESP_TO_Msk
+#define DMA_CH6_INT_STATUS_WR_DATA_TO_Pos                           (10U)  /*!< Write data timeout */
+#define DMA_CH6_INT_STATUS_WR_DATA_TO_Msk                           (0x1UL << DMA_CH6_INT_STATUS_WR_DATA_TO_Pos)
+#define DMA_CH6_INT_STATUS_WR_DATA_TO                               DMA_CH6_INT_STATUS_WR_DATA_TO_Msk
+#define DMA_CH6_INT_STATUS_WR_ADDR_TO_Pos                           (11U)  /*!< Write address timeout */
+#define DMA_CH6_INT_STATUS_WR_ADDR_TO_Msk                           (0x1UL << DMA_CH6_INT_STATUS_WR_ADDR_TO_Pos)
+#define DMA_CH6_INT_STATUS_WR_ADDR_TO                               DMA_CH6_INT_STATUS_WR_ADDR_TO_Msk
+#define DMA_CH6_INT_STATUS_WATCHDOG_Pos                             (12U)  /*!< Watchdog event */
+#define DMA_CH6_INT_STATUS_WATCHDOG_Msk                             (0x1UL << DMA_CH6_INT_STATUS_WATCHDOG_Pos)
+#define DMA_CH6_INT_STATUS_WATCHDOG                                 DMA_CH6_INT_STATUS_WATCHDOG_Msk
+
+/* Bit definitions for DMA_CH7_CMD_READ_ADDR */
+#define DMA_CH7_CMD_READ_ADDR_ADDR_Pos                              (0U)  /*!< Source address of first item */
+#define DMA_CH7_CMD_READ_ADDR_ADDR_Msk                              (0xFFFFFFFFUL << DMA_CH7_CMD_READ_ADDR_ADDR_Pos)
+#define DMA_CH7_CMD_READ_ADDR_ADDR                                  DMA_CH7_CMD_READ_ADDR_ADDR_Msk
+
+/* Bit definitions for DMA_CH7_CMD_WRITE_ADDR */
+#define DMA_CH7_CMD_WRITE_ADDR_ADDR_Pos                             (0U)  /*!< Destination address of first item */
+#define DMA_CH7_CMD_WRITE_ADDR_ADDR_Msk                             (0xFFFFFFFFUL << DMA_CH7_CMD_WRITE_ADDR_ADDR_Pos)
+#define DMA_CH7_CMD_WRITE_ADDR_ADDR                                 DMA_CH7_CMD_WRITE_ADDR_ADDR_Msk
+
+/* Bit definitions for DMA_CH7_CMD_TRANSFER_SIZE */
+#define DMA_CH7_CMD_TRANSFER_SIZE_SIZE_Pos                          (0U)  /*!< Transfer size */
+#define DMA_CH7_CMD_TRANSFER_SIZE_SIZE_Msk                          (0x3FFUL << DMA_CH7_CMD_TRANSFER_SIZE_SIZE_Pos)
+#define DMA_CH7_CMD_TRANSFER_SIZE_SIZE                              DMA_CH7_CMD_TRANSFER_SIZE_SIZE_Msk
+
+/* Bit definitions for DMA_CH7_CMD_CONTROL */
+#define DMA_CH7_CMD_CONTROL_CMD_SET_INT_Pos                         (0U)  /*!< Enable command completion event in CMD_DONE */
+#define DMA_CH7_CMD_CONTROL_CMD_SET_INT_Msk                         (0x1UL << DMA_CH7_CMD_CONTROL_CMD_SET_INT_Pos)
+#define DMA_CH7_CMD_CONTROL_CMD_SET_INT                             DMA_CH7_CMD_CONTROL_CMD_SET_INT_Msk
+#define DMA_CH7_CMD_CONTROL_CMD_LAST_Pos                            (1U)  /*!< Last command in sequence (set 1 for single command) */
+#define DMA_CH7_CMD_CONTROL_CMD_LAST_Msk                            (0x1UL << DMA_CH7_CMD_CONTROL_CMD_LAST_Pos)
+#define DMA_CH7_CMD_CONTROL_CMD_LAST                                DMA_CH7_CMD_CONTROL_CMD_LAST_Msk
+#define DMA_CH7_CMD_CONTROL_NEXT_COMMAND_ADDR_Pos                   (2U)  /*!< Bits [31:2] of next command address (word-aligned) */
+#define DMA_CH7_CMD_CONTROL_NEXT_COMMAND_ADDR_Msk                   (0x3FFFFFFFUL << DMA_CH7_CMD_CONTROL_NEXT_COMMAND_ADDR_Pos)
+#define DMA_CH7_CMD_CONTROL_NEXT_COMMAND_ADDR                       DMA_CH7_CMD_CONTROL_NEXT_COMMAND_ADDR_Msk
+
+/* Bit definitions for DMA_CH7_READ_CONFIG */
+#define DMA_CH7_READ_CONFIG_BURST_SIZE_Pos                          (0U)  /*!< Burst size in bytes */
+#define DMA_CH7_READ_CONFIG_BURST_SIZE_Msk                          (0x7FUL << DMA_CH7_READ_CONFIG_BURST_SIZE_Pos)
+#define DMA_CH7_READ_CONFIG_BURST_SIZE                              DMA_CH7_READ_CONFIG_BURST_SIZE_Msk
+#define DMA_CH7_READ_CONFIG_TOKEN_COUNT_Pos                         (16U)  /*!< Token count */
+#define DMA_CH7_READ_CONFIG_TOKEN_COUNT_Msk                         (0x3FUL << DMA_CH7_READ_CONFIG_TOKEN_COUNT_Pos)
+#define DMA_CH7_READ_CONFIG_TOKEN_COUNT                             DMA_CH7_READ_CONFIG_TOKEN_COUNT_Msk
+#define DMA_CH7_READ_CONFIG_OUTSTANDING_LIMIT_Pos                   (24U)  /*!< Outstanding limit */
+#define DMA_CH7_READ_CONFIG_OUTSTANDING_LIMIT_Msk                   (0xFUL << DMA_CH7_READ_CONFIG_OUTSTANDING_LIMIT_Pos)
+#define DMA_CH7_READ_CONFIG_OUTSTANDING_LIMIT                       DMA_CH7_READ_CONFIG_OUTSTANDING_LIMIT_Msk
+#define DMA_CH7_READ_CONFIG_OUTSTANDING_EN_Pos                      (30U)  /*!< Enable outstanding transactions */
+#define DMA_CH7_READ_CONFIG_OUTSTANDING_EN_Msk                      (0x1UL << DMA_CH7_READ_CONFIG_OUTSTANDING_EN_Pos)
+#define DMA_CH7_READ_CONFIG_OUTSTANDING_EN                          DMA_CH7_READ_CONFIG_OUTSTANDING_EN_Msk
+#define DMA_CH7_READ_CONFIG_ADDR_INC_Pos                            (31U)  /*!< Increment address */
+#define DMA_CH7_READ_CONFIG_ADDR_INC_Msk                            (0x1UL << DMA_CH7_READ_CONFIG_ADDR_INC_Pos)
+#define DMA_CH7_READ_CONFIG_ADDR_INC                                DMA_CH7_READ_CONFIG_ADDR_INC_Msk
+
+/* Bit definitions for DMA_CH7_WRITE_CONFIG */
+#define DMA_CH7_WRITE_CONFIG_BURST_SIZE_Pos                         (0U)  /*!< Burst size in bytes */
+#define DMA_CH7_WRITE_CONFIG_BURST_SIZE_Msk                         (0x7FUL << DMA_CH7_WRITE_CONFIG_BURST_SIZE_Pos)
+#define DMA_CH7_WRITE_CONFIG_BURST_SIZE                             DMA_CH7_WRITE_CONFIG_BURST_SIZE_Msk
+#define DMA_CH7_WRITE_CONFIG_TOKEN_COUNT_Pos                        (16U)  /*!< Token count */
+#define DMA_CH7_WRITE_CONFIG_TOKEN_COUNT_Msk                        (0x3FUL << DMA_CH7_WRITE_CONFIG_TOKEN_COUNT_Pos)
+#define DMA_CH7_WRITE_CONFIG_TOKEN_COUNT                            DMA_CH7_WRITE_CONFIG_TOKEN_COUNT_Msk
+#define DMA_CH7_WRITE_CONFIG_OUTSTANDING_LIMIT_Pos                  (24U)  /*!< Outstanding limit */
+#define DMA_CH7_WRITE_CONFIG_OUTSTANDING_LIMIT_Msk                  (0xFUL << DMA_CH7_WRITE_CONFIG_OUTSTANDING_LIMIT_Pos)
+#define DMA_CH7_WRITE_CONFIG_OUTSTANDING_LIMIT                      DMA_CH7_WRITE_CONFIG_OUTSTANDING_LIMIT_Msk
+#define DMA_CH7_WRITE_CONFIG_OUTSTANDING_EN_Pos                     (30U)  /*!< Enable outstanding transactions */
+#define DMA_CH7_WRITE_CONFIG_OUTSTANDING_EN_Msk                     (0x1UL << DMA_CH7_WRITE_CONFIG_OUTSTANDING_EN_Pos)
+#define DMA_CH7_WRITE_CONFIG_OUTSTANDING_EN                         DMA_CH7_WRITE_CONFIG_OUTSTANDING_EN_Msk
+#define DMA_CH7_WRITE_CONFIG_ADDR_INC_Pos                           (31U)  /*!< Increment address */
+#define DMA_CH7_WRITE_CONFIG_ADDR_INC_Msk                           (0x1UL << DMA_CH7_WRITE_CONFIG_ADDR_INC_Pos)
+#define DMA_CH7_WRITE_CONFIG_ADDR_INC                               DMA_CH7_WRITE_CONFIG_ADDR_INC_Msk
+
+/* Bit definitions for DMA_CH7_MODE_CONFIG */
+#define DMA_CH7_MODE_CONFIG_END_SWAP_Pos                            (28U)  /*!< Endianness swap mode */
+#define DMA_CH7_MODE_CONFIG_END_SWAP_Msk                            (0x3UL << DMA_CH7_MODE_CONFIG_END_SWAP_Pos)
+#define DMA_CH7_MODE_CONFIG_END_SWAP                                DMA_CH7_MODE_CONFIG_END_SWAP_Msk
+
+/* Bit definitions for DMA_CH7_PERIPHERAL_CONFIG */
+#define DMA_CH7_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Pos                 (0U)  /*!< Read peripheral ID */
+#define DMA_CH7_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Msk                 (0x1FUL << DMA_CH7_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Pos)
+#define DMA_CH7_PERIPHERAL_CONFIG_RD_PERIPH_NUM                     DMA_CH7_PERIPHERAL_CONFIG_RD_PERIPH_NUM_Msk
+#define DMA_CH7_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Pos               (8U)  /*!< Read request delay */
+#define DMA_CH7_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Msk               (0x7UL << DMA_CH7_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Pos)
+#define DMA_CH7_PERIPHERAL_CONFIG_RD_PERIPH_DELAY                   DMA_CH7_PERIPHERAL_CONFIG_RD_PERIPH_DELAY_Msk
+#define DMA_CH7_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Pos                 (16U)  /*!< Write peripheral ID */
+#define DMA_CH7_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Msk                 (0x1FUL << DMA_CH7_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Pos)
+#define DMA_CH7_PERIPHERAL_CONFIG_WR_PERIPH_NUM                     DMA_CH7_PERIPHERAL_CONFIG_WR_PERIPH_NUM_Msk
+#define DMA_CH7_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Pos               (24U)  /*!< Write request delay */
+#define DMA_CH7_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Msk               (0x7UL << DMA_CH7_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Pos)
+#define DMA_CH7_PERIPHERAL_CONFIG_WR_PERIPH_DELAY                   DMA_CH7_PERIPHERAL_CONFIG_WR_PERIPH_DELAY_Msk
+
+/* Bit definitions for DMA_CH7_AXI_ATTR */
+#define DMA_CH7_AXI_ATTR_RD_CACHE_Pos                               (0U)  /*!< Read cache attribute */
+#define DMA_CH7_AXI_ATTR_RD_CACHE_Msk                               (0xFUL << DMA_CH7_AXI_ATTR_RD_CACHE_Pos)
+#define DMA_CH7_AXI_ATTR_RD_CACHE                                   DMA_CH7_AXI_ATTR_RD_CACHE_Msk
+#define DMA_CH7_AXI_ATTR_RD_PROT_Pos                                (4U)  /*!< Read protection attribute */
+#define DMA_CH7_AXI_ATTR_RD_PROT_Msk                                (0x3UL << DMA_CH7_AXI_ATTR_RD_PROT_Pos)
+#define DMA_CH7_AXI_ATTR_RD_PROT                                    DMA_CH7_AXI_ATTR_RD_PROT_Msk
+#define DMA_CH7_AXI_ATTR_RD_OVERRIDE_EN_Pos                         (7U)  /*!< Override read attributes */
+#define DMA_CH7_AXI_ATTR_RD_OVERRIDE_EN_Msk                         (0x1UL << DMA_CH7_AXI_ATTR_RD_OVERRIDE_EN_Pos)
+#define DMA_CH7_AXI_ATTR_RD_OVERRIDE_EN                             DMA_CH7_AXI_ATTR_RD_OVERRIDE_EN_Msk
+#define DMA_CH7_AXI_ATTR_WR_CACHE_Pos                               (8U)  /*!< Write cache attribute */
+#define DMA_CH7_AXI_ATTR_WR_CACHE_Msk                               (0xFUL << DMA_CH7_AXI_ATTR_WR_CACHE_Pos)
+#define DMA_CH7_AXI_ATTR_WR_CACHE                                   DMA_CH7_AXI_ATTR_WR_CACHE_Msk
+#define DMA_CH7_AXI_ATTR_WR_PROT_Pos                                (12U)  /*!< Write protection attribute */
+#define DMA_CH7_AXI_ATTR_WR_PROT_Msk                                (0x3UL << DMA_CH7_AXI_ATTR_WR_PROT_Pos)
+#define DMA_CH7_AXI_ATTR_WR_PROT                                    DMA_CH7_AXI_ATTR_WR_PROT_Msk
+#define DMA_CH7_AXI_ATTR_WR_OVERRIDE_EN_Pos                         (15U)  /*!< Override write attributes */
+#define DMA_CH7_AXI_ATTR_WR_OVERRIDE_EN_Msk                         (0x1UL << DMA_CH7_AXI_ATTR_WR_OVERRIDE_EN_Pos)
+#define DMA_CH7_AXI_ATTR_WR_OVERRIDE_EN                             DMA_CH7_AXI_ATTR_WR_OVERRIDE_EN_Msk
+
+/* Bit definitions for DMA_CH7_RESTRICTION_STATUS */
+#define DMA_CH7_RESTRICTION_STATUS_SOURCE_FULL_FIFO_BURST_OK_Pos    (0U)  /*!< Source address permits full-FIFO burst */
+#define DMA_CH7_RESTRICTION_STATUS_SOURCE_FULL_FIFO_BURST_OK_Msk    (0x1UL << DMA_CH7_RESTRICTION_STATUS_SOURCE_FULL_FIFO_BURST_OK_Pos)
+#define DMA_CH7_RESTRICTION_STATUS_SOURCE_FULL_FIFO_BURST_OK        DMA_CH7_RESTRICTION_STATUS_SOURCE_FULL_FIFO_BURST_OK_Msk
+#define DMA_CH7_RESTRICTION_STATUS_DEST_FULL_FIFO_BURST_OK_Pos      (1U)  /*!< Destination address permits full-FIFO burst */
+#define DMA_CH7_RESTRICTION_STATUS_DEST_FULL_FIFO_BURST_OK_Msk      (0x1UL << DMA_CH7_RESTRICTION_STATUS_DEST_FULL_FIFO_BURST_OK_Pos)
+#define DMA_CH7_RESTRICTION_STATUS_DEST_FULL_FIFO_BURST_OK          DMA_CH7_RESTRICTION_STATUS_DEST_FULL_FIFO_BURST_OK_Msk
+#define DMA_CH7_RESTRICTION_STATUS_BOTH_FULL_FIFO_BURST_OK_Pos      (2U)  /*!< Both endpoints permit full-FIFO burst */
+#define DMA_CH7_RESTRICTION_STATUS_BOTH_FULL_FIFO_BURST_OK_Msk      (0x1UL << DMA_CH7_RESTRICTION_STATUS_BOTH_FULL_FIFO_BURST_OK_Pos)
+#define DMA_CH7_RESTRICTION_STATUS_BOTH_FULL_FIFO_BURST_OK          DMA_CH7_RESTRICTION_STATUS_BOTH_FULL_FIFO_BURST_OK_Msk
+#define DMA_CH7_RESTRICTION_STATUS_RD_MULTI_PENDING_ACTIVE_Pos      (5U)  /*!< Read multiple-pending mode active */
+#define DMA_CH7_RESTRICTION_STATUS_RD_MULTI_PENDING_ACTIVE_Msk      (0x1UL << DMA_CH7_RESTRICTION_STATUS_RD_MULTI_PENDING_ACTIVE_Pos)
+#define DMA_CH7_RESTRICTION_STATUS_RD_MULTI_PENDING_ACTIVE          DMA_CH7_RESTRICTION_STATUS_RD_MULTI_PENDING_ACTIVE_Msk
+#define DMA_CH7_RESTRICTION_STATUS_WR_MULTI_PENDING_ACTIVE_Pos      (6U)  /*!< Write multiple-pending mode active */
+#define DMA_CH7_RESTRICTION_STATUS_WR_MULTI_PENDING_ACTIVE_Msk      (0x1UL << DMA_CH7_RESTRICTION_STATUS_WR_MULTI_PENDING_ACTIVE_Pos)
+#define DMA_CH7_RESTRICTION_STATUS_WR_MULTI_PENDING_ACTIVE          DMA_CH7_RESTRICTION_STATUS_WR_MULTI_PENDING_ACTIVE_Msk
+#define DMA_CH7_RESTRICTION_STATUS_M2M_ACTIVE_Pos                   (8U)  /*!< Memory-to-memory configuration active */
+#define DMA_CH7_RESTRICTION_STATUS_M2M_ACTIVE_Msk                   (0x1UL << DMA_CH7_RESTRICTION_STATUS_M2M_ACTIVE_Pos)
+#define DMA_CH7_RESTRICTION_STATUS_M2M_ACTIVE                       DMA_CH7_RESTRICTION_STATUS_M2M_ACTIVE_Msk
+
+/* Bit definitions for DMA_CH7_FIFO_STATUS */
+#define DMA_CH7_FIFO_STATUS_READ_RESERVATION_CAPACITY_Pos           (0U)  /*!< Free buffer space in bytes excluding reserved reads */
+#define DMA_CH7_FIFO_STATUS_READ_RESERVATION_CAPACITY_Msk           (0x3FUL << DMA_CH7_FIFO_STATUS_READ_RESERVATION_CAPACITY_Pos)
+#define DMA_CH7_FIFO_STATUS_READ_RESERVATION_CAPACITY               DMA_CH7_FIFO_STATUS_READ_RESERVATION_CAPACITY_Msk
+#define DMA_CH7_FIFO_STATUS_WRITE_UNASSIGNED_CAPACITY_Pos           (16U)  /*!< Received bytes not yet assigned to a write command */
+#define DMA_CH7_FIFO_STATUS_WRITE_UNASSIGNED_CAPACITY_Msk           (0x3FUL << DMA_CH7_FIFO_STATUS_WRITE_UNASSIGNED_CAPACITY_Pos)
+#define DMA_CH7_FIFO_STATUS_WRITE_UNASSIGNED_CAPACITY               DMA_CH7_FIFO_STATUS_WRITE_UNASSIGNED_CAPACITY_Msk
+
+/* Bit definitions for DMA_CH7_OUTSTANDING_STATUS */
+#define DMA_CH7_OUTSTANDING_STATUS_AR_ACCEPTED_PENDING_Pos          (0U)  /*!< Accepted read transactions pending completion */
+#define DMA_CH7_OUTSTANDING_STATUS_AR_ACCEPTED_PENDING_Msk          (0xFUL << DMA_CH7_OUTSTANDING_STATUS_AR_ACCEPTED_PENDING_Pos)
+#define DMA_CH7_OUTSTANDING_STATUS_AR_ACCEPTED_PENDING              DMA_CH7_OUTSTANDING_STATUS_AR_ACCEPTED_PENDING_Msk
+#define DMA_CH7_OUTSTANDING_STATUS_AW_ACCEPTED_PENDING_Pos          (8U)  /*!< Accepted write transactions pending response */
+#define DMA_CH7_OUTSTANDING_STATUS_AW_ACCEPTED_PENDING_Msk          (0xFUL << DMA_CH7_OUTSTANDING_STATUS_AW_ACCEPTED_PENDING_Pos)
+#define DMA_CH7_OUTSTANDING_STATUS_AW_ACCEPTED_PENDING              DMA_CH7_OUTSTANDING_STATUS_AW_ACCEPTED_PENDING_Msk
+
+/* Bit definitions for DMA_CH7_ENABLE */
+#define DMA_CH7_ENABLE_EN_Pos                                       (0U)  /*!< Enable channel */
+#define DMA_CH7_ENABLE_EN_Msk                                       (0x1UL << DMA_CH7_ENABLE_EN_Pos)
+#define DMA_CH7_ENABLE_EN                                           DMA_CH7_ENABLE_EN_Msk
+
+/* Bit definitions for DMA_CH7_START */
+#define DMA_CH7_START_START_Pos                                     (0U)  /*!< Start pulse */
+#define DMA_CH7_START_START_Msk                                     (0x1UL << DMA_CH7_START_START_Pos)
+#define DMA_CH7_START_START                                         DMA_CH7_START_START_Msk
+
+/* Bit definitions for DMA_CH7_ACTIVE_STATUS */
+#define DMA_CH7_ACTIVE_STATUS_READ_ACTIVE_Pos                       (0U)  /*!< Read side active */
+#define DMA_CH7_ACTIVE_STATUS_READ_ACTIVE_Msk                       (0x1UL << DMA_CH7_ACTIVE_STATUS_READ_ACTIVE_Pos)
+#define DMA_CH7_ACTIVE_STATUS_READ_ACTIVE                           DMA_CH7_ACTIVE_STATUS_READ_ACTIVE_Msk
+#define DMA_CH7_ACTIVE_STATUS_WRITE_ACTIVE_Pos                      (1U)  /*!< Write side active */
+#define DMA_CH7_ACTIVE_STATUS_WRITE_ACTIVE_Msk                      (0x1UL << DMA_CH7_ACTIVE_STATUS_WRITE_ACTIVE_Pos)
+#define DMA_CH7_ACTIVE_STATUS_WRITE_ACTIVE                          DMA_CH7_ACTIVE_STATUS_WRITE_ACTIVE_Msk
+
+/* Bit definitions for DMA_CH7_TRANSFER_COUNT */
+#define DMA_CH7_TRANSFER_COUNT_COMMAND_COUNT_Pos                    (0U)  /*!< Completed commands */
+#define DMA_CH7_TRANSFER_COUNT_COMMAND_COUNT_Msk                    (0xFFFUL << DMA_CH7_TRANSFER_COUNT_COMMAND_COUNT_Pos)
+#define DMA_CH7_TRANSFER_COUNT_COMMAND_COUNT                        DMA_CH7_TRANSFER_COUNT_COMMAND_COUNT_Msk
+#define DMA_CH7_TRANSFER_COUNT_PENDING_COUNT_Pos                    (16U)  /*!< Pending events */
+#define DMA_CH7_TRANSFER_COUNT_PENDING_COUNT_Msk                    (0xFUL << DMA_CH7_TRANSFER_COUNT_PENDING_COUNT_Pos)
+#define DMA_CH7_TRANSFER_COUNT_PENDING_COUNT                        DMA_CH7_TRANSFER_COUNT_PENDING_COUNT_Msk
+
+/* Bit definitions for DMA_CH7_INT_RAW_STATUS */
+#define DMA_CH7_INT_RAW_STATUS_CMD_DONE_Pos                         (0U)  /*!< Command complete */
+#define DMA_CH7_INT_RAW_STATUS_CMD_DONE_Msk                         (0x1UL << DMA_CH7_INT_RAW_STATUS_CMD_DONE_Pos)
+#define DMA_CH7_INT_RAW_STATUS_CMD_DONE                             DMA_CH7_INT_RAW_STATUS_CMD_DONE_Msk
+#define DMA_CH7_INT_RAW_STATUS_RD_SLVERR_Pos                        (1U)  /*!< Read slave error */
+#define DMA_CH7_INT_RAW_STATUS_RD_SLVERR_Msk                        (0x1UL << DMA_CH7_INT_RAW_STATUS_RD_SLVERR_Pos)
+#define DMA_CH7_INT_RAW_STATUS_RD_SLVERR                            DMA_CH7_INT_RAW_STATUS_RD_SLVERR_Msk
+#define DMA_CH7_INT_RAW_STATUS_WR_SLVERR_Pos                        (2U)  /*!< Write slave error */
+#define DMA_CH7_INT_RAW_STATUS_WR_SLVERR_Msk                        (0x1UL << DMA_CH7_INT_RAW_STATUS_WR_SLVERR_Pos)
+#define DMA_CH7_INT_RAW_STATUS_WR_SLVERR                            DMA_CH7_INT_RAW_STATUS_WR_SLVERR_Msk
+#define DMA_CH7_INT_RAW_STATUS_RD_DECERR_Pos                        (3U)  /*!< Read decode error */
+#define DMA_CH7_INT_RAW_STATUS_RD_DECERR_Msk                        (0x1UL << DMA_CH7_INT_RAW_STATUS_RD_DECERR_Pos)
+#define DMA_CH7_INT_RAW_STATUS_RD_DECERR                            DMA_CH7_INT_RAW_STATUS_RD_DECERR_Msk
+#define DMA_CH7_INT_RAW_STATUS_WR_DECERR_Pos                        (4U)  /*!< Write decode error */
+#define DMA_CH7_INT_RAW_STATUS_WR_DECERR_Msk                        (0x1UL << DMA_CH7_INT_RAW_STATUS_WR_DECERR_Pos)
+#define DMA_CH7_INT_RAW_STATUS_WR_DECERR                            DMA_CH7_INT_RAW_STATUS_WR_DECERR_Msk
+#define DMA_CH7_INT_RAW_STATUS_FIFO_OVF_Pos                         (5U)  /*!< FIFO overflow */
+#define DMA_CH7_INT_RAW_STATUS_FIFO_OVF_Msk                         (0x1UL << DMA_CH7_INT_RAW_STATUS_FIFO_OVF_Pos)
+#define DMA_CH7_INT_RAW_STATUS_FIFO_OVF                             DMA_CH7_INT_RAW_STATUS_FIFO_OVF_Msk
+#define DMA_CH7_INT_RAW_STATUS_FIFO_UNF_Pos                         (6U)  /*!< FIFO underflow */
+#define DMA_CH7_INT_RAW_STATUS_FIFO_UNF_Msk                         (0x1UL << DMA_CH7_INT_RAW_STATUS_FIFO_UNF_Pos)
+#define DMA_CH7_INT_RAW_STATUS_FIFO_UNF                             DMA_CH7_INT_RAW_STATUS_FIFO_UNF_Msk
+#define DMA_CH7_INT_RAW_STATUS_RD_DATA_TO_Pos                       (7U)  /*!< Read data timeout */
+#define DMA_CH7_INT_RAW_STATUS_RD_DATA_TO_Msk                       (0x1UL << DMA_CH7_INT_RAW_STATUS_RD_DATA_TO_Pos)
+#define DMA_CH7_INT_RAW_STATUS_RD_DATA_TO                           DMA_CH7_INT_RAW_STATUS_RD_DATA_TO_Msk
+#define DMA_CH7_INT_RAW_STATUS_RD_ADDR_TO_Pos                       (8U)  /*!< Read address timeout */
+#define DMA_CH7_INT_RAW_STATUS_RD_ADDR_TO_Msk                       (0x1UL << DMA_CH7_INT_RAW_STATUS_RD_ADDR_TO_Pos)
+#define DMA_CH7_INT_RAW_STATUS_RD_ADDR_TO                           DMA_CH7_INT_RAW_STATUS_RD_ADDR_TO_Msk
+#define DMA_CH7_INT_RAW_STATUS_WR_RESP_TO_Pos                       (9U)  /*!< Write response timeout */
+#define DMA_CH7_INT_RAW_STATUS_WR_RESP_TO_Msk                       (0x1UL << DMA_CH7_INT_RAW_STATUS_WR_RESP_TO_Pos)
+#define DMA_CH7_INT_RAW_STATUS_WR_RESP_TO                           DMA_CH7_INT_RAW_STATUS_WR_RESP_TO_Msk
+#define DMA_CH7_INT_RAW_STATUS_WR_DATA_TO_Pos                       (10U)  /*!< Write data timeout */
+#define DMA_CH7_INT_RAW_STATUS_WR_DATA_TO_Msk                       (0x1UL << DMA_CH7_INT_RAW_STATUS_WR_DATA_TO_Pos)
+#define DMA_CH7_INT_RAW_STATUS_WR_DATA_TO                           DMA_CH7_INT_RAW_STATUS_WR_DATA_TO_Msk
+#define DMA_CH7_INT_RAW_STATUS_WR_ADDR_TO_Pos                       (11U)  /*!< Write address timeout */
+#define DMA_CH7_INT_RAW_STATUS_WR_ADDR_TO_Msk                       (0x1UL << DMA_CH7_INT_RAW_STATUS_WR_ADDR_TO_Pos)
+#define DMA_CH7_INT_RAW_STATUS_WR_ADDR_TO                           DMA_CH7_INT_RAW_STATUS_WR_ADDR_TO_Msk
+#define DMA_CH7_INT_RAW_STATUS_WATCHDOG_Pos                         (12U)  /*!< Watchdog event */
+#define DMA_CH7_INT_RAW_STATUS_WATCHDOG_Msk                         (0x1UL << DMA_CH7_INT_RAW_STATUS_WATCHDOG_Pos)
+#define DMA_CH7_INT_RAW_STATUS_WATCHDOG                             DMA_CH7_INT_RAW_STATUS_WATCHDOG_Msk
+
+/* Bit definitions for DMA_CH7_INT_CLEAR */
+#define DMA_CH7_INT_CLEAR_CMD_DONE_Pos                              (0U)  /*!< Command complete */
+#define DMA_CH7_INT_CLEAR_CMD_DONE_Msk                              (0x1UL << DMA_CH7_INT_CLEAR_CMD_DONE_Pos)
+#define DMA_CH7_INT_CLEAR_CMD_DONE                                  DMA_CH7_INT_CLEAR_CMD_DONE_Msk
+#define DMA_CH7_INT_CLEAR_RD_SLVERR_Pos                             (1U)  /*!< Read slave error */
+#define DMA_CH7_INT_CLEAR_RD_SLVERR_Msk                             (0x1UL << DMA_CH7_INT_CLEAR_RD_SLVERR_Pos)
+#define DMA_CH7_INT_CLEAR_RD_SLVERR                                 DMA_CH7_INT_CLEAR_RD_SLVERR_Msk
+#define DMA_CH7_INT_CLEAR_WR_SLVERR_Pos                             (2U)  /*!< Write slave error */
+#define DMA_CH7_INT_CLEAR_WR_SLVERR_Msk                             (0x1UL << DMA_CH7_INT_CLEAR_WR_SLVERR_Pos)
+#define DMA_CH7_INT_CLEAR_WR_SLVERR                                 DMA_CH7_INT_CLEAR_WR_SLVERR_Msk
+#define DMA_CH7_INT_CLEAR_RD_DECERR_Pos                             (3U)  /*!< Read decode error */
+#define DMA_CH7_INT_CLEAR_RD_DECERR_Msk                             (0x1UL << DMA_CH7_INT_CLEAR_RD_DECERR_Pos)
+#define DMA_CH7_INT_CLEAR_RD_DECERR                                 DMA_CH7_INT_CLEAR_RD_DECERR_Msk
+#define DMA_CH7_INT_CLEAR_WR_DECERR_Pos                             (4U)  /*!< Write decode error */
+#define DMA_CH7_INT_CLEAR_WR_DECERR_Msk                             (0x1UL << DMA_CH7_INT_CLEAR_WR_DECERR_Pos)
+#define DMA_CH7_INT_CLEAR_WR_DECERR                                 DMA_CH7_INT_CLEAR_WR_DECERR_Msk
+#define DMA_CH7_INT_CLEAR_FIFO_OVF_Pos                              (5U)  /*!< FIFO overflow */
+#define DMA_CH7_INT_CLEAR_FIFO_OVF_Msk                              (0x1UL << DMA_CH7_INT_CLEAR_FIFO_OVF_Pos)
+#define DMA_CH7_INT_CLEAR_FIFO_OVF                                  DMA_CH7_INT_CLEAR_FIFO_OVF_Msk
+#define DMA_CH7_INT_CLEAR_FIFO_UNF_Pos                              (6U)  /*!< FIFO underflow */
+#define DMA_CH7_INT_CLEAR_FIFO_UNF_Msk                              (0x1UL << DMA_CH7_INT_CLEAR_FIFO_UNF_Pos)
+#define DMA_CH7_INT_CLEAR_FIFO_UNF                                  DMA_CH7_INT_CLEAR_FIFO_UNF_Msk
+#define DMA_CH7_INT_CLEAR_RD_DATA_TO_Pos                            (7U)  /*!< Read data timeout */
+#define DMA_CH7_INT_CLEAR_RD_DATA_TO_Msk                            (0x1UL << DMA_CH7_INT_CLEAR_RD_DATA_TO_Pos)
+#define DMA_CH7_INT_CLEAR_RD_DATA_TO                                DMA_CH7_INT_CLEAR_RD_DATA_TO_Msk
+#define DMA_CH7_INT_CLEAR_RD_ADDR_TO_Pos                            (8U)  /*!< Read address timeout */
+#define DMA_CH7_INT_CLEAR_RD_ADDR_TO_Msk                            (0x1UL << DMA_CH7_INT_CLEAR_RD_ADDR_TO_Pos)
+#define DMA_CH7_INT_CLEAR_RD_ADDR_TO                                DMA_CH7_INT_CLEAR_RD_ADDR_TO_Msk
+#define DMA_CH7_INT_CLEAR_WR_RESP_TO_Pos                            (9U)  /*!< Write response timeout */
+#define DMA_CH7_INT_CLEAR_WR_RESP_TO_Msk                            (0x1UL << DMA_CH7_INT_CLEAR_WR_RESP_TO_Pos)
+#define DMA_CH7_INT_CLEAR_WR_RESP_TO                                DMA_CH7_INT_CLEAR_WR_RESP_TO_Msk
+#define DMA_CH7_INT_CLEAR_WR_DATA_TO_Pos                            (10U)  /*!< Write data timeout */
+#define DMA_CH7_INT_CLEAR_WR_DATA_TO_Msk                            (0x1UL << DMA_CH7_INT_CLEAR_WR_DATA_TO_Pos)
+#define DMA_CH7_INT_CLEAR_WR_DATA_TO                                DMA_CH7_INT_CLEAR_WR_DATA_TO_Msk
+#define DMA_CH7_INT_CLEAR_WR_ADDR_TO_Pos                            (11U)  /*!< Write address timeout */
+#define DMA_CH7_INT_CLEAR_WR_ADDR_TO_Msk                            (0x1UL << DMA_CH7_INT_CLEAR_WR_ADDR_TO_Pos)
+#define DMA_CH7_INT_CLEAR_WR_ADDR_TO                                DMA_CH7_INT_CLEAR_WR_ADDR_TO_Msk
+#define DMA_CH7_INT_CLEAR_WATCHDOG_Pos                              (12U)  /*!< Watchdog event */
+#define DMA_CH7_INT_CLEAR_WATCHDOG_Msk                              (0x1UL << DMA_CH7_INT_CLEAR_WATCHDOG_Pos)
+#define DMA_CH7_INT_CLEAR_WATCHDOG                                  DMA_CH7_INT_CLEAR_WATCHDOG_Msk
+
+/* Bit definitions for DMA_CH7_INT_ENABLE */
+#define DMA_CH7_INT_ENABLE_CMD_DONE_Pos                             (0U)  /*!< Command complete */
+#define DMA_CH7_INT_ENABLE_CMD_DONE_Msk                             (0x1UL << DMA_CH7_INT_ENABLE_CMD_DONE_Pos)
+#define DMA_CH7_INT_ENABLE_CMD_DONE                                 DMA_CH7_INT_ENABLE_CMD_DONE_Msk
+#define DMA_CH7_INT_ENABLE_RD_SLVERR_Pos                            (1U)  /*!< Read slave error */
+#define DMA_CH7_INT_ENABLE_RD_SLVERR_Msk                            (0x1UL << DMA_CH7_INT_ENABLE_RD_SLVERR_Pos)
+#define DMA_CH7_INT_ENABLE_RD_SLVERR                                DMA_CH7_INT_ENABLE_RD_SLVERR_Msk
+#define DMA_CH7_INT_ENABLE_WR_SLVERR_Pos                            (2U)  /*!< Write slave error */
+#define DMA_CH7_INT_ENABLE_WR_SLVERR_Msk                            (0x1UL << DMA_CH7_INT_ENABLE_WR_SLVERR_Pos)
+#define DMA_CH7_INT_ENABLE_WR_SLVERR                                DMA_CH7_INT_ENABLE_WR_SLVERR_Msk
+#define DMA_CH7_INT_ENABLE_RD_DECERR_Pos                            (3U)  /*!< Read decode error */
+#define DMA_CH7_INT_ENABLE_RD_DECERR_Msk                            (0x1UL << DMA_CH7_INT_ENABLE_RD_DECERR_Pos)
+#define DMA_CH7_INT_ENABLE_RD_DECERR                                DMA_CH7_INT_ENABLE_RD_DECERR_Msk
+#define DMA_CH7_INT_ENABLE_WR_DECERR_Pos                            (4U)  /*!< Write decode error */
+#define DMA_CH7_INT_ENABLE_WR_DECERR_Msk                            (0x1UL << DMA_CH7_INT_ENABLE_WR_DECERR_Pos)
+#define DMA_CH7_INT_ENABLE_WR_DECERR                                DMA_CH7_INT_ENABLE_WR_DECERR_Msk
+#define DMA_CH7_INT_ENABLE_FIFO_OVF_Pos                             (5U)  /*!< FIFO overflow */
+#define DMA_CH7_INT_ENABLE_FIFO_OVF_Msk                             (0x1UL << DMA_CH7_INT_ENABLE_FIFO_OVF_Pos)
+#define DMA_CH7_INT_ENABLE_FIFO_OVF                                 DMA_CH7_INT_ENABLE_FIFO_OVF_Msk
+#define DMA_CH7_INT_ENABLE_FIFO_UNF_Pos                             (6U)  /*!< FIFO underflow */
+#define DMA_CH7_INT_ENABLE_FIFO_UNF_Msk                             (0x1UL << DMA_CH7_INT_ENABLE_FIFO_UNF_Pos)
+#define DMA_CH7_INT_ENABLE_FIFO_UNF                                 DMA_CH7_INT_ENABLE_FIFO_UNF_Msk
+#define DMA_CH7_INT_ENABLE_RD_DATA_TO_Pos                           (7U)  /*!< Read data timeout */
+#define DMA_CH7_INT_ENABLE_RD_DATA_TO_Msk                           (0x1UL << DMA_CH7_INT_ENABLE_RD_DATA_TO_Pos)
+#define DMA_CH7_INT_ENABLE_RD_DATA_TO                               DMA_CH7_INT_ENABLE_RD_DATA_TO_Msk
+#define DMA_CH7_INT_ENABLE_RD_ADDR_TO_Pos                           (8U)  /*!< Read address timeout */
+#define DMA_CH7_INT_ENABLE_RD_ADDR_TO_Msk                           (0x1UL << DMA_CH7_INT_ENABLE_RD_ADDR_TO_Pos)
+#define DMA_CH7_INT_ENABLE_RD_ADDR_TO                               DMA_CH7_INT_ENABLE_RD_ADDR_TO_Msk
+#define DMA_CH7_INT_ENABLE_WR_RESP_TO_Pos                           (9U)  /*!< Write response timeout */
+#define DMA_CH7_INT_ENABLE_WR_RESP_TO_Msk                           (0x1UL << DMA_CH7_INT_ENABLE_WR_RESP_TO_Pos)
+#define DMA_CH7_INT_ENABLE_WR_RESP_TO                               DMA_CH7_INT_ENABLE_WR_RESP_TO_Msk
+#define DMA_CH7_INT_ENABLE_WR_DATA_TO_Pos                           (10U)  /*!< Write data timeout */
+#define DMA_CH7_INT_ENABLE_WR_DATA_TO_Msk                           (0x1UL << DMA_CH7_INT_ENABLE_WR_DATA_TO_Pos)
+#define DMA_CH7_INT_ENABLE_WR_DATA_TO                               DMA_CH7_INT_ENABLE_WR_DATA_TO_Msk
+#define DMA_CH7_INT_ENABLE_WR_ADDR_TO_Pos                           (11U)  /*!< Write address timeout */
+#define DMA_CH7_INT_ENABLE_WR_ADDR_TO_Msk                           (0x1UL << DMA_CH7_INT_ENABLE_WR_ADDR_TO_Pos)
+#define DMA_CH7_INT_ENABLE_WR_ADDR_TO                               DMA_CH7_INT_ENABLE_WR_ADDR_TO_Msk
+#define DMA_CH7_INT_ENABLE_WATCHDOG_Pos                             (12U)  /*!< Watchdog event */
+#define DMA_CH7_INT_ENABLE_WATCHDOG_Msk                             (0x1UL << DMA_CH7_INT_ENABLE_WATCHDOG_Pos)
+#define DMA_CH7_INT_ENABLE_WATCHDOG                                 DMA_CH7_INT_ENABLE_WATCHDOG_Msk
+
+/* Bit definitions for DMA_CH7_INT_STATUS */
+#define DMA_CH7_INT_STATUS_CMD_DONE_Pos                             (0U)  /*!< Command complete */
+#define DMA_CH7_INT_STATUS_CMD_DONE_Msk                             (0x1UL << DMA_CH7_INT_STATUS_CMD_DONE_Pos)
+#define DMA_CH7_INT_STATUS_CMD_DONE                                 DMA_CH7_INT_STATUS_CMD_DONE_Msk
+#define DMA_CH7_INT_STATUS_RD_SLVERR_Pos                            (1U)  /*!< Read slave error */
+#define DMA_CH7_INT_STATUS_RD_SLVERR_Msk                            (0x1UL << DMA_CH7_INT_STATUS_RD_SLVERR_Pos)
+#define DMA_CH7_INT_STATUS_RD_SLVERR                                DMA_CH7_INT_STATUS_RD_SLVERR_Msk
+#define DMA_CH7_INT_STATUS_WR_SLVERR_Pos                            (2U)  /*!< Write slave error */
+#define DMA_CH7_INT_STATUS_WR_SLVERR_Msk                            (0x1UL << DMA_CH7_INT_STATUS_WR_SLVERR_Pos)
+#define DMA_CH7_INT_STATUS_WR_SLVERR                                DMA_CH7_INT_STATUS_WR_SLVERR_Msk
+#define DMA_CH7_INT_STATUS_RD_DECERR_Pos                            (3U)  /*!< Read decode error */
+#define DMA_CH7_INT_STATUS_RD_DECERR_Msk                            (0x1UL << DMA_CH7_INT_STATUS_RD_DECERR_Pos)
+#define DMA_CH7_INT_STATUS_RD_DECERR                                DMA_CH7_INT_STATUS_RD_DECERR_Msk
+#define DMA_CH7_INT_STATUS_WR_DECERR_Pos                            (4U)  /*!< Write decode error */
+#define DMA_CH7_INT_STATUS_WR_DECERR_Msk                            (0x1UL << DMA_CH7_INT_STATUS_WR_DECERR_Pos)
+#define DMA_CH7_INT_STATUS_WR_DECERR                                DMA_CH7_INT_STATUS_WR_DECERR_Msk
+#define DMA_CH7_INT_STATUS_FIFO_OVF_Pos                             (5U)  /*!< FIFO overflow */
+#define DMA_CH7_INT_STATUS_FIFO_OVF_Msk                             (0x1UL << DMA_CH7_INT_STATUS_FIFO_OVF_Pos)
+#define DMA_CH7_INT_STATUS_FIFO_OVF                                 DMA_CH7_INT_STATUS_FIFO_OVF_Msk
+#define DMA_CH7_INT_STATUS_FIFO_UNF_Pos                             (6U)  /*!< FIFO underflow */
+#define DMA_CH7_INT_STATUS_FIFO_UNF_Msk                             (0x1UL << DMA_CH7_INT_STATUS_FIFO_UNF_Pos)
+#define DMA_CH7_INT_STATUS_FIFO_UNF                                 DMA_CH7_INT_STATUS_FIFO_UNF_Msk
+#define DMA_CH7_INT_STATUS_RD_DATA_TO_Pos                           (7U)  /*!< Read data timeout */
+#define DMA_CH7_INT_STATUS_RD_DATA_TO_Msk                           (0x1UL << DMA_CH7_INT_STATUS_RD_DATA_TO_Pos)
+#define DMA_CH7_INT_STATUS_RD_DATA_TO                               DMA_CH7_INT_STATUS_RD_DATA_TO_Msk
+#define DMA_CH7_INT_STATUS_RD_ADDR_TO_Pos                           (8U)  /*!< Read address timeout */
+#define DMA_CH7_INT_STATUS_RD_ADDR_TO_Msk                           (0x1UL << DMA_CH7_INT_STATUS_RD_ADDR_TO_Pos)
+#define DMA_CH7_INT_STATUS_RD_ADDR_TO                               DMA_CH7_INT_STATUS_RD_ADDR_TO_Msk
+#define DMA_CH7_INT_STATUS_WR_RESP_TO_Pos                           (9U)  /*!< Write response timeout */
+#define DMA_CH7_INT_STATUS_WR_RESP_TO_Msk                           (0x1UL << DMA_CH7_INT_STATUS_WR_RESP_TO_Pos)
+#define DMA_CH7_INT_STATUS_WR_RESP_TO                               DMA_CH7_INT_STATUS_WR_RESP_TO_Msk
+#define DMA_CH7_INT_STATUS_WR_DATA_TO_Pos                           (10U)  /*!< Write data timeout */
+#define DMA_CH7_INT_STATUS_WR_DATA_TO_Msk                           (0x1UL << DMA_CH7_INT_STATUS_WR_DATA_TO_Pos)
+#define DMA_CH7_INT_STATUS_WR_DATA_TO                               DMA_CH7_INT_STATUS_WR_DATA_TO_Msk
+#define DMA_CH7_INT_STATUS_WR_ADDR_TO_Pos                           (11U)  /*!< Write address timeout */
+#define DMA_CH7_INT_STATUS_WR_ADDR_TO_Msk                           (0x1UL << DMA_CH7_INT_STATUS_WR_ADDR_TO_Pos)
+#define DMA_CH7_INT_STATUS_WR_ADDR_TO                               DMA_CH7_INT_STATUS_WR_ADDR_TO_Msk
+#define DMA_CH7_INT_STATUS_WATCHDOG_Pos                             (12U)  /*!< Watchdog event */
+#define DMA_CH7_INT_STATUS_WATCHDOG_Msk                             (0x1UL << DMA_CH7_INT_STATUS_WATCHDOG_Pos)
+#define DMA_CH7_INT_STATUS_WATCHDOG                                 DMA_CH7_INT_STATUS_WATCHDOG_Msk
+
+/* Bit definitions for DMA_CORE_STATUS */
+#define DMA_CORE_STATUS_CHANNEL_INTERRUPT_BITMAP_Pos                (0U)  /*!< Bit n set while channel n has an enabled interrupt event */
+#define DMA_CORE_STATUS_CHANNEL_INTERRUPT_BITMAP_Msk                (0xFFUL << DMA_CORE_STATUS_CHANNEL_INTERRUPT_BITMAP_Pos)
+#define DMA_CORE_STATUS_CHANNEL_INTERRUPT_BITMAP                    DMA_CORE_STATUS_CHANNEL_INTERRUPT_BITMAP_Msk
+
+/* Bit definitions for DMA_CORE_PRIORITY_CONFIG */
+#define DMA_CORE_PRIORITY_CONFIG_READ_HIGH_Pos                      (4U)  /*!< Read high priority */
+#define DMA_CORE_PRIORITY_CONFIG_READ_HIGH_Msk                      (0xFUL << DMA_CORE_PRIORITY_CONFIG_READ_HIGH_Pos)
+#define DMA_CORE_PRIORITY_CONFIG_READ_HIGH                          DMA_CORE_PRIORITY_CONFIG_READ_HIGH_Msk
+#define DMA_CORE_PRIORITY_CONFIG_WRITE_HIGH_Pos                     (12U)  /*!< Write high priority */
+#define DMA_CORE_PRIORITY_CONFIG_WRITE_HIGH_Msk                     (0xFUL << DMA_CORE_PRIORITY_CONFIG_WRITE_HIGH_Pos)
+#define DMA_CORE_PRIORITY_CONFIG_WRITE_HIGH                         DMA_CORE_PRIORITY_CONFIG_WRITE_HIGH_Msk
+
+/* Bit definitions for DMA_CORE_CHANNEL_START */
+#define DMA_CORE_CHANNEL_START_CHANNELS_Pos                         (0U)  /*!< Channel start mask */
+#define DMA_CORE_CHANNEL_START_CHANNELS_Msk                         (0xFFUL << DMA_CORE_CHANNEL_START_CHANNELS_Pos)
+#define DMA_CORE_CHANNEL_START_CHANNELS                             DMA_CORE_CHANNEL_START_CHANNELS_Msk
+
+/* Bit definitions for DMA_PERIPHERAL_RX_REQUEST */
+#define DMA_PERIPHERAL_RX_REQUEST_REQUEST_Pos                       (1U)  /*!< Peripheral IDs 1..31 */
+#define DMA_PERIPHERAL_RX_REQUEST_REQUEST_Msk                       (0x7FFFFFFFUL << DMA_PERIPHERAL_RX_REQUEST_REQUEST_Pos)
+#define DMA_PERIPHERAL_RX_REQUEST_REQUEST                           DMA_PERIPHERAL_RX_REQUEST_REQUEST_Msk
+
+/* Bit definitions for DMA_PERIPHERAL_TX_REQUEST */
+#define DMA_PERIPHERAL_TX_REQUEST_REQUEST_Pos                       (1U)  /*!< Peripheral IDs 1..31 */
+#define DMA_PERIPHERAL_TX_REQUEST_REQUEST_Msk                       (0x7FFFFFFFUL << DMA_PERIPHERAL_TX_REQUEST_REQUEST_Pos)
+#define DMA_PERIPHERAL_TX_REQUEST_REQUEST                           DMA_PERIPHERAL_TX_REQUEST_REQUEST_Msk
+
+/* Bit definitions for DMA_CORE_IDLE_STATUS */
+#define DMA_CORE_IDLE_STATUS_IDLE_Pos                               (0U)  /*!< All channels idle */
+#define DMA_CORE_IDLE_STATUS_IDLE_Msk                               (0x1UL << DMA_CORE_IDLE_STATUS_IDLE_Pos)
+#define DMA_CORE_IDLE_STATUS_IDLE                                   DMA_CORE_IDLE_STATUS_IDLE_Msk
+
+/* Bit definitions for DMA_DESIGN_CAPABILITY */
+#define DMA_DESIGN_CAPABILITY_NUM_INTERRUPT_DESTINATIONS_Pos        (0U)  /*!< Number of controller interrupt outputs */
+#define DMA_DESIGN_CAPABILITY_NUM_INTERRUPT_DESTINATIONS_Msk        (0xFUL << DMA_DESIGN_CAPABILITY_NUM_INTERRUPT_DESTINATIONS_Pos)
+#define DMA_DESIGN_CAPABILITY_NUM_INTERRUPT_DESTINATIONS            DMA_DESIGN_CAPABILITY_NUM_INTERRUPT_DESTINATIONS_Msk
+
+/* Bit definitions for DMA_CORE_CAPABILITY0 */
+#define DMA_CORE_CAPABILITY0_CHANNEL_COUNT_Pos                      (0U)  /*!< Number of DMA channels */
+#define DMA_CORE_CAPABILITY0_CHANNEL_COUNT_Msk                      (0xFUL << DMA_CORE_CAPABILITY0_CHANNEL_COUNT_Pos)
+#define DMA_CORE_CAPABILITY0_CHANNEL_COUNT                          DMA_CORE_CAPABILITY0_CHANNEL_COUNT_Msk
+#define DMA_CORE_CAPABILITY0_FIFO_SIZE_LOG2_Pos                     (4U)  /*!< Channel buffer capacity exponent (2^N bytes) */
+#define DMA_CORE_CAPABILITY0_FIFO_SIZE_LOG2_Msk                     (0xFUL << DMA_CORE_CAPABILITY0_FIFO_SIZE_LOG2_Pos)
+#define DMA_CORE_CAPABILITY0_FIFO_SIZE_LOG2                         DMA_CORE_CAPABILITY0_FIFO_SIZE_LOG2_Msk
+#define DMA_CORE_CAPABILITY0_WRITE_COMMAND_DEPTH_LOG2_Pos           (8U)  /*!< Write command queue depth exponent (2^N) */
+#define DMA_CORE_CAPABILITY0_WRITE_COMMAND_DEPTH_LOG2_Msk           (0xFUL << DMA_CORE_CAPABILITY0_WRITE_COMMAND_DEPTH_LOG2_Pos)
+#define DMA_CORE_CAPABILITY0_WRITE_COMMAND_DEPTH_LOG2               DMA_CORE_CAPABILITY0_WRITE_COMMAND_DEPTH_LOG2_Msk
+#define DMA_CORE_CAPABILITY0_READ_COMMAND_DEPTH_Pos                 (12U)  /*!< Read command depth encoding */
+#define DMA_CORE_CAPABILITY0_READ_COMMAND_DEPTH_Msk                 (0xFUL << DMA_CORE_CAPABILITY0_READ_COMMAND_DEPTH_Pos)
+#define DMA_CORE_CAPABILITY0_READ_COMMAND_DEPTH                     DMA_CORE_CAPABILITY0_READ_COMMAND_DEPTH_Msk
+#define DMA_CORE_CAPABILITY0_ADDRESS_WIDTH_Pos                      (16U)  /*!< Number of address bits */
+#define DMA_CORE_CAPABILITY0_ADDRESS_WIDTH_Msk                      (0x3FUL << DMA_CORE_CAPABILITY0_ADDRESS_WIDTH_Pos)
+#define DMA_CORE_CAPABILITY0_ADDRESS_WIDTH                          DMA_CORE_CAPABILITY0_ADDRESS_WIDTH_Msk
+#define DMA_CORE_CAPABILITY0_AXI_32BIT_SUPPORTED_Pos                (22U)  /*!< 32-bit AXI data transactions supported */
+#define DMA_CORE_CAPABILITY0_AXI_32BIT_SUPPORTED_Msk                (0x1UL << DMA_CORE_CAPABILITY0_AXI_32BIT_SUPPORTED_Pos)
+#define DMA_CORE_CAPABILITY0_AXI_32BIT_SUPPORTED                    DMA_CORE_CAPABILITY0_AXI_32BIT_SUPPORTED_Msk
+#define DMA_CORE_CAPABILITY0_TRANSFER_SIZE_WIDTH_Pos                (24U)  /*!< Bit width of command byte-count field */
+#define DMA_CORE_CAPABILITY0_TRANSFER_SIZE_WIDTH_Msk                (0x1FUL << DMA_CORE_CAPABILITY0_TRANSFER_SIZE_WIDTH_Pos)
+#define DMA_CORE_CAPABILITY0_TRANSFER_SIZE_WIDTH                    DMA_CORE_CAPABILITY0_TRANSFER_SIZE_WIDTH_Msk
+
+/* Bit definitions for DMA_CORE_CAPABILITY1 */
+#define DMA_CORE_CAPABILITY1_WATCHDOG_Pos                           (0U)  /*!< Channel watchdog capability present */
+#define DMA_CORE_CAPABILITY1_WATCHDOG_Msk                           (0x1UL << DMA_CORE_CAPABILITY1_WATCHDOG_Pos)
+#define DMA_CORE_CAPABILITY1_WATCHDOG                               DMA_CORE_CAPABILITY1_WATCHDOG_Msk
+#define DMA_CORE_CAPABILITY1_AXI_TIMEOUT_Pos                        (1U)  /*!< Bus timeout capability present */
+#define DMA_CORE_CAPABILITY1_AXI_TIMEOUT_Msk                        (0x1UL << DMA_CORE_CAPABILITY1_AXI_TIMEOUT_Pos)
+#define DMA_CORE_CAPABILITY1_AXI_TIMEOUT                            DMA_CORE_CAPABILITY1_AXI_TIMEOUT_Msk
+#define DMA_CORE_CAPABILITY1_TOKEN_CONTROL_Pos                      (2U)  /*!< Token control capability present */
+#define DMA_CORE_CAPABILITY1_TOKEN_CONTROL_Msk                      (0x1UL << DMA_CORE_CAPABILITY1_TOKEN_CONTROL_Pos)
+#define DMA_CORE_CAPABILITY1_TOKEN_CONTROL                          DMA_CORE_CAPABILITY1_TOKEN_CONTROL_Msk
+#define DMA_CORE_CAPABILITY1_PRIORITY_CONTROL_Pos                   (3U)  /*!< Priority control capability present */
+#define DMA_CORE_CAPABILITY1_PRIORITY_CONTROL_Msk                   (0x1UL << DMA_CORE_CAPABILITY1_PRIORITY_CONTROL_Pos)
+#define DMA_CORE_CAPABILITY1_PRIORITY_CONTROL                       DMA_CORE_CAPABILITY1_PRIORITY_CONTROL_Msk
+#define DMA_CORE_CAPABILITY1_OUTSTANDING_CONTROL_Pos                (4U)  /*!< Outstanding transaction control capability present */
+#define DMA_CORE_CAPABILITY1_OUTSTANDING_CONTROL_Msk                (0x1UL << DMA_CORE_CAPABILITY1_OUTSTANDING_CONTROL_Pos)
+#define DMA_CORE_CAPABILITY1_OUTSTANDING_CONTROL                    DMA_CORE_CAPABILITY1_OUTSTANDING_CONTROL_Msk
+#define DMA_CORE_CAPABILITY1_WAIT_CONTROL_Pos                       (5U)  /*!< Wait control capability present */
+#define DMA_CORE_CAPABILITY1_WAIT_CONTROL_Msk                       (0x1UL << DMA_CORE_CAPABILITY1_WAIT_CONTROL_Pos)
+#define DMA_CORE_CAPABILITY1_WAIT_CONTROL                           DMA_CORE_CAPABILITY1_WAIT_CONTROL_Msk
+#define DMA_CORE_CAPABILITY1_INDEPENDENT_MODE_Pos                   (8U)  /*!< Independent mode capability present */
+#define DMA_CORE_CAPABILITY1_INDEPENDENT_MODE_Msk                   (0x1UL << DMA_CORE_CAPABILITY1_INDEPENDENT_MODE_Pos)
+#define DMA_CORE_CAPABILITY1_INDEPENDENT_MODE                       DMA_CORE_CAPABILITY1_INDEPENDENT_MODE_Msk
+#define DMA_CORE_CAPABILITY1_PERIPHERAL_CONTROL_Pos                 (9U)  /*!< Peripheral control capability present */
+#define DMA_CORE_CAPABILITY1_PERIPHERAL_CONTROL_Msk                 (0x1UL << DMA_CORE_CAPABILITY1_PERIPHERAL_CONTROL_Pos)
+#define DMA_CORE_CAPABILITY1_PERIPHERAL_CONTROL                     DMA_CORE_CAPABILITY1_PERIPHERAL_CONTROL_Msk
+#define DMA_CORE_CAPABILITY1_COMMAND_LIST_Pos                       (10U)  /*!< Command lists capability present */
+#define DMA_CORE_CAPABILITY1_COMMAND_LIST_Msk                       (0x1UL << DMA_CORE_CAPABILITY1_COMMAND_LIST_Pos)
+#define DMA_CORE_CAPABILITY1_COMMAND_LIST                           DMA_CORE_CAPABILITY1_COMMAND_LIST_Msk
+#define DMA_CORE_CAPABILITY1_ENDIAN_SWAP_Pos                        (11U)  /*!< Endian swap capability present */
+#define DMA_CORE_CAPABILITY1_ENDIAN_SWAP_Msk                        (0x1UL << DMA_CORE_CAPABILITY1_ENDIAN_SWAP_Pos)
+#define DMA_CORE_CAPABILITY1_ENDIAN_SWAP                            DMA_CORE_CAPABILITY1_ENDIAN_SWAP_Msk
+#define DMA_CORE_CAPABILITY1_CLOCK_DIVIDER_Pos                      (12U)  /*!< Clock divider capability present */
+#define DMA_CORE_CAPABILITY1_CLOCK_DIVIDER_Msk                      (0x1UL << DMA_CORE_CAPABILITY1_CLOCK_DIVIDER_Pos)
+#define DMA_CORE_CAPABILITY1_CLOCK_DIVIDER                          DMA_CORE_CAPABILITY1_CLOCK_DIVIDER_Msk
+
+/* Bit definitions for RNG_REC */
 #define RNG_REC_EN_Pos           (0U)  /*!< Enable random engine */
 #define RNG_REC_EN_Msk           (0x1UL << RNG_REC_EN_Pos)
 #define RNG_REC_EN               RNG_REC_EN_Msk
@@ -3298,47 +4769,47 @@ typedef struct {
 #define RNG_REC_MODE_Msk         (0x1UL << RNG_REC_MODE_Pos)
 #define RNG_REC_MODE             RNG_REC_MODE_Msk
 
-/* Schools of RNG_TREG */
+/* Bit definitions for RNG_TREG */
 #define RNG_TREG_TWARM_Pos       (0U)  /*!< Warm-up time count */
 #define RNG_TREG_TWARM_Msk       (0x3FFUL << RNG_TREG_TWARM_Pos)
 #define RNG_TREG_TWARM           RNG_TREG_TWARM_Msk
 
-/* Schools of RNG_LFSR0 */
+/* Bit definitions for RNG_LFSR0 */
 #define RNG_LFSR0_LEN_Pos        (0U)  /*!< LFSR test 0 length */
 #define RNG_LFSR0_LEN_Msk        (0x3FUL << RNG_LFSR0_LEN_Pos)
 #define RNG_LFSR0_LEN            RNG_LFSR0_LEN_Msk
 
-/* Schools of RNG_LFSR1 */
+/* Bit definitions for RNG_LFSR1 */
 #define RNG_LFSR1_LEN_Pos        (0U)  /*!< LFSR test 1 length */
 #define RNG_LFSR1_LEN_Msk        (0x7FUL << RNG_LFSR1_LEN_Pos)
 #define RNG_LFSR1_LEN            RNG_LFSR1_LEN_Msk
 
-/* Schools of RNG_LFSR2 */
+/* Bit definitions for RNG_LFSR2 */
 #define RNG_LFSR2_LEN_Pos        (0U)  /*!< LFSR test 2 length */
 #define RNG_LFSR2_LEN_Msk        (0x1FFUL << RNG_LFSR2_LEN_Pos)
 #define RNG_LFSR2_LEN            RNG_LFSR2_LEN_Msk
 
-/* Schools of RNG_LFSR3 */
+/* Bit definitions for RNG_LFSR3 */
 #define RNG_LFSR3_LEN_Pos        (0U)  /*!< LFSR test 3 length */
 #define RNG_LFSR3_LEN_Msk        (0x3FFUL << RNG_LFSR3_LEN_Pos)
 #define RNG_LFSR3_LEN            RNG_LFSR3_LEN_Msk
 
-/* Schools of RNG_LFSR4 */
+/* Bit definitions for RNG_LFSR4 */
 #define RNG_LFSR4_LEN_Pos        (0U)  /*!< LFSR test 4 length */
 #define RNG_LFSR4_LEN_Msk        (0xFFFFFFFFUL << RNG_LFSR4_LEN_Pos)
 #define RNG_LFSR4_LEN            RNG_LFSR4_LEN_Msk
 
-/* Schools of RNG_DAT */
+/* Bit definitions for RNG_DAT */
 #define RNG_DAT_RNUM_Pos         (0U)  /*!< 32-bit random output word */
 #define RNG_DAT_RNUM_Msk         (0xFFFFFFFFUL << RNG_DAT_RNUM_Pos)
 #define RNG_DAT_RNUM             RNG_DAT_RNUM_Msk
 
-/* Schools of RNG_VLD */
+/* Bit definitions for RNG_VLD */
 #define RNG_VLD_RNUM_Pos         (0U)  /*!< Random data valid flag */
 #define RNG_VLD_RNUM_Msk         (0x1UL << RNG_VLD_RNUM_Pos)
 #define RNG_VLD_RNUM             RNG_VLD_RNUM_Msk
 
-/* Schools of RNG_LFSRSTT */
+/* Bit definitions for RNG_LFSRSTT */
 #define RNG_LFSRSTT_DONE_Pos     (0U)  /*!< LFSR test done */
 #define RNG_LFSRSTT_DONE_Msk     (0x1UL << RNG_LFSRSTT_DONE_Pos)
 #define RNG_LFSRSTT_DONE         RNG_LFSRSTT_DONE_Msk
@@ -3346,7 +4817,7 @@ typedef struct {
 #define RNG_LFSRSTT_ERROR_Msk    (0x1FUL << RNG_LFSRSTT_ERROR_Pos)
 #define RNG_LFSRSTT_ERROR        RNG_LFSRSTT_ERROR_Msk
 
-/* Schools of CRC_VERSION */
+/* Bit definitions for CRC_VERSION */
 #define CRC_VERSION_MINOR_Pos        (0U)  /*!< Minor revision */
 #define CRC_VERSION_MINOR_Msk        (0xFFFFUL << CRC_VERSION_MINOR_Pos)
 #define CRC_VERSION_MINOR            CRC_VERSION_MINOR_Msk
@@ -3354,7 +4825,7 @@ typedef struct {
 #define CRC_VERSION_MAJOR_Msk        (0xFFFFUL << CRC_VERSION_MAJOR_Pos)
 #define CRC_VERSION_MAJOR            CRC_VERSION_MAJOR_Msk
 
-/* Schools of CRC_CTRL */
+/* Bit definitions for CRC_CTRL */
 #define CRC_CTRL_EN_Pos              (0U)  /*!< Enable CRC calculation */
 #define CRC_CTRL_EN_Msk              (0x1UL << CRC_CTRL_EN_Pos)
 #define CRC_CTRL_EN                  CRC_CTRL_EN_Msk
@@ -3362,12 +4833,12 @@ typedef struct {
 #define CRC_CTRL_DATA_LENGTH_Msk     (0xFFUL << CRC_CTRL_DATA_LENGTH_Pos)
 #define CRC_CTRL_DATA_LENGTH         CRC_CTRL_DATA_LENGTH_Msk
 
-/* Schools of CRC_GEN_POLY */
+/* Bit definitions for CRC_GEN_POLY */
 #define CRC_GEN_POLY_VALUE_Pos       (0U)  /*!< CRC-8 generator polynomial coefficients */
 #define CRC_GEN_POLY_VALUE_Msk       (0xFFUL << CRC_GEN_POLY_VALUE_Pos)
 #define CRC_GEN_POLY_VALUE           CRC_GEN_POLY_VALUE_Msk
 
-/* Schools of CRC_STATUS */
+/* Bit definitions for CRC_STATUS */
 #define CRC_STATUS_FIFO_FULL_Pos     (0U)  /*!< Input FIFO full */
 #define CRC_STATUS_FIFO_FULL_Msk     (0x1UL << CRC_STATUS_FIFO_FULL_Pos)
 #define CRC_STATUS_FIFO_FULL         CRC_STATUS_FIFO_FULL_Msk
@@ -3378,37 +4849,37 @@ typedef struct {
 #define CRC_STATUS_CRC_DONE_Msk      (0x1UL << CRC_STATUS_CRC_DONE_Pos)
 #define CRC_STATUS_CRC_DONE          CRC_STATUS_CRC_DONE_Msk
 
-/* Schools of CRC_RESULT */
+/* Bit definitions for CRC_RESULT */
 #define CRC_RESULT_VALUE_Pos         (0U)  /*!< Computed 8-bit CRC result */
 #define CRC_RESULT_VALUE_Msk         (0xFFUL << CRC_RESULT_VALUE_Pos)
 #define CRC_RESULT_VALUE             CRC_RESULT_VALUE_Msk
 
-/* Schools of CRC_INT_RAW */
+/* Bit definitions for CRC_INT_RAW */
 #define CRC_INT_RAW_CRC_DONE_Pos     (0U)  /*!< CRC done raw interrupt flag (W1C) */
 #define CRC_INT_RAW_CRC_DONE_Msk     (0x1UL << CRC_INT_RAW_CRC_DONE_Pos)
 #define CRC_INT_RAW_CRC_DONE         CRC_INT_RAW_CRC_DONE_Msk
 
-/* Schools of CRC_INT_STA */
+/* Bit definitions for CRC_INT_STA */
 #define CRC_INT_STA_CRC_DONE_Pos     (0U)  /*!< CRC done masked interrupt status */
 #define CRC_INT_STA_CRC_DONE_Msk     (0x1UL << CRC_INT_STA_CRC_DONE_Pos)
 #define CRC_INT_STA_CRC_DONE         CRC_INT_STA_CRC_DONE_Msk
 
-/* Schools of CRC_INT_EN */
+/* Bit definitions for CRC_INT_EN */
 #define CRC_INT_EN_CRC_DONE_Pos      (0U)  /*!< CRC done interrupt enable */
 #define CRC_INT_EN_CRC_DONE_Msk      (0x1UL << CRC_INT_EN_CRC_DONE_Pos)
 #define CRC_INT_EN_CRC_DONE          CRC_INT_EN_CRC_DONE_Msk
 
-/* Schools of CRC_INT_INJ */
+/* Bit definitions for CRC_INT_INJ */
 #define CRC_INT_INJ_CRC_DONE_Pos     (0U)  /*!< CRC done interrupt injection */
 #define CRC_INT_INJ_CRC_DONE_Msk     (0x1UL << CRC_INT_INJ_CRC_DONE_Pos)
 #define CRC_INT_INJ_CRC_DONE         CRC_INT_INJ_CRC_DONE_Msk
 
-/* Schools of CRC_DATAIN */
+/* Bit definitions for CRC_DATAIN */
 #define CRC_DATAIN_VALUE_Pos         (0U)  /*!< 32-bit input data word */
 #define CRC_DATAIN_VALUE_Msk         (0xFFFFFFFFUL << CRC_DATAIN_VALUE_Pos)
 #define CRC_DATAIN_VALUE             CRC_DATAIN_VALUE_Msk
 
-/* Schools of WDT_CR */
+/* Bit definitions for WDT_CR */
 #define WDT_CR_EN_Pos                (0U)  /*!< Watchdog enable */
 #define WDT_CR_EN_Msk                (0x1UL << WDT_CR_EN_Pos)
 #define WDT_CR_EN                    WDT_CR_EN_Msk
@@ -3422,32 +4893,32 @@ typedef struct {
 #define WDT_CR_DEBUG_Msk             (0x1UL << WDT_CR_DEBUG_Pos)
 #define WDT_CR_DEBUG                 WDT_CR_DEBUG_Msk
 
-/* Schools of WDT_TORR */
+/* Bit definitions for WDT_TORR */
 #define WDT_TORR_TOP_Pos             (0U)  /*!< 32-bit timeout preset value */
 #define WDT_TORR_TOP_Msk             (0xFFFFFFFFUL << WDT_TORR_TOP_Pos)
 #define WDT_TORR_TOP                 WDT_TORR_TOP_Msk
 
-/* Schools of WDT_CCVR */
+/* Bit definitions for WDT_CCVR */
 #define WDT_CCVR_CNT_VAL_Pos         (0U)  /*!< Current down-counter value */
 #define WDT_CCVR_CNT_VAL_Msk         (0xFFFFFFFFUL << WDT_CCVR_CNT_VAL_Pos)
 #define WDT_CCVR_CNT_VAL             WDT_CCVR_CNT_VAL_Msk
 
-/* Schools of WDT_CRR */
+/* Bit definitions for WDT_CRR */
 #define WDT_CRR_CNT_RESTART_Pos      (0U)  /*!< Write 0x76 to restart watchdog counter */
 #define WDT_CRR_CNT_RESTART_Msk      (0xFFUL << WDT_CRR_CNT_RESTART_Pos)
 #define WDT_CRR_CNT_RESTART          WDT_CRR_CNT_RESTART_Msk
 
-/* Schools of WDT_STAT */
+/* Bit definitions for WDT_STAT */
 #define WDT_STAT_ISR_Pos             (0U)  /*!< Watchdog interrupt status */
 #define WDT_STAT_ISR_Msk             (0x1UL << WDT_STAT_ISR_Pos)
 #define WDT_STAT_ISR                 WDT_STAT_ISR_Msk
 
-/* Schools of WDT_EOI */
+/* Bit definitions for WDT_EOI */
 #define WDT_EOI_ICR_Pos              (0U)  /*!< Read clears watchdog interrupt */
 #define WDT_EOI_ICR_Msk              (0x1UL << WDT_EOI_ICR_Pos)
 #define WDT_EOI_ICR                  WDT_EOI_ICR_Msk
 
-/* Schools of WDT_CLKS */
+/* Bit definitions for WDT_CLKS */
 #define WDT_CLKS_CLK_FAILURE_Pos     (0U)  /*!< Clock failure flag */
 #define WDT_CLKS_CLK_FAILURE_Msk     (0x1UL << WDT_CLKS_CLK_FAILURE_Pos)
 #define WDT_CLKS_CLK_FAILURE         WDT_CLKS_CLK_FAILURE_Msk
@@ -3458,77 +4929,77 @@ typedef struct {
 #define WDT_CLKS_CMD_FAILURE_Msk     (0x1UL << WDT_CLKS_CMD_FAILURE_Pos)
 #define WDT_CLKS_CMD_FAILURE         WDT_CLKS_CMD_FAILURE_Msk
 
-/* Schools of TIM_CNT_CH0 */
+/* Bit definitions for TIM_CNT_CH0 */
 #define TIM_CNT_CH0_CNT_VALUE_Pos            (0U)  /*!< 32-bit counter value for channel 0 */
 #define TIM_CNT_CH0_CNT_VALUE_Msk            (0xFFFFFFFFUL << TIM_CNT_CH0_CNT_VALUE_Pos)
 #define TIM_CNT_CH0_CNT_VALUE                TIM_CNT_CH0_CNT_VALUE_Msk
 
-/* Schools of TIM_CNT_CH1 */
+/* Bit definitions for TIM_CNT_CH1 */
 #define TIM_CNT_CH1_CNT_VALUE_Pos            (0U)  /*!< 32-bit counter value for channel 1 */
 #define TIM_CNT_CH1_CNT_VALUE_Msk            (0xFFFFFFFFUL << TIM_CNT_CH1_CNT_VALUE_Pos)
 #define TIM_CNT_CH1_CNT_VALUE                TIM_CNT_CH1_CNT_VALUE_Msk
 
-/* Schools of TIM_PRSC_CH0 */
+/* Bit definitions for TIM_PRSC_CH0 */
 #define TIM_PRSC_CH0_PRESCALER_Pos           (0U)  /*!< 32-bit prescaler value for channel 0 */
 #define TIM_PRSC_CH0_PRESCALER_Msk           (0xFFFFFFFFUL << TIM_PRSC_CH0_PRESCALER_Pos)
 #define TIM_PRSC_CH0_PRESCALER               TIM_PRSC_CH0_PRESCALER_Msk
 
-/* Schools of TIM_PRSC_CH1 */
+/* Bit definitions for TIM_PRSC_CH1 */
 #define TIM_PRSC_CH1_PRESCALER_Pos           (0U)  /*!< 32-bit prescaler value for channel 1 */
 #define TIM_PRSC_CH1_PRESCALER_Msk           (0xFFFFFFFFUL << TIM_PRSC_CH1_PRESCALER_Pos)
 #define TIM_PRSC_CH1_PRESCALER               TIM_PRSC_CH1_PRESCALER_Msk
 
-/* Schools of TIM_CHL_CH0 */
+/* Bit definitions for TIM_CHL_CH0 */
 #define TIM_CHL_CH0_HOT_RELOAD_Pos           (0U)  /*!< 32-bit counter hot-reload value for channel 0 */
 #define TIM_CHL_CH0_HOT_RELOAD_Msk           (0xFFFFFFFFUL << TIM_CHL_CH0_HOT_RELOAD_Pos)
 #define TIM_CHL_CH0_HOT_RELOAD               TIM_CHL_CH0_HOT_RELOAD_Msk
 
-/* Schools of TIM_CHL_CH1 */
+/* Bit definitions for TIM_CHL_CH1 */
 #define TIM_CHL_CH1_HOT_RELOAD_Pos           (0U)  /*!< 32-bit counter hot-reload value for channel 1 */
 #define TIM_CHL_CH1_HOT_RELOAD_Msk           (0xFFFFFFFFUL << TIM_CHL_CH1_HOT_RELOAD_Pos)
 #define TIM_CHL_CH1_HOT_RELOAD               TIM_CHL_CH1_HOT_RELOAD_Msk
 
-/* Schools of TIM_CCR1_CH0 */
+/* Bit definitions for TIM_CCR1_CH0 */
 #define TIM_CCR1_CH0_CC_VALUE_Pos            (0U)  /*!< Capture/compare value 1 for channel 0 */
 #define TIM_CCR1_CH0_CC_VALUE_Msk            (0xFFFFFFFFUL << TIM_CCR1_CH0_CC_VALUE_Pos)
 #define TIM_CCR1_CH0_CC_VALUE                TIM_CCR1_CH0_CC_VALUE_Msk
 
-/* Schools of TIM_CCR1_CH1 */
+/* Bit definitions for TIM_CCR1_CH1 */
 #define TIM_CCR1_CH1_CC_VALUE_Pos            (0U)  /*!< Capture/compare value 1 for channel 1 */
 #define TIM_CCR1_CH1_CC_VALUE_Msk            (0xFFFFFFFFUL << TIM_CCR1_CH1_CC_VALUE_Pos)
 #define TIM_CCR1_CH1_CC_VALUE                TIM_CCR1_CH1_CC_VALUE_Msk
 
-/* Schools of TIM_CCR2_CH0 */
+/* Bit definitions for TIM_CCR2_CH0 */
 #define TIM_CCR2_CH0_CC_VALUE_Pos            (0U)  /*!< Capture/compare value 2 for channel 0 */
 #define TIM_CCR2_CH0_CC_VALUE_Msk            (0xFFFFFFFFUL << TIM_CCR2_CH0_CC_VALUE_Pos)
 #define TIM_CCR2_CH0_CC_VALUE                TIM_CCR2_CH0_CC_VALUE_Msk
 
-/* Schools of TIM_CCR2_CH1 */
+/* Bit definitions for TIM_CCR2_CH1 */
 #define TIM_CCR2_CH1_CC_VALUE_Pos            (0U)  /*!< Capture/compare value 2 for channel 1 */
 #define TIM_CCR2_CH1_CC_VALUE_Msk            (0xFFFFFFFFUL << TIM_CCR2_CH1_CC_VALUE_Pos)
 #define TIM_CCR2_CH1_CC_VALUE                TIM_CCR2_CH1_CC_VALUE_Msk
 
-/* Schools of TIM_CCR3_CH0 */
+/* Bit definitions for TIM_CCR3_CH0 */
 #define TIM_CCR3_CH0_CC_VALUE_Pos            (0U)  /*!< Capture/compare value 3 for channel 0 */
 #define TIM_CCR3_CH0_CC_VALUE_Msk            (0xFFFFFFFFUL << TIM_CCR3_CH0_CC_VALUE_Pos)
 #define TIM_CCR3_CH0_CC_VALUE                TIM_CCR3_CH0_CC_VALUE_Msk
 
-/* Schools of TIM_CCR3_CH1 */
+/* Bit definitions for TIM_CCR3_CH1 */
 #define TIM_CCR3_CH1_CC_VALUE_Pos            (0U)  /*!< Capture/compare value 3 for channel 1 */
 #define TIM_CCR3_CH1_CC_VALUE_Msk            (0xFFFFFFFFUL << TIM_CCR3_CH1_CC_VALUE_Pos)
 #define TIM_CCR3_CH1_CC_VALUE                TIM_CCR3_CH1_CC_VALUE_Msk
 
-/* Schools of TIM_CCR4_CH0 */
+/* Bit definitions for TIM_CCR4_CH0 */
 #define TIM_CCR4_CH0_CC_VALUE_Pos            (0U)  /*!< Capture/compare value 4 for channel 0 */
 #define TIM_CCR4_CH0_CC_VALUE_Msk            (0xFFFFFFFFUL << TIM_CCR4_CH0_CC_VALUE_Pos)
 #define TIM_CCR4_CH0_CC_VALUE                TIM_CCR4_CH0_CC_VALUE_Msk
 
-/* Schools of TIM_CCR4_CH1 */
+/* Bit definitions for TIM_CCR4_CH1 */
 #define TIM_CCR4_CH1_CC_VALUE_Pos            (0U)  /*!< Capture/compare value 4 for channel 1 */
 #define TIM_CCR4_CH1_CC_VALUE_Msk            (0xFFFFFFFFUL << TIM_CCR4_CH1_CC_VALUE_Pos)
 #define TIM_CCR4_CH1_CC_VALUE                TIM_CCR4_CH1_CC_VALUE_Msk
 
-/* Schools of TIM_CTRL_CH0 */
+/* Bit definitions for TIM_CTRL_CH0 */
 #define TIM_CTRL_CH0_TIMER_MODE_Pos          (0U)  /*!< Timer mode: 0=disabled, 1=normal counting, 2=PWM0, 3=PWM1 */
 #define TIM_CTRL_CH0_TIMER_MODE_Msk          (0x3UL << TIM_CTRL_CH0_TIMER_MODE_Pos)
 #define TIM_CTRL_CH0_TIMER_MODE              TIM_CTRL_CH0_TIMER_MODE_Msk
@@ -3560,7 +5031,7 @@ typedef struct {
 #define TIM_CTRL_CH0_CENTER_ALIGN_Msk        (0x1UL << TIM_CTRL_CH0_CENTER_ALIGN_Pos)
 #define TIM_CTRL_CH0_CENTER_ALIGN            TIM_CTRL_CH0_CENTER_ALIGN_Msk
 
-/* Schools of TIM_CTRL_CH1 */
+/* Bit definitions for TIM_CTRL_CH1 */
 #define TIM_CTRL_CH1_TIMER_MODE_Pos          (0U)  /*!< Timer mode: 0=disabled, 1=normal counting, 2=PWM0, 3=PWM1 */
 #define TIM_CTRL_CH1_TIMER_MODE_Msk          (0x3UL << TIM_CTRL_CH1_TIMER_MODE_Pos)
 #define TIM_CTRL_CH1_TIMER_MODE              TIM_CTRL_CH1_TIMER_MODE_Msk
@@ -3592,7 +5063,7 @@ typedef struct {
 #define TIM_CTRL_CH1_CENTER_ALIGN_Msk        (0x1UL << TIM_CTRL_CH1_CENTER_ALIGN_Pos)
 #define TIM_CTRL_CH1_CENTER_ALIGN            TIM_CTRL_CH1_CENTER_ALIGN_Msk
 
-/* Schools of TIM_CLKS */
+/* Bit definitions for TIM_CLKS */
 #define TIM_CLKS_CLK_FAILURE_Pos             (0U)  /*!< Clock-failure detection flag */
 #define TIM_CLKS_CLK_FAILURE_Msk             (0x1UL << TIM_CLKS_CLK_FAILURE_Pos)
 #define TIM_CLKS_CLK_FAILURE                 TIM_CLKS_CLK_FAILURE_Msk
@@ -3603,7 +5074,7 @@ typedef struct {
 #define TIM_CLKS_CMD_FAILURE_Msk             (0x1UL << TIM_CLKS_CMD_FAILURE_Pos)
 #define TIM_CLKS_CMD_FAILURE                 TIM_CLKS_CMD_FAILURE_Msk
 
-/* Schools of TIM_INTR_EN_CH0 */
+/* Bit definitions for TIM_INTR_EN_CH0 */
 #define TIM_INTR_EN_CH0_UP_INTR_EN_Pos       (0U)  /*!< Enable update-event interrupt */
 #define TIM_INTR_EN_CH0_UP_INTR_EN_Msk       (0x1UL << TIM_INTR_EN_CH0_UP_INTR_EN_Pos)
 #define TIM_INTR_EN_CH0_UP_INTR_EN           TIM_INTR_EN_CH0_UP_INTR_EN_Msk
@@ -3623,7 +5094,7 @@ typedef struct {
 #define TIM_INTR_EN_CH0_BREAK_INTR_EN_Msk    (0x1UL << TIM_INTR_EN_CH0_BREAK_INTR_EN_Pos)
 #define TIM_INTR_EN_CH0_BREAK_INTR_EN        TIM_INTR_EN_CH0_BREAK_INTR_EN_Msk
 
-/* Schools of TIM_INTR_EN_CH1 */
+/* Bit definitions for TIM_INTR_EN_CH1 */
 #define TIM_INTR_EN_CH1_UP_INTR_EN_Pos       (0U)  /*!< Enable update-event interrupt */
 #define TIM_INTR_EN_CH1_UP_INTR_EN_Msk       (0x1UL << TIM_INTR_EN_CH1_UP_INTR_EN_Pos)
 #define TIM_INTR_EN_CH1_UP_INTR_EN           TIM_INTR_EN_CH1_UP_INTR_EN_Msk
@@ -3643,7 +5114,7 @@ typedef struct {
 #define TIM_INTR_EN_CH1_BREAK_INTR_EN_Msk    (0x1UL << TIM_INTR_EN_CH1_BREAK_INTR_EN_Pos)
 #define TIM_INTR_EN_CH1_BREAK_INTR_EN        TIM_INTR_EN_CH1_BREAK_INTR_EN_Msk
 
-/* Schools of TIM_STT_CH0 */
+/* Bit definitions for TIM_STT_CH0 */
 #define TIM_STT_CH0_UP_FLAG_Pos              (0U)  /*!< Update-event flag */
 #define TIM_STT_CH0_UP_FLAG_Msk              (0x1UL << TIM_STT_CH0_UP_FLAG_Pos)
 #define TIM_STT_CH0_UP_FLAG                  TIM_STT_CH0_UP_FLAG_Msk
@@ -3663,7 +5134,7 @@ typedef struct {
 #define TIM_STT_CH0_BREAK_FLAG_Msk           (0x1UL << TIM_STT_CH0_BREAK_FLAG_Pos)
 #define TIM_STT_CH0_BREAK_FLAG               TIM_STT_CH0_BREAK_FLAG_Msk
 
-/* Schools of TIM_STT_CH1 */
+/* Bit definitions for TIM_STT_CH1 */
 #define TIM_STT_CH1_UP_FLAG_Pos              (0U)  /*!< Update-event flag */
 #define TIM_STT_CH1_UP_FLAG_Msk              (0x1UL << TIM_STT_CH1_UP_FLAG_Pos)
 #define TIM_STT_CH1_UP_FLAG                  TIM_STT_CH1_UP_FLAG_Msk
@@ -3683,12 +5154,12 @@ typedef struct {
 #define TIM_STT_CH1_BREAK_FLAG_Msk           (0x1UL << TIM_STT_CH1_BREAK_FLAG_Pos)
 #define TIM_STT_CH1_BREAK_FLAG               TIM_STT_CH1_BREAK_FLAG_Msk
 
-/* Schools of SPI_TX */
+/* Bit definitions for SPI_TX */
 #define SPI_TX_DATA_Pos                    (0U)  /*!< Transmit data; the effective width is determined by CMDCONF.LEN in master mode */
 #define SPI_TX_DATA_Msk                    (0xFFFFFFFFUL << SPI_TX_DATA_Pos)
 #define SPI_TX_DATA                        SPI_TX_DATA_Msk
 
-/* Schools of SPI_CTRL */
+/* Bit definitions for SPI_CTRL */
 #define SPI_CTRL_SPI_MODE_Pos              (0U)  /*!< 00=legacy slave, 01=legacy master, 10=extended DDR master; 11 reserved */
 #define SPI_CTRL_SPI_MODE_Msk              (0x3UL << SPI_CTRL_SPI_MODE_Pos)
 #define SPI_CTRL_SPI_MODE                  SPI_CTRL_SPI_MODE_Msk
@@ -3717,7 +5188,7 @@ typedef struct {
 #define SPI_CTRL_DMA_ENABLE_Msk            (0x1UL << SPI_CTRL_DMA_ENABLE_Pos)
 #define SPI_CTRL_DMA_ENABLE                SPI_CTRL_DMA_ENABLE_Msk
 
-/* Schools of SPI_CONFCMD */
+/* Bit definitions for SPI_CONFCMD */
 #define SPI_CONFCMD_DDR_Pos                (0U)  /*!< 00=SDR, 01=instruction SDR and remaining phases DDR, 11=DDR */
 #define SPI_CONFCMD_DDR_Msk                (0x3UL << SPI_CONFCMD_DDR_Pos)
 #define SPI_CONFCMD_DDR                    SPI_CONFCMD_DDR_Msk
@@ -3749,22 +5220,22 @@ typedef struct {
 #define SPI_CONFCMD_DATA_EN_Msk            (0x1UL << SPI_CONFCMD_DATA_EN_Pos)
 #define SPI_CONFCMD_DATA_EN                SPI_CONFCMD_DATA_EN_Msk
 
-/* Schools of SPI_DLR */
+/* Bit definitions for SPI_DLR */
 #define SPI_DLR_DATA_LEN_Pos               (0U)  /*!< Number of data bytes to send or receive */
 #define SPI_DLR_DATA_LEN_Msk               (0xFFFFFFFFUL << SPI_DLR_DATA_LEN_Pos)
 #define SPI_DLR_DATA_LEN                   SPI_DLR_DATA_LEN_Msk
 
-/* Schools of SPI_AR */
+/* Bit definitions for SPI_AR */
 #define SPI_AR_ADDR_Pos                    (0U)  /*!< Command address */
 #define SPI_AR_ADDR_Msk                    (0xFFFFFFFFUL << SPI_AR_ADDR_Pos)
 #define SPI_AR_ADDR                        SPI_AR_ADDR_Msk
 
-/* Schools of SPI_ABR */
+/* Bit definitions for SPI_ABR */
 #define SPI_ABR_ALT_BYTE_Pos               (0U)  /*!< Alternate-byte data */
 #define SPI_ABR_ALT_BYTE_Msk               (0xFFFFFFFFUL << SPI_ABR_ALT_BYTE_Pos)
 #define SPI_ABR_ALT_BYTE                   SPI_ABR_ALT_BYTE_Msk
 
-/* Schools of SPI_FIFO */
+/* Bit definitions for SPI_FIFO */
 #define SPI_FIFO_TXFF_PROG_FLVL_Pos        (0U)  /*!< Programmable TX FIFO full threshold */
 #define SPI_FIFO_TXFF_PROG_FLVL_Msk        (0xFFUL << SPI_FIFO_TXFF_PROG_FLVL_Pos)
 #define SPI_FIFO_TXFF_PROG_FLVL            SPI_FIFO_TXFF_PROG_FLVL_Msk
@@ -3778,12 +5249,12 @@ typedef struct {
 #define SPI_FIFO_RXFF_PROG_ELVL_Msk        (0xFFUL << SPI_FIFO_RXFF_PROG_ELVL_Pos)
 #define SPI_FIFO_RXFF_PROG_ELVL            SPI_FIFO_RXFF_PROG_ELVL_Msk
 
-/* Schools of SPI_CLK */
+/* Bit definitions for SPI_CLK */
 #define SPI_CLK_DIV_Pos                    (0U)  /*!< SCLK period = 2 x (DIV + 1) x core-clock period */
 #define SPI_CLK_DIV_Msk                    (0xFFFFUL << SPI_CLK_DIV_Pos)
 #define SPI_CLK_DIV                        SPI_CLK_DIV_Msk
 
-/* Schools of SPI_CMDCONF */
+/* Bit definitions for SPI_CMDCONF */
 #define SPI_CMDCONF_LEN_Pos                (0U)  /*!< Frame length minus 1; only 7/15/23/31 are supported, corresponding to 8/16/24/32 bits */
 #define SPI_CMDCONF_LEN_Msk                (0x1FUL << SPI_CMDCONF_LEN_Pos)
 #define SPI_CMDCONF_LEN                    SPI_CMDCONF_LEN_Msk
@@ -3794,7 +5265,7 @@ typedef struct {
 #define SPI_CMDCONF_SLAVE_EN_Msk           (0xFUL << SPI_CMDCONF_SLAVE_EN_Pos)
 #define SPI_CMDCONF_SLAVE_EN               SPI_CMDCONF_SLAVE_EN_Msk
 
-/* Schools of SPI_TREG0 */
+/* Bit definitions for SPI_TREG0 */
 #define SPI_TREG0_T_SS2CK_Pos              (0U)  /*!< Number of cycles from SS assertion to SCLK generation */
 #define SPI_TREG0_T_SS2CK_Msk              (0xFFFFUL << SPI_TREG0_T_SS2CK_Pos)
 #define SPI_TREG0_T_SS2CK                  SPI_TREG0_T_SS2CK_Msk
@@ -3802,7 +5273,7 @@ typedef struct {
 #define SPI_TREG0_T_CK2SS_Msk              (0xFFFFUL << SPI_TREG0_T_CK2SS_Pos)
 #define SPI_TREG0_T_CK2SS                  SPI_TREG0_T_CK2SS_Msk
 
-/* Schools of SPI_TREG1 */
+/* Bit definitions for SPI_TREG1 */
 #define SPI_TREG1_T_B2B_Pos                (0U)  /*!< Delay between data bytes in core-clock cycles, including bytes within a 16/24/32-bit word */
 #define SPI_TREG1_T_B2B_Msk                (0xFFFFUL << SPI_TREG1_T_B2B_Pos)
 #define SPI_TREG1_T_B2B                    SPI_TREG1_T_B2B_Msk
@@ -3810,17 +5281,17 @@ typedef struct {
 #define SPI_TREG1_T_SS_TIMEOUT_Msk         (0xFFFFUL << SPI_TREG1_T_SS_TIMEOUT_Pos)
 #define SPI_TREG1_T_SS_TIMEOUT             SPI_TREG1_T_SS_TIMEOUT_Msk
 
-/* Schools of SPI_TREG2 */
+/* Bit definitions for SPI_TREG2 */
 #define SPI_TREG2_T_CMD2CMD_Pos            (0U)  /*!< Delay between extended DDR commands in core-clock cycles */
 #define SPI_TREG2_T_CMD2CMD_Msk            (0xFFFFUL << SPI_TREG2_T_CMD2CMD_Pos)
 #define SPI_TREG2_T_CMD2CMD                SPI_TREG2_T_CMD2CMD_Msk
 
-/* Schools of SPI_RX */
+/* Bit definitions for SPI_RX */
 #define SPI_RX_DATA_Pos                    (0U)  /*!< Receive data; the effective width is determined by CMDCONF.LEN in master mode */
 #define SPI_RX_DATA_Msk                    (0xFFFFFFFFUL << SPI_RX_DATA_Pos)
 #define SPI_RX_DATA                        SPI_RX_DATA_Msk
 
-/* Schools of SPI_CLKS */
+/* Bit definitions for SPI_CLKS */
 #define SPI_CLKS_CLK_FAILURE_Pos           (0U)  /*!< Core-clock stoppage detected */
 #define SPI_CLKS_CLK_FAILURE_Msk           (0x1UL << SPI_CLKS_CLK_FAILURE_Pos)
 #define SPI_CLKS_CLK_FAILURE               SPI_CLKS_CLK_FAILURE_Msk
@@ -3831,7 +5302,7 @@ typedef struct {
 #define SPI_CLKS_CMD_FAILURE_Msk           (0x1UL << SPI_CLKS_CMD_FAILURE_Pos)
 #define SPI_CLKS_CMD_FAILURE               SPI_CLKS_CMD_FAILURE_Msk
 
-/* Schools of SPI_STT */
+/* Bit definitions for SPI_STT */
 #define SPI_STT_INT_TXFF_FULL_Pos          (0U)  /*!< TX FIFO full */
 #define SPI_STT_INT_TXFF_FULL_Msk          (0x1UL << SPI_STT_INT_TXFF_FULL_Pos)
 #define SPI_STT_INT_TXFF_FULL              SPI_STT_INT_TXFF_FULL_Msk
@@ -3857,7 +5328,7 @@ typedef struct {
 #define SPI_STT_INT_RXFF_PROG_EMPTY_Msk    (0x1UL << SPI_STT_INT_RXFF_PROG_EMPTY_Pos)
 #define SPI_STT_INT_RXFF_PROG_EMPTY        SPI_STT_INT_RXFF_PROG_EMPTY_Msk
 
-/* Schools of SPI_STT_DMA */
+/* Bit definitions for SPI_STT_DMA */
 #define SPI_STT_DMA_TRAN_DONE_RX_Pos       (0U)  /*!< DMA RX flag: 0=incomplete, 1=complete */
 #define SPI_STT_DMA_TRAN_DONE_RX_Msk       (0x1UL << SPI_STT_DMA_TRAN_DONE_RX_Pos)
 #define SPI_STT_DMA_TRAN_DONE_RX           SPI_STT_DMA_TRAN_DONE_RX_Msk
@@ -3871,7 +5342,7 @@ typedef struct {
 #define SPI_STT_DMA_DMA_BUSY_TX_Msk        (0x1UL << SPI_STT_DMA_DMA_BUSY_TX_Pos)
 #define SPI_STT_DMA_DMA_BUSY_TX            SPI_STT_DMA_DMA_BUSY_TX_Msk
 
-/* Schools of SPI_CTRL_RX */
+/* Bit definitions for SPI_CTRL_RX */
 #define SPI_CTRL_RX_ENABLE_Pos             (0U)  /*!< Enable the DMA RX channel */
 #define SPI_CTRL_RX_ENABLE_Msk             (0x1UL << SPI_CTRL_RX_ENABLE_Pos)
 #define SPI_CTRL_RX_ENABLE                 SPI_CTRL_RX_ENABLE_Msk
@@ -3891,7 +5362,7 @@ typedef struct {
 #define SPI_CTRL_RX_CLEAR_Msk              (0x1UL << SPI_CTRL_RX_CLEAR_Pos)
 #define SPI_CTRL_RX_CLEAR                  SPI_CTRL_RX_CLEAR_Msk
 
-/* Schools of SPI_CTRL_TX */
+/* Bit definitions for SPI_CTRL_TX */
 #define SPI_CTRL_TX_ENABLE_Pos             (0U)  /*!< Enable the DMA TX channel */
 #define SPI_CTRL_TX_ENABLE_Msk             (0x1UL << SPI_CTRL_TX_ENABLE_Pos)
 #define SPI_CTRL_TX_ENABLE                 SPI_CTRL_TX_ENABLE_Msk
@@ -3911,22 +5382,22 @@ typedef struct {
 #define SPI_CTRL_TX_CLEAR_Msk              (0x1UL << SPI_CTRL_TX_CLEAR_Pos)
 #define SPI_CTRL_TX_CLEAR                  SPI_CTRL_TX_CLEAR_Msk
 
-/* Schools of UART_RBR */
+/* Bit definitions for UART_RBR */
 #define UART_RBR_RDATA_Pos                  (0U)  /*!< 9-bit receive data in bits [8:0] */
 #define UART_RBR_RDATA_Msk                  (0x1FFUL << UART_RBR_RDATA_Pos)
 #define UART_RBR_RDATA                      UART_RBR_RDATA_Msk
 
-/* Schools of UART_DLL */
+/* Bit definitions for UART_DLL */
 #define UART_DLL_DLSB_Pos                   (0U)  /*!< Low 8 bits of the baud-rate divisor in bits [7:0] */
 #define UART_DLL_DLSB_Msk                   (0xFFUL << UART_DLL_DLSB_Pos)
 #define UART_DLL_DLSB                       UART_DLL_DLSB_Msk
 
-/* Schools of UART_THR */
+/* Bit definitions for UART_THR */
 #define UART_THR_TDATA_Pos                  (0U)  /*!< 9-bit transmit data in bits [8:0] */
 #define UART_THR_TDATA_Msk                  (0x1FFUL << UART_THR_TDATA_Pos)
 #define UART_THR_TDATA                      UART_THR_TDATA_Msk
 
-/* Schools of UART_IER */
+/* Bit definitions for UART_IER */
 #define UART_IER_ERBI_Pos                   (0U)  /*!< Enable received-data-available interrupt */
 #define UART_IER_ERBI_Msk                   (0x1UL << UART_IER_ERBI_Pos)
 #define UART_IER_ERBI                       UART_IER_ERBI_Msk
@@ -3943,12 +5414,12 @@ typedef struct {
 #define UART_IER_AUCLR_Msk                  (0x1UL << UART_IER_AUCLR_Pos)
 #define UART_IER_AUCLR                      UART_IER_AUCLR_Msk
 
-/* Schools of UART_DLM */
+/* Bit definitions for UART_DLM */
 #define UART_DLM_DLSM_Pos                   (0U)  /*!< High 8 bits of the baud-rate divisor in bits [7:0] */
 #define UART_DLM_DLSM_Msk                   (0xFFUL << UART_DLM_DLSM_Pos)
 #define UART_DLM_DLSM                       UART_DLM_DLSM_Msk
 
-/* Schools of UART_IIR */
+/* Bit definitions for UART_IIR */
 #define UART_IIR_IPEND_Pos                  (0U)  /*!< Interrupt-pending status: 1=pending, 0=none */
 #define UART_IIR_IPEND_Msk                  (0x1UL << UART_IIR_IPEND_Pos)
 #define UART_IIR_IPEND                      UART_IIR_IPEND_Msk
@@ -3956,7 +5427,7 @@ typedef struct {
 #define UART_IIR_INTID_Msk                  (0x7UL << UART_IIR_INTID_Pos)
 #define UART_IIR_INTID                      UART_IIR_INTID_Msk
 
-/* Schools of UART_FCR */
+/* Bit definitions for UART_FCR */
 #define UART_FCR_FIFOEN_Pos                 (0U)  /*!< FIFO mode disable: 0=FIFOs enabled, 1=non-FIFO mode and counters cleared; clear before programming other FCR bits */
 #define UART_FCR_FIFOEN_Msk                 (0x1UL << UART_FCR_FIFOEN_Pos)
 #define UART_FCR_FIFOEN                     UART_FCR_FIFOEN_Msk
@@ -3967,7 +5438,7 @@ typedef struct {
 #define UART_FCR_TXCLR_Msk                  (0x1UL << UART_FCR_TXCLR_Pos)
 #define UART_FCR_TXCLR                      UART_FCR_TXCLR_Msk
 
-/* Schools of UART_LCR */
+/* Bit definitions for UART_LCR */
 #define UART_LCR_WLS_Pos                    (0U)  /*!< Select data length: 00=5, 01=6, 10=7, 11=8 bit */
 #define UART_LCR_WLS_Msk                    (0x3UL << UART_LCR_WLS_Pos)
 #define UART_LCR_WLS                        UART_LCR_WLS_Msk
@@ -3990,7 +5461,7 @@ typedef struct {
 #define UART_LCR_DLAB_Msk                   (0x1UL << UART_LCR_DLAB_Pos)
 #define UART_LCR_DLAB                       UART_LCR_DLAB_Msk
 
-/* Schools of UART_MCR */
+/* Bit definitions for UART_MCR */
 #define UART_MCR_DTR_Pos                    (0U)  /*!< Control Data Terminal Ready */
 #define UART_MCR_DTR_Msk                    (0x1UL << UART_MCR_DTR_Pos)
 #define UART_MCR_DTR                        UART_MCR_DTR_Msk
@@ -4019,7 +5490,7 @@ typedef struct {
 #define UART_MCR_LSB_MSB_Msk                (0x1UL << UART_MCR_LSB_MSB_Pos)
 #define UART_MCR_LSB_MSB                    UART_MCR_LSB_MSB_Msk
 
-/* Schools of UART_LSR */
+/* Bit definitions for UART_LSR */
 #define UART_LSR_DR_Pos                     (0U)  /*!< Receive data available */
 #define UART_LSR_DR_Msk                     (0x1UL << UART_LSR_DR_Pos)
 #define UART_LSR_DR                         UART_LSR_DR_Msk
@@ -4045,7 +5516,7 @@ typedef struct {
 #define UART_LSR_RXFIFOERR_Msk              (0x1UL << UART_LSR_RXFIFOERR_Pos)
 #define UART_LSR_RXFIFOERR                  UART_LSR_RXFIFOERR_Msk
 
-/* Schools of UART_MSR */
+/* Bit definitions for UART_MSR */
 #define UART_MSR_DCTS_Pos                   (0U)  /*!< CTS state changed */
 #define UART_MSR_DCTS_Msk                   (0x1UL << UART_MSR_DCTS_Pos)
 #define UART_MSR_DCTS                       UART_MSR_DCTS_Msk
@@ -4071,12 +5542,12 @@ typedef struct {
 #define UART_MSR_DCD_Msk                    (0x1UL << UART_MSR_DCD_Pos)
 #define UART_MSR_DCD                        UART_MSR_DCD_Msk
 
-/* Schools of UART_SCR */
+/* Bit definitions for UART_SCR */
 #define UART_SCR_SCR_Pos                    (0U)  /*!< 8-bit scratch data; does not affect UART operation */
 #define UART_SCR_SCR_Msk                    (0xFFUL << UART_SCR_SCR_Pos)
 #define UART_SCR_SCR                        UART_SCR_SCR_Msk
 
-/* Schools of UART_MDR */
+/* Bit definitions for UART_MDR */
 #define UART_MDR_OSM_Pos                    (0U)  /*!< Select oversampling: 0=x16, 1=x8 */
 #define UART_MDR_OSM_Msk                    (0x1UL << UART_MDR_OSM_Pos)
 #define UART_MDR_OSM                        UART_MDR_OSM_Msk
@@ -4084,7 +5555,7 @@ typedef struct {
 #define UART_MDR_RTSN_Msk                   (0x1UL << UART_MDR_RTSN_Pos)
 #define UART_MDR_RTSN                       UART_MDR_RTSN_Msk
 
-/* Schools of UART_TCR */
+/* Bit definitions for UART_TCR */
 #define UART_TCR_RS485_EN_Pos               (0U)  /*!< Enable RS485 mode */
 #define UART_TCR_RS485_EN_Msk               (0x1UL << UART_TCR_RS485_EN_Pos)
 #define UART_TCR_RS485_EN                   UART_TCR_RS485_EN_Msk
@@ -4104,7 +5575,7 @@ typedef struct {
 #define UART_TCR_RE_EN_Msk                  (0x1UL << UART_TCR_RE_EN_Pos)
 #define UART_TCR_RE_EN                      UART_TCR_RE_EN_Msk
 
-/* Schools of UART_DET */
+/* Bit definitions for UART_DET */
 #define UART_DET_DE_ASSERTION_TIME_Pos      (0U)  /*!< DE assertion time in bits [7:0] */
 #define UART_DET_DE_ASSERTION_TIME_Msk      (0xFFUL << UART_DET_DE_ASSERTION_TIME_Pos)
 #define UART_DET_DE_ASSERTION_TIME          UART_DET_DE_ASSERTION_TIME_Msk
@@ -4112,7 +5583,7 @@ typedef struct {
 #define UART_DET_DE_DEASSERTION_TIME_Msk    (0xFFUL << UART_DET_DE_DEASSERTION_TIME_Pos)
 #define UART_DET_DE_DEASSERTION_TIME        UART_DET_DE_DEASSERTION_TIME_Msk
 
-/* Schools of UART_TAT */
+/* Bit definitions for UART_TAT */
 #define UART_TAT_DE_TO_RE_Pos               (0U)  /*!< DE-to-RE transition time in bits [15:0] */
 #define UART_TAT_DE_TO_RE_Msk               (0xFFFFUL << UART_TAT_DE_TO_RE_Pos)
 #define UART_TAT_DE_TO_RE                   UART_TAT_DE_TO_RE_Msk
@@ -4120,22 +5591,22 @@ typedef struct {
 #define UART_TAT_RE_TO_DE_Msk               (0xFFFFUL << UART_TAT_RE_TO_DE_Pos)
 #define UART_TAT_RE_TO_DE                   UART_TAT_RE_TO_DE_Msk
 
-/* Schools of UART_DLF */
+/* Bit definitions for UART_DLF */
 #define UART_DLF_DLF_Pos                    (0U)  /*!< 4-bit fractional part of the baud-rate divisor in bits [3:0] */
 #define UART_DLF_DLF_Msk                    (0xFUL << UART_DLF_DLF_Pos)
 #define UART_DLF_DLF                        UART_DLF_DLF_Msk
 
-/* Schools of UART_RAR */
+/* Bit definitions for UART_RAR */
 #define UART_RAR_ADDR_Pos                   (0U)  /*!< Receive address in bits [7:0] */
 #define UART_RAR_ADDR_Msk                   (0xFFUL << UART_RAR_ADDR_Pos)
 #define UART_RAR_ADDR                       UART_RAR_ADDR_Msk
 
-/* Schools of UART_TAR */
+/* Bit definitions for UART_TAR */
 #define UART_TAR_ADDR_Pos                   (0U)  /*!< Transmit address in bits [7:0] */
 #define UART_TAR_ADDR_Msk                   (0xFFUL << UART_TAR_ADDR_Pos)
 #define UART_TAR_ADDR                       UART_TAR_ADDR_Msk
 
-/* Schools of UART_LCR_EXT */
+/* Bit definitions for UART_LCR_EXT */
 #define UART_LCR_EXT_DLS_E_Pos              (0U)  /*!< Extend the data length to 9 bits */
 #define UART_LCR_EXT_DLS_E_Msk              (0x1UL << UART_LCR_EXT_DLS_E_Pos)
 #define UART_LCR_EXT_DLS_E                  UART_LCR_EXT_DLS_E_Msk
@@ -4149,7 +5620,7 @@ typedef struct {
 #define UART_LCR_EXT_TRANSMIT_MODE_Msk      (0x1UL << UART_LCR_EXT_TRANSMIT_MODE_Pos)
 #define UART_LCR_EXT_TRANSMIT_MODE          UART_LCR_EXT_TRANSMIT_MODE_Msk
 
-/* Schools of UART_CLKS */
+/* Bit definitions for UART_CLKS */
 #define UART_CLKS_CLK_FAILURE_Pos           (0U)  /*!< Clock-error flag */
 #define UART_CLKS_CLK_FAILURE_Msk           (0x1UL << UART_CLKS_CLK_FAILURE_Pos)
 #define UART_CLKS_CLK_FAILURE               UART_CLKS_CLK_FAILURE_Msk
@@ -4160,7 +5631,7 @@ typedef struct {
 #define UART_CLKS_CMD_FAILURE_Msk           (0x1UL << UART_CLKS_CMD_FAILURE_Pos)
 #define UART_CLKS_CMD_FAILURE               UART_CLKS_CMD_FAILURE_Msk
 
-/* Schools of UART_DMA_RX */
+/* Bit definitions for UART_DMA_RX */
 #define UART_DMA_RX_ENABLE_Pos              (0U)  /*!< Enable RX DMA handshaking */
 #define UART_DMA_RX_ENABLE_Msk              (0x1UL << UART_DMA_RX_ENABLE_Pos)
 #define UART_DMA_RX_ENABLE                  UART_DMA_RX_ENABLE_Msk
@@ -4177,7 +5648,7 @@ typedef struct {
 #define UART_DMA_RX_TRAN_DONE_Msk           (0x1UL << UART_DMA_RX_TRAN_DONE_Pos)
 #define UART_DMA_RX_TRAN_DONE               UART_DMA_RX_TRAN_DONE_Msk
 
-/* Schools of UART_DMA_TX */
+/* Bit definitions for UART_DMA_TX */
 #define UART_DMA_TX_ENABLE_Pos              (0U)  /*!< Enable TX DMA handshaking */
 #define UART_DMA_TX_ENABLE_Msk              (0x1UL << UART_DMA_TX_ENABLE_Pos)
 #define UART_DMA_TX_ENABLE                  UART_DMA_TX_ENABLE_Msk
@@ -4194,84 +5665,60 @@ typedef struct {
 #define UART_DMA_TX_TRAN_DONE_Msk           (0x1UL << UART_DMA_TX_TRAN_DONE_Pos)
 #define UART_DMA_TX_TRAN_DONE               UART_DMA_TX_TRAN_DONE_Msk
 
-/* Schools of GPIO_VERSION */
-#define GPIO_VERSION_MINOR_Pos       (0U)  /*!< Minor version number in bits [15:0] */
-#define GPIO_VERSION_MINOR_Msk       (0xFFFFUL << GPIO_VERSION_MINOR_Pos)
-#define GPIO_VERSION_MINOR           GPIO_VERSION_MINOR_Msk
-#define GPIO_VERSION_MAJOR_Pos       (16U)  /*!< Major version number in bits [31:16] */
-#define GPIO_VERSION_MAJOR_Msk       (0xFFFFUL << GPIO_VERSION_MAJOR_Pos)
-#define GPIO_VERSION_MAJOR           GPIO_VERSION_MAJOR_Msk
+/* Bit definitions for GPIO_VERSION */
+#define GPIO_VERSION_MINOR_Pos     (0U)  /*!< Minor version number in bits [15:0] */
+#define GPIO_VERSION_MINOR_Msk     (0xFFFFUL << GPIO_VERSION_MINOR_Pos)
+#define GPIO_VERSION_MINOR         GPIO_VERSION_MINOR_Msk
+#define GPIO_VERSION_MAJOR_Pos     (16U)  /*!< Major version number in bits [31:16] */
+#define GPIO_VERSION_MAJOR_Msk     (0xFFFFUL << GPIO_VERSION_MAJOR_Pos)
+#define GPIO_VERSION_MAJOR         GPIO_VERSION_MAJOR_Msk
 
-/* Schools of GPIO_OE */
-#define GPIO_OE_EN_Pos               (0U)  /*!< Output enable for GPIO[7:0]: 0=input, 1=output */
-#define GPIO_OE_EN_Msk               (0xFFUL << GPIO_OE_EN_Pos)
-#define GPIO_OE_EN                   GPIO_OE_EN_Msk
-#define GPIO_OE_RESERVED_Pos         (8U)  /*!< Reserved in bits [31:8] */
-#define GPIO_OE_RESERVED_Msk         (0xFFFFFFUL << GPIO_OE_RESERVED_Pos)
-#define GPIO_OE_RESERVED             GPIO_OE_RESERVED_Msk
+/* Bit definitions for GPIO_OE */
+#define GPIO_OE_EN_Pos             (0U)  /*!< Output enable for GPIO[7:0]: 0=input, 1=output */
+#define GPIO_OE_EN_Msk             (0xFFUL << GPIO_OE_EN_Pos)
+#define GPIO_OE_EN                 GPIO_OE_EN_Msk
 
-/* Schools of GPIO_OUT */
-#define GPIO_OUT_OUT_Pos             (0U)  /*!< Output data for GPIO[7:0] */
-#define GPIO_OUT_OUT_Msk             (0xFFUL << GPIO_OUT_OUT_Pos)
-#define GPIO_OUT_OUT                 GPIO_OUT_OUT_Msk
-#define GPIO_OUT_RESERVED_Pos        (8U)  /*!< Reserved in bits [31:8] */
-#define GPIO_OUT_RESERVED_Msk        (0xFFFFFFUL << GPIO_OUT_RESERVED_Pos)
-#define GPIO_OUT_RESERVED            GPIO_OUT_RESERVED_Msk
+/* Bit definitions for GPIO_OUT */
+#define GPIO_OUT_OUT_Pos           (0U)  /*!< Output data for GPIO[7:0] */
+#define GPIO_OUT_OUT_Msk           (0xFFUL << GPIO_OUT_OUT_Pos)
+#define GPIO_OUT_OUT               GPIO_OUT_OUT_Msk
 
-/* Schools of GPIO_IN */
-#define GPIO_IN_IN_Pos               (0U)  /*!< Input data for GPIO[7:0] */
-#define GPIO_IN_IN_Msk               (0xFFUL << GPIO_IN_IN_Pos)
-#define GPIO_IN_IN                   GPIO_IN_IN_Msk
-#define GPIO_IN_RESERVED_Pos         (8U)  /*!< Reserved in bits [31:8] */
-#define GPIO_IN_RESERVED_Msk         (0xFFFFFFUL << GPIO_IN_RESERVED_Pos)
-#define GPIO_IN_RESERVED             GPIO_IN_RESERVED_Msk
+/* Bit definitions for GPIO_IN */
+#define GPIO_IN_IN_Pos             (0U)  /*!< Input data for GPIO[7:0] */
+#define GPIO_IN_IN_Msk             (0xFFUL << GPIO_IN_IN_Pos)
+#define GPIO_IN_IN                 GPIO_IN_IN_Msk
 
-/* Schools of GPIO_CTL */
-#define GPIO_CTL_SYNC_EN_Pos         (0U)  /*!< Enable the input synchronizer for GPIO[7:0]: 0=direct path, 1=through a synchronizing flip-flop */
-#define GPIO_CTL_SYNC_EN_Msk         (0xFFUL << GPIO_CTL_SYNC_EN_Pos)
-#define GPIO_CTL_SYNC_EN             GPIO_CTL_SYNC_EN_Msk
-#define GPIO_CTL_RESERVED_Pos        (8U)  /*!< Reserved in bits [31:8] */
-#define GPIO_CTL_RESERVED_Msk        (0xFFFFFFUL << GPIO_CTL_RESERVED_Pos)
-#define GPIO_CTL_RESERVED            GPIO_CTL_RESERVED_Msk
+/* Bit definitions for GPIO_CTL */
+#define GPIO_CTL_SYNC_EN_Pos       (0U)  /*!< Enable the input synchronizer for GPIO[7:0]: 0=direct path, 1=through a synchronizing flip-flop */
+#define GPIO_CTL_SYNC_EN_Msk       (0xFFUL << GPIO_CTL_SYNC_EN_Pos)
+#define GPIO_CTL_SYNC_EN           GPIO_CTL_SYNC_EN_Msk
 
-/* Schools of GPIO_RAW_INT */
-#define GPIO_RAW_INT_INTR_A_Pos      (0U)  /*!< Raw GPIO[7:0] interrupt flags; write 1 to clear the corresponding flag */
-#define GPIO_RAW_INT_INTR_A_Msk      (0xFFUL << GPIO_RAW_INT_INTR_A_Pos)
-#define GPIO_RAW_INT_INTR_A          GPIO_RAW_INT_INTR_A_Msk
-#define GPIO_RAW_INT_RESERVED_Pos    (8U)  /*!< Reserved in bits [31:8] */
-#define GPIO_RAW_INT_RESERVED_Msk    (0xFFFFFFUL << GPIO_RAW_INT_RESERVED_Pos)
-#define GPIO_RAW_INT_RESERVED        GPIO_RAW_INT_RESERVED_Msk
+/* Bit definitions for GPIO_RAW_INT */
+#define GPIO_RAW_INT_INTR_A_Pos    (0U)  /*!< Raw GPIO[7:0] interrupt flags; write 1 to clear the corresponding flag */
+#define GPIO_RAW_INT_INTR_A_Msk    (0xFFUL << GPIO_RAW_INT_INTR_A_Pos)
+#define GPIO_RAW_INT_INTR_A        GPIO_RAW_INT_INTR_A_Msk
 
-/* Schools of GPIO_INT_STA */
-#define GPIO_INT_STA_INTR_A_Pos      (0U)  /*!< Masked interrupt status for GPIO[7:0] */
-#define GPIO_INT_STA_INTR_A_Msk      (0xFFUL << GPIO_INT_STA_INTR_A_Pos)
-#define GPIO_INT_STA_INTR_A          GPIO_INT_STA_INTR_A_Msk
-#define GPIO_INT_STA_RESERVED_Pos    (8U)  /*!< Reserved in bits [31:8] */
-#define GPIO_INT_STA_RESERVED_Msk    (0xFFFFFFUL << GPIO_INT_STA_RESERVED_Pos)
-#define GPIO_INT_STA_RESERVED        GPIO_INT_STA_RESERVED_Msk
+/* Bit definitions for GPIO_INT_STA */
+#define GPIO_INT_STA_INTR_A_Pos    (0U)  /*!< Masked interrupt status for GPIO[7:0] */
+#define GPIO_INT_STA_INTR_A_Msk    (0xFFUL << GPIO_INT_STA_INTR_A_Pos)
+#define GPIO_INT_STA_INTR_A        GPIO_INT_STA_INTR_A_Msk
 
-/* Schools of GPIO_INT_EN */
-#define GPIO_INT_EN_INTR_A_Pos       (0U)  /*!< Enable interrupts for GPIO[7:0] */
-#define GPIO_INT_EN_INTR_A_Msk       (0xFFUL << GPIO_INT_EN_INTR_A_Pos)
-#define GPIO_INT_EN_INTR_A           GPIO_INT_EN_INTR_A_Msk
-#define GPIO_INT_EN_RESERVED_Pos     (8U)  /*!< Reserved in bits [31:8] */
-#define GPIO_INT_EN_RESERVED_Msk     (0xFFFFFFUL << GPIO_INT_EN_RESERVED_Pos)
-#define GPIO_INT_EN_RESERVED         GPIO_INT_EN_RESERVED_Msk
+/* Bit definitions for GPIO_INT_EN */
+#define GPIO_INT_EN_INTR_A_Pos     (0U)  /*!< Enable interrupts for GPIO[7:0] */
+#define GPIO_INT_EN_INTR_A_Msk     (0xFFUL << GPIO_INT_EN_INTR_A_Pos)
+#define GPIO_INT_EN_INTR_A         GPIO_INT_EN_INTR_A_Msk
 
-/* Schools of GPIO_INT_INJ */
-#define GPIO_INT_INJ_INTR_A_Pos      (0U)  /*!< Inject interrupts for GPIO[7:0] */
-#define GPIO_INT_INJ_INTR_A_Msk      (0xFFUL << GPIO_INT_INJ_INTR_A_Pos)
-#define GPIO_INT_INJ_INTR_A          GPIO_INT_INJ_INTR_A_Msk
-#define GPIO_INT_INJ_RESERVED_Pos    (8U)  /*!< Reserved in bits [31:8] */
-#define GPIO_INT_INJ_RESERVED_Msk    (0xFFFFFFUL << GPIO_INT_INJ_RESERVED_Pos)
-#define GPIO_INT_INJ_RESERVED        GPIO_INT_INJ_RESERVED_Msk
+/* Bit definitions for GPIO_INT_INJ */
+#define GPIO_INT_INJ_INTR_A_Pos    (0U)  /*!< Inject interrupts for GPIO[7:0] */
+#define GPIO_INT_INJ_INTR_A_Msk    (0xFFUL << GPIO_INT_INJ_INTR_A_Pos)
+#define GPIO_INT_INJ_INTR_A        GPIO_INT_INJ_INTR_A_Msk
 
-/* Schools of GPIO_DATA_ALL */
-#define GPIO_DATA_ALL_DATA_Pos       (0U)  /*!< Pin data for GPIO[7:0] */
-#define GPIO_DATA_ALL_DATA_Msk       (0xFFUL << GPIO_DATA_ALL_DATA_Pos)
-#define GPIO_DATA_ALL_DATA           GPIO_DATA_ALL_DATA_Msk
+/* Bit definitions for GPIO_DATA_ALL */
+#define GPIO_DATA_ALL_DATA_Pos     (0U)  /*!< Pin data for GPIO[7:0] */
+#define GPIO_DATA_ALL_DATA_Msk     (0xFFUL << GPIO_DATA_ALL_DATA_Pos)
+#define GPIO_DATA_ALL_DATA         GPIO_DATA_ALL_DATA_Msk
 
-/* Schools of FLASH_VERSION */
+/* Bit definitions for FLASH_VERSION */
 #define FLASH_VERSION_MINOR_Pos                              (0U)  /*!< Minor version */
 #define FLASH_VERSION_MINOR_Msk                              (0xFFFFUL << FLASH_VERSION_MINOR_Pos)
 #define FLASH_VERSION_MINOR                                  FLASH_VERSION_MINOR_Msk
@@ -4279,7 +5726,7 @@ typedef struct {
 #define FLASH_VERSION_MAJOR_Msk                              (0xFFFFUL << FLASH_VERSION_MAJOR_Pos)
 #define FLASH_VERSION_MAJOR                                  FLASH_VERSION_MAJOR_Msk
 
-/* Schools of FLASH_SET0_RD_TIMING */
+/* Bit definitions for FLASH_SET0_RD_TIMING */
 #define FLASH_SET0_RD_TIMING_T_OE_Pos                        (0U)  /*!< Output enable time */
 #define FLASH_SET0_RD_TIMING_T_OE_Msk                        (0xFUL << FLASH_SET0_RD_TIMING_T_OE_Pos)
 #define FLASH_SET0_RD_TIMING_T_OE                            FLASH_SET0_RD_TIMING_T_OE_Msk
@@ -4293,7 +5740,7 @@ typedef struct {
 #define FLASH_SET0_RD_TIMING_T_RC_Msk                        (0xFUL << FLASH_SET0_RD_TIMING_T_RC_Pos)
 #define FLASH_SET0_RD_TIMING_T_RC                            FLASH_SET0_RD_TIMING_T_RC_Msk
 
-/* Schools of FLASH_SET0_CFG_TIMING */
+/* Bit definitions for FLASH_SET0_CFG_TIMING */
 #define FLASH_SET0_CFG_TIMING_T_CFS_Pos                      (0U)  /*!< Configuration setup time */
 #define FLASH_SET0_CFG_TIMING_T_CFS_Msk                      (0xFUL << FLASH_SET0_CFG_TIMING_T_CFS_Pos)
 #define FLASH_SET0_CFG_TIMING_T_CFS                          FLASH_SET0_CFG_TIMING_T_CFS_Msk
@@ -4304,7 +5751,7 @@ typedef struct {
 #define FLASH_SET0_CFG_TIMING_T_CFH_Msk                      (0xFUL << FLASH_SET0_CFG_TIMING_T_CFH_Pos)
 #define FLASH_SET0_CFG_TIMING_T_CFH                          FLASH_SET0_CFG_TIMING_T_CFH_Msk
 
-/* Schools of FLASH_SET0_PROG_TIMING0 */
+/* Bit definitions for FLASH_SET0_PROG_TIMING0 */
 #define FLASH_SET0_PROG_TIMING0_T_NVS_Pos                    (0U)  /*!< NVSTR setup time */
 #define FLASH_SET0_PROG_TIMING0_T_NVS_Msk                    (0xFFFFUL << FLASH_SET0_PROG_TIMING0_T_NVS_Pos)
 #define FLASH_SET0_PROG_TIMING0_T_NVS                        FLASH_SET0_PROG_TIMING0_T_NVS_Msk
@@ -4312,7 +5759,7 @@ typedef struct {
 #define FLASH_SET0_PROG_TIMING0_T_PGS_Msk                    (0xFFFFUL << FLASH_SET0_PROG_TIMING0_T_PGS_Pos)
 #define FLASH_SET0_PROG_TIMING0_T_PGS                        FLASH_SET0_PROG_TIMING0_T_PGS_Msk
 
-/* Schools of FLASH_SET0_PROG_TIMING1 */
+/* Bit definitions for FLASH_SET0_PROG_TIMING1 */
 #define FLASH_SET0_PROG_TIMING1_T_PROG_Pos                   (0U)  /*!< Program pulse duration */
 #define FLASH_SET0_PROG_TIMING1_T_PROG_Msk                   (0xFFFFUL << FLASH_SET0_PROG_TIMING1_T_PROG_Pos)
 #define FLASH_SET0_PROG_TIMING1_T_PROG                       FLASH_SET0_PROG_TIMING1_T_PROG_Msk
@@ -4326,7 +5773,7 @@ typedef struct {
 #define FLASH_SET0_PROG_TIMING1_T_ADS_Msk                    (0xFUL << FLASH_SET0_PROG_TIMING1_T_ADS_Pos)
 #define FLASH_SET0_PROG_TIMING1_T_ADS                        FLASH_SET0_PROG_TIMING1_T_ADS_Msk
 
-/* Schools of FLASH_SET0_PROG_TIMING2 */
+/* Bit definitions for FLASH_SET0_PROG_TIMING2 */
 #define FLASH_SET0_PROG_TIMING2_T_RW_Pos                     (0U)  /*!< Read/write recovery time */
 #define FLASH_SET0_PROG_TIMING2_T_RW_Msk                     (0x1FFUL << FLASH_SET0_PROG_TIMING2_T_RW_Pos)
 #define FLASH_SET0_PROG_TIMING2_T_RW                         FLASH_SET0_PROG_TIMING2_T_RW_Msk
@@ -4334,12 +5781,12 @@ typedef struct {
 #define FLASH_SET0_PROG_TIMING2_T_PROG_RCV_Msk               (0xFFFFUL << FLASH_SET0_PROG_TIMING2_T_PROG_RCV_Pos)
 #define FLASH_SET0_PROG_TIMING2_T_PROG_RCV                   FLASH_SET0_PROG_TIMING2_T_PROG_RCV_Msk
 
-/* Schools of FLASH_SET0_ERASE_TIMING0 */
+/* Bit definitions for FLASH_SET0_ERASE_TIMING0 */
 #define FLASH_SET0_ERASE_TIMING0_T_RW_Pos                    (0U)  /*!< Erase read/write recovery time */
 #define FLASH_SET0_ERASE_TIMING0_T_RW_Msk                    (0x1FFUL << FLASH_SET0_ERASE_TIMING0_T_RW_Pos)
 #define FLASH_SET0_ERASE_TIMING0_T_RW                        FLASH_SET0_ERASE_TIMING0_T_RW_Msk
 
-/* Schools of FLASH_SET0_SECTOR_ERASE_TIMING */
+/* Bit definitions for FLASH_SET0_SECTOR_ERASE_TIMING */
 #define FLASH_SET0_SECTOR_ERASE_TIMING_T_SECTOR_ERASE_Pos    (0U)  /*!< Sector erase pulse duration */
 #define FLASH_SET0_SECTOR_ERASE_TIMING_T_SECTOR_ERASE_Msk    (0x7FFFFUL << FLASH_SET0_SECTOR_ERASE_TIMING_T_SECTOR_ERASE_Pos)
 #define FLASH_SET0_SECTOR_ERASE_TIMING_T_SECTOR_ERASE        FLASH_SET0_SECTOR_ERASE_TIMING_T_SECTOR_ERASE_Msk
@@ -4347,22 +5794,22 @@ typedef struct {
 #define FLASH_SET0_SECTOR_ERASE_TIMING_T_SECTOR_RCV_Msk      (0x1FFFUL << FLASH_SET0_SECTOR_ERASE_TIMING_T_SECTOR_RCV_Pos)
 #define FLASH_SET0_SECTOR_ERASE_TIMING_T_SECTOR_RCV          FLASH_SET0_SECTOR_ERASE_TIMING_T_SECTOR_RCV_Msk
 
-/* Schools of FLASH_SET0_CHIP_RCV */
+/* Bit definitions for FLASH_SET0_CHIP_RCV */
 #define FLASH_SET0_CHIP_RCV_T_CHIP_RCV_Pos                   (0U)  /*!< Chip erase recovery time */
 #define FLASH_SET0_CHIP_RCV_T_CHIP_RCV_Msk                   (0xFFFFUL << FLASH_SET0_CHIP_RCV_T_CHIP_RCV_Pos)
 #define FLASH_SET0_CHIP_RCV_T_CHIP_RCV                       FLASH_SET0_CHIP_RCV_T_CHIP_RCV_Msk
 
-/* Schools of FLASH_SET0_CHIP_ERASE */
+/* Bit definitions for FLASH_SET0_CHIP_ERASE */
 #define FLASH_SET0_CHIP_ERASE_T_CHIP_ERASE_Pos               (0U)  /*!< Chip erase pulse duration */
 #define FLASH_SET0_CHIP_ERASE_T_CHIP_ERASE_Msk               (0xFFFFFFFFUL << FLASH_SET0_CHIP_ERASE_T_CHIP_ERASE_Pos)
 #define FLASH_SET0_CHIP_ERASE_T_CHIP_ERASE                   FLASH_SET0_CHIP_ERASE_T_CHIP_ERASE_Msk
 
-/* Schools of FLASH_SET0_DPSTB_TIMING */
+/* Bit definitions for FLASH_SET0_DPSTB_TIMING */
 #define FLASH_SET0_DPSTB_TIMING_T_WUP_Pos                    (0U)  /*!< Deep-power standby wake-up time */
 #define FLASH_SET0_DPSTB_TIMING_T_WUP_Msk                    (0xFFFFUL << FLASH_SET0_DPSTB_TIMING_T_WUP_Pos)
 #define FLASH_SET0_DPSTB_TIMING_T_WUP                        FLASH_SET0_DPSTB_TIMING_T_WUP_Msk
 
-/* Schools of FLASH_SET1_RD_TIMING */
+/* Bit definitions for FLASH_SET1_RD_TIMING */
 #define FLASH_SET1_RD_TIMING_T_OE_Pos                        (0U)  /*!< Output enable time */
 #define FLASH_SET1_RD_TIMING_T_OE_Msk                        (0xFUL << FLASH_SET1_RD_TIMING_T_OE_Pos)
 #define FLASH_SET1_RD_TIMING_T_OE                            FLASH_SET1_RD_TIMING_T_OE_Msk
@@ -4376,7 +5823,7 @@ typedef struct {
 #define FLASH_SET1_RD_TIMING_T_RC_Msk                        (0xFUL << FLASH_SET1_RD_TIMING_T_RC_Pos)
 #define FLASH_SET1_RD_TIMING_T_RC                            FLASH_SET1_RD_TIMING_T_RC_Msk
 
-/* Schools of FLASH_SET1_CFG_TIMING */
+/* Bit definitions for FLASH_SET1_CFG_TIMING */
 #define FLASH_SET1_CFG_TIMING_T_CFS_Pos                      (0U)  /*!< Configuration setup time */
 #define FLASH_SET1_CFG_TIMING_T_CFS_Msk                      (0xFUL << FLASH_SET1_CFG_TIMING_T_CFS_Pos)
 #define FLASH_SET1_CFG_TIMING_T_CFS                          FLASH_SET1_CFG_TIMING_T_CFS_Msk
@@ -4387,7 +5834,7 @@ typedef struct {
 #define FLASH_SET1_CFG_TIMING_T_CFH_Msk                      (0xFUL << FLASH_SET1_CFG_TIMING_T_CFH_Pos)
 #define FLASH_SET1_CFG_TIMING_T_CFH                          FLASH_SET1_CFG_TIMING_T_CFH_Msk
 
-/* Schools of FLASH_SET1_PROG_TIMING0 */
+/* Bit definitions for FLASH_SET1_PROG_TIMING0 */
 #define FLASH_SET1_PROG_TIMING0_T_NVS_Pos                    (0U)  /*!< NVSTR setup time */
 #define FLASH_SET1_PROG_TIMING0_T_NVS_Msk                    (0xFFFFUL << FLASH_SET1_PROG_TIMING0_T_NVS_Pos)
 #define FLASH_SET1_PROG_TIMING0_T_NVS                        FLASH_SET1_PROG_TIMING0_T_NVS_Msk
@@ -4395,7 +5842,7 @@ typedef struct {
 #define FLASH_SET1_PROG_TIMING0_T_PGS_Msk                    (0xFFFFUL << FLASH_SET1_PROG_TIMING0_T_PGS_Pos)
 #define FLASH_SET1_PROG_TIMING0_T_PGS                        FLASH_SET1_PROG_TIMING0_T_PGS_Msk
 
-/* Schools of FLASH_SET1_PROG_TIMING1 */
+/* Bit definitions for FLASH_SET1_PROG_TIMING1 */
 #define FLASH_SET1_PROG_TIMING1_T_PROG_Pos                   (0U)  /*!< Program pulse duration */
 #define FLASH_SET1_PROG_TIMING1_T_PROG_Msk                   (0xFFFFUL << FLASH_SET1_PROG_TIMING1_T_PROG_Pos)
 #define FLASH_SET1_PROG_TIMING1_T_PROG                       FLASH_SET1_PROG_TIMING1_T_PROG_Msk
@@ -4409,7 +5856,7 @@ typedef struct {
 #define FLASH_SET1_PROG_TIMING1_T_ADS_Msk                    (0xFUL << FLASH_SET1_PROG_TIMING1_T_ADS_Pos)
 #define FLASH_SET1_PROG_TIMING1_T_ADS                        FLASH_SET1_PROG_TIMING1_T_ADS_Msk
 
-/* Schools of FLASH_SET1_PROG_TIMING2 */
+/* Bit definitions for FLASH_SET1_PROG_TIMING2 */
 #define FLASH_SET1_PROG_TIMING2_T_RW_Pos                     (0U)  /*!< Read/write recovery time */
 #define FLASH_SET1_PROG_TIMING2_T_RW_Msk                     (0x1FFUL << FLASH_SET1_PROG_TIMING2_T_RW_Pos)
 #define FLASH_SET1_PROG_TIMING2_T_RW                         FLASH_SET1_PROG_TIMING2_T_RW_Msk
@@ -4417,12 +5864,12 @@ typedef struct {
 #define FLASH_SET1_PROG_TIMING2_T_PROG_RCV_Msk               (0xFFFFUL << FLASH_SET1_PROG_TIMING2_T_PROG_RCV_Pos)
 #define FLASH_SET1_PROG_TIMING2_T_PROG_RCV                   FLASH_SET1_PROG_TIMING2_T_PROG_RCV_Msk
 
-/* Schools of FLASH_SET1_ERASE_TIMING0 */
+/* Bit definitions for FLASH_SET1_ERASE_TIMING0 */
 #define FLASH_SET1_ERASE_TIMING0_T_RW_Pos                    (0U)  /*!< Erase read/write recovery time */
 #define FLASH_SET1_ERASE_TIMING0_T_RW_Msk                    (0x1FFUL << FLASH_SET1_ERASE_TIMING0_T_RW_Pos)
 #define FLASH_SET1_ERASE_TIMING0_T_RW                        FLASH_SET1_ERASE_TIMING0_T_RW_Msk
 
-/* Schools of FLASH_SET1_SECTOR_ERASE_TIMING */
+/* Bit definitions for FLASH_SET1_SECTOR_ERASE_TIMING */
 #define FLASH_SET1_SECTOR_ERASE_TIMING_T_SECTOR_ERASE_Pos    (0U)  /*!< Sector erase pulse duration */
 #define FLASH_SET1_SECTOR_ERASE_TIMING_T_SECTOR_ERASE_Msk    (0x7FFFFUL << FLASH_SET1_SECTOR_ERASE_TIMING_T_SECTOR_ERASE_Pos)
 #define FLASH_SET1_SECTOR_ERASE_TIMING_T_SECTOR_ERASE        FLASH_SET1_SECTOR_ERASE_TIMING_T_SECTOR_ERASE_Msk
@@ -4430,22 +5877,22 @@ typedef struct {
 #define FLASH_SET1_SECTOR_ERASE_TIMING_T_SECTOR_RCV_Msk      (0x1FFFUL << FLASH_SET1_SECTOR_ERASE_TIMING_T_SECTOR_RCV_Pos)
 #define FLASH_SET1_SECTOR_ERASE_TIMING_T_SECTOR_RCV          FLASH_SET1_SECTOR_ERASE_TIMING_T_SECTOR_RCV_Msk
 
-/* Schools of FLASH_SET1_CHIP_RCV */
+/* Bit definitions for FLASH_SET1_CHIP_RCV */
 #define FLASH_SET1_CHIP_RCV_T_CHIP_RCV_Pos                   (0U)  /*!< Chip erase recovery time */
 #define FLASH_SET1_CHIP_RCV_T_CHIP_RCV_Msk                   (0xFFFFUL << FLASH_SET1_CHIP_RCV_T_CHIP_RCV_Pos)
 #define FLASH_SET1_CHIP_RCV_T_CHIP_RCV                       FLASH_SET1_CHIP_RCV_T_CHIP_RCV_Msk
 
-/* Schools of FLASH_SET1_CHIP_ERASE */
+/* Bit definitions for FLASH_SET1_CHIP_ERASE */
 #define FLASH_SET1_CHIP_ERASE_T_CHIP_ERASE_Pos               (0U)  /*!< Chip erase pulse duration */
 #define FLASH_SET1_CHIP_ERASE_T_CHIP_ERASE_Msk               (0xFFFFFFFFUL << FLASH_SET1_CHIP_ERASE_T_CHIP_ERASE_Pos)
 #define FLASH_SET1_CHIP_ERASE_T_CHIP_ERASE                   FLASH_SET1_CHIP_ERASE_T_CHIP_ERASE_Msk
 
-/* Schools of FLASH_SET1_DPSTB_TIMING */
+/* Bit definitions for FLASH_SET1_DPSTB_TIMING */
 #define FLASH_SET1_DPSTB_TIMING_T_WUP_Pos                    (0U)  /*!< Deep-power standby wake-up time */
 #define FLASH_SET1_DPSTB_TIMING_T_WUP_Msk                    (0xFFFFUL << FLASH_SET1_DPSTB_TIMING_T_WUP_Pos)
 #define FLASH_SET1_DPSTB_TIMING_T_WUP                        FLASH_SET1_DPSTB_TIMING_T_WUP_Msk
 
-/* Schools of FLASH_COMMAND */
+/* Bit definitions for FLASH_COMMAND */
 #define FLASH_COMMAND_START_Pos                              (0U)  /*!< Start command; hardware clears it on completion */
 #define FLASH_COMMAND_START_Msk                              (0x1UL << FLASH_COMMAND_START_Pos)
 #define FLASH_COMMAND_START                                  FLASH_COMMAND_START_Msk
@@ -4453,12 +5900,12 @@ typedef struct {
 #define FLASH_COMMAND_CMD_OPCODE_Msk                         (0x7UL << FLASH_COMMAND_CMD_OPCODE_Pos)
 #define FLASH_COMMAND_CMD_OPCODE                             FLASH_COMMAND_CMD_OPCODE_Msk
 
-/* Schools of FLASH_CMD_ADDR */
+/* Bit definitions for FLASH_CMD_ADDR */
 #define FLASH_CMD_ADDR_LOGICAL_ADDR_Pos                      (0U)  /*!< Logical byte address */
 #define FLASH_CMD_ADDR_LOGICAL_ADDR_Msk                      (0xFFFFFFFFUL << FLASH_CMD_ADDR_LOGICAL_ADDR_Pos)
 #define FLASH_CMD_ADDR_LOGICAL_ADDR                          FLASH_CMD_ADDR_LOGICAL_ADDR_Msk
 
-/* Schools of FLASH_SLOT_COMMAND */
+/* Bit definitions for FLASH_SLOT_COMMAND */
 #define FLASH_SLOT_COMMAND_START_Pos                         (0U)  /*!< Start slot command */
 #define FLASH_SLOT_COMMAND_START_Msk                         (0x1UL << FLASH_SLOT_COMMAND_START_Pos)
 #define FLASH_SLOT_COMMAND_START                             FLASH_SLOT_COMMAND_START_Msk
@@ -4472,7 +5919,7 @@ typedef struct {
 #define FLASH_SLOT_COMMAND_SLOT_INDEX_Msk                    (0xFUL << FLASH_SLOT_COMMAND_SLOT_INDEX_Pos)
 #define FLASH_SLOT_COMMAND_SLOT_INDEX                        FLASH_SLOT_COMMAND_SLOT_INDEX_Msk
 
-/* Schools of FLASH_STATUS */
+/* Bit definitions for FLASH_STATUS */
 #define FLASH_STATUS_BUSY_Pos                                (0U)  /*!< Command engine busy */
 #define FLASH_STATUS_BUSY_Msk                                (0x1UL << FLASH_STATUS_BUSY_Pos)
 #define FLASH_STATUS_BUSY                                    FLASH_STATUS_BUSY_Msk
@@ -4492,7 +5939,7 @@ typedef struct {
 #define FLASH_STATUS_DPSTB_DONE_Msk                          (0x1UL << FLASH_STATUS_DPSTB_DONE_Pos)
 #define FLASH_STATUS_DPSTB_DONE                              FLASH_STATUS_DPSTB_DONE_Msk
 
-/* Schools of CRM_VERSION */
+/* Bit definitions for CRM_VERSION */
 #define CRM_VERSION_MINOR_Pos                     (0U)  /*!< Minor version */
 #define CRM_VERSION_MINOR_Msk                     (0xFFFFUL << CRM_VERSION_MINOR_Pos)
 #define CRM_VERSION_MINOR                         CRM_VERSION_MINOR_Msk
@@ -4500,7 +5947,7 @@ typedef struct {
 #define CRM_VERSION_MAJOR_Msk                     (0xFFFFUL << CRM_VERSION_MAJOR_Pos)
 #define CRM_VERSION_MAJOR                         CRM_VERSION_MAJOR_Msk
 
-/* Schools of CRM_PLL */
+/* Bit definitions for CRM_PLL */
 #define CRM_PLL_OD_Pos                            (0U)  /*!< Output divider */
 #define CRM_PLL_OD_Msk                            (0x3UL << CRM_PLL_OD_Pos)
 #define CRM_PLL_OD                                CRM_PLL_OD_Msk
@@ -4514,7 +5961,7 @@ typedef struct {
 #define CRM_PLL_LOCK_Msk                          (0x1UL << CRM_PLL_LOCK_Pos)
 #define CRM_PLL_LOCK                              CRM_PLL_LOCK_Msk
 
-/* Schools of CRM_PLL_CTRL */
+/* Bit definitions for CRM_PLL_CTRL */
 #define CRM_PLL_CTRL_POWERDOWN_Pos                (0U)  /*!< Power down PLL */
 #define CRM_PLL_CTRL_POWERDOWN_Msk                (0x1UL << CRM_PLL_CTRL_POWERDOWN_Pos)
 #define CRM_PLL_CTRL_POWERDOWN                    CRM_PLL_CTRL_POWERDOWN_Msk
@@ -4534,22 +5981,22 @@ typedef struct {
 #define CRM_PLL_CTRL_OE_Msk                       (0x1UL << CRM_PLL_CTRL_OE_Pos)
 #define CRM_PLL_CTRL_OE                           CRM_PLL_CTRL_OE_Msk
 
-/* Schools of CRM_CLK_0 */
+/* Bit definitions for CRM_CLK_0 */
 #define CRM_CLK_0_SEL_Pos                         (0U)  /*!< Clock selection */
 #define CRM_CLK_0_SEL_Msk                         (0x1UL << CRM_CLK_0_SEL_Pos)
 #define CRM_CLK_0_SEL                             CRM_CLK_0_SEL_Msk
 
-/* Schools of CRM_CLK_1 */
+/* Bit definitions for CRM_CLK_1 */
 #define CRM_CLK_1_SEL_Pos                         (0U)  /*!< Clock selection */
 #define CRM_CLK_1_SEL_Msk                         (0x1UL << CRM_CLK_1_SEL_Pos)
 #define CRM_CLK_1_SEL                             CRM_CLK_1_SEL_Msk
 
-/* Schools of CRM_CLK */
+/* Bit definitions for CRM_CLK */
 #define CRM_CLK_DIV_Pos                           (0U)  /*!< Clock divisor */
 #define CRM_CLK_DIV_Msk                           (0x3FFUL << CRM_CLK_DIV_Pos)
 #define CRM_CLK_DIV                               CRM_CLK_DIV_Msk
 
-/* Schools of CRM_CLK_GATE_0 */
+/* Bit definitions for CRM_CLK_GATE_0 */
 #define CRM_CLK_GATE_0_MRV_CLK_EN_Pos             (0U)  /*!< Enable MRV clock */
 #define CRM_CLK_GATE_0_MRV_CLK_EN_Msk             (0x1UL << CRM_CLK_GATE_0_MRV_CLK_EN_Pos)
 #define CRM_CLK_GATE_0_MRV_CLK_EN                 CRM_CLK_GATE_0_MRV_CLK_EN_Msk
@@ -4584,7 +6031,7 @@ typedef struct {
 #define CRM_CLK_GATE_0_ADC_CLK_EN_Msk             (0x1UL << CRM_CLK_GATE_0_ADC_CLK_EN_Pos)
 #define CRM_CLK_GATE_0_ADC_CLK_EN                 CRM_CLK_GATE_0_ADC_CLK_EN_Msk
 
-/* Schools of CRM_CLK_GATE_1 */
+/* Bit definitions for CRM_CLK_GATE_1 */
 #define CRM_CLK_GATE_1_TIMER0_CLK_EN_Pos          (0U)  /*!< Enable timer 0 clock */
 #define CRM_CLK_GATE_1_TIMER0_CLK_EN_Msk          (0x1UL << CRM_CLK_GATE_1_TIMER0_CLK_EN_Pos)
 #define CRM_CLK_GATE_1_TIMER0_CLK_EN              CRM_CLK_GATE_1_TIMER0_CLK_EN_Msk
@@ -4652,27 +6099,27 @@ typedef struct {
 #define CRM_CLK_GATE_1_GPIO3_OSC_CLK_EN_Msk       (0x1UL << CRM_CLK_GATE_1_GPIO3_OSC_CLK_EN_Pos)
 #define CRM_CLK_GATE_1_GPIO3_OSC_CLK_EN           CRM_CLK_GATE_1_GPIO3_OSC_CLK_EN_Msk
 
-/* Schools of CRM_FCLK_SW */
+/* Bit definitions for CRM_FCLK_SW */
 #define CRM_FCLK_SW_RST_N_Pos                     (0U)  /*!< Release domain reset */
 #define CRM_FCLK_SW_RST_N_Msk                     (0x1UL << CRM_FCLK_SW_RST_N_Pos)
 #define CRM_FCLK_SW_RST_N                         CRM_FCLK_SW_RST_N_Msk
 
-/* Schools of CRM_ACLK_SW */
+/* Bit definitions for CRM_ACLK_SW */
 #define CRM_ACLK_SW_RST_N_Pos                     (0U)  /*!< Release domain reset */
 #define CRM_ACLK_SW_RST_N_Msk                     (0x1UL << CRM_ACLK_SW_RST_N_Pos)
 #define CRM_ACLK_SW_RST_N                         CRM_ACLK_SW_RST_N_Msk
 
-/* Schools of CRM_PCLK_0_SW */
+/* Bit definitions for CRM_PCLK_0_SW */
 #define CRM_PCLK_0_SW_RST_N_Pos                   (0U)  /*!< Release domain reset */
 #define CRM_PCLK_0_SW_RST_N_Msk                   (0x1UL << CRM_PCLK_0_SW_RST_N_Pos)
 #define CRM_PCLK_0_SW_RST_N                       CRM_PCLK_0_SW_RST_N_Msk
 
-/* Schools of CRM_PCLK_1_SW */
+/* Bit definitions for CRM_PCLK_1_SW */
 #define CRM_PCLK_1_SW_RST_N_Pos                   (0U)  /*!< Release domain reset */
 #define CRM_PCLK_1_SW_RST_N_Msk                   (0x1UL << CRM_PCLK_1_SW_RST_N_Pos)
 #define CRM_PCLK_1_SW_RST_N                       CRM_PCLK_1_SW_RST_N_Msk
 
-/* Schools of CRM_SW_RST_N_0 */
+/* Bit definitions for CRM_SW_RST_N_0 */
 #define CRM_SW_RST_N_0_MRV_CLK_SWRST_Pos          (0U)  /*!< Release MRV reset */
 #define CRM_SW_RST_N_0_MRV_CLK_SWRST_Msk          (0x1UL << CRM_SW_RST_N_0_MRV_CLK_SWRST_Pos)
 #define CRM_SW_RST_N_0_MRV_CLK_SWRST              CRM_SW_RST_N_0_MRV_CLK_SWRST_Msk
@@ -4704,7 +6151,7 @@ typedef struct {
 #define CRM_SW_RST_N_0_ADC_CLK_SWRST_Msk          (0x1UL << CRM_SW_RST_N_0_ADC_CLK_SWRST_Pos)
 #define CRM_SW_RST_N_0_ADC_CLK_SWRST              CRM_SW_RST_N_0_ADC_CLK_SWRST_Msk
 
-/* Schools of CRM_SW_RST_N_1 */
+/* Bit definitions for CRM_SW_RST_N_1 */
 #define CRM_SW_RST_N_1_TIMER0_CLK_SWRST_Pos       (0U)  /*!< Release timer 0 reset */
 #define CRM_SW_RST_N_1_TIMER0_CLK_SWRST_Msk       (0x1UL << CRM_SW_RST_N_1_TIMER0_CLK_SWRST_Pos)
 #define CRM_SW_RST_N_1_TIMER0_CLK_SWRST           CRM_SW_RST_N_1_TIMER0_CLK_SWRST_Msk
@@ -4739,7 +6186,7 @@ typedef struct {
 #define CRM_SW_RST_N_1_RTC_CLK_SWRST_Msk          (0x1UL << CRM_SW_RST_N_1_RTC_CLK_SWRST_Pos)
 #define CRM_SW_RST_N_1_RTC_CLK_SWRST              CRM_SW_RST_N_1_RTC_CLK_SWRST_Msk
 
-/* Schools of CRM_SW_RST_N_2 */
+/* Bit definitions for CRM_SW_RST_N_2 */
 #define CRM_SW_RST_N_2_SPI0_CLK_SWRST_Pos         (0U)  /*!< Release SPI 0 reset */
 #define CRM_SW_RST_N_2_SPI0_CLK_SWRST_Msk         (0x1UL << CRM_SW_RST_N_2_SPI0_CLK_SWRST_Pos)
 #define CRM_SW_RST_N_2_SPI0_CLK_SWRST             CRM_SW_RST_N_2_SPI0_CLK_SWRST_Msk
@@ -4786,17 +6233,17 @@ typedef struct {
 #define CRM_SW_RST_N_2_GPIO3_OSC_CLK_SWRST_Msk    (0x1UL << CRM_SW_RST_N_2_GPIO3_OSC_CLK_SWRST_Pos)
 #define CRM_SW_RST_N_2_GPIO3_OSC_CLK_SWRST        CRM_SW_RST_N_2_GPIO3_OSC_CLK_SWRST_Msk
 
-/* Schools of CRM_CPU_DEBUG */
+/* Bit definitions for CRM_CPU_DEBUG */
 #define CRM_CPU_DEBUG_RST_N_Pos                   (0U)  /*!< Release CPU debug reset */
 #define CRM_CPU_DEBUG_RST_N_Msk                   (0x1UL << CRM_CPU_DEBUG_RST_N_Pos)
 #define CRM_CPU_DEBUG_RST_N                       CRM_CPU_DEBUG_RST_N_Msk
 
-/* Schools of CRM_SYSTEM_CLK_SW */
+/* Bit definitions for CRM_SYSTEM_CLK_SW */
 #define CRM_SYSTEM_CLK_SW_RST_N_Pos               (0U)  /*!< Release system clock reset */
 #define CRM_SYSTEM_CLK_SW_RST_N_Msk               (0x1UL << CRM_SYSTEM_CLK_SW_RST_N_Pos)
 #define CRM_SYSTEM_CLK_SW_RST_N                   CRM_SYSTEM_CLK_SW_RST_N_Msk
 
-/* Schools of CRM_SW_RESET_REQ */
+/* Bit definitions for CRM_SW_RESET_REQ */
 #define CRM_SW_RESET_REQ_GLOBAL_Pos               (0U)  /*!< Global reset request */
 #define CRM_SW_RESET_REQ_GLOBAL_Msk               (0x1UL << CRM_SW_RESET_REQ_GLOBAL_Pos)
 #define CRM_SW_RESET_REQ_GLOBAL                   CRM_SW_RESET_REQ_GLOBAL_Msk
@@ -4810,7 +6257,7 @@ typedef struct {
 #define CRM_SW_RESET_REQ_SYSRESETREQ_Msk          (0x1UL << CRM_SW_RESET_REQ_SYSRESETREQ_Pos)
 #define CRM_SW_RESET_REQ_SYSRESETREQ              CRM_SW_RESET_REQ_SYSRESETREQ_Msk
 
-/* Schools of CRM_CRM */
+/* Bit definitions for CRM_CRM */
 #define CRM_CRM_INT_RAW_Pos                       (0U)  /*!< Raw interrupt, W1C */
 #define CRM_CRM_INT_RAW_Msk                       (0x1UL << CRM_CRM_INT_RAW_Pos)
 #define CRM_CRM_INT_RAW                           CRM_CRM_INT_RAW_Msk
@@ -4818,12 +6265,12 @@ typedef struct {
 #define CRM_CRM_INT_Msk                           (0x1UL << CRM_CRM_INT_Pos)
 #define CRM_CRM_INT                               CRM_CRM_INT_Msk
 
-/* Schools of I2C_IER */
+/* Bit definitions for I2C_IER */
 #define I2C_IER_ENABLE_Pos                   (0U)  /*!< Enable the I2C controller */
 #define I2C_IER_ENABLE_Msk                   (0x1UL << I2C_IER_ENABLE_Pos)
 #define I2C_IER_ENABLE                       I2C_IER_ENABLE_Msk
 
-/* Schools of I2C_ICTLR */
+/* Bit definitions for I2C_ICTLR */
 #define I2C_ICTLR_START_Pos                  (0U)  /*!< Request START generation; hardware clears the bit after accepting the request */
 #define I2C_ICTLR_START_Msk                  (0x1UL << I2C_ICTLR_START_Pos)
 #define I2C_ICTLR_START                      I2C_ICTLR_START_Msk
@@ -4834,7 +6281,7 @@ typedef struct {
 #define I2C_ICTLR_NACK_Msk                   (0x1UL << I2C_ICTLR_NACK_Pos)
 #define I2C_ICTLR_NACK                       I2C_ICTLR_NACK_Msk
 
-/* Schools of I2C_ICFGR */
+/* Bit definitions for I2C_ICFGR */
 #define I2C_ICFGR_MASTER_SLAVE_Pos           (0U)  /*!< Select role: 0=slave, 1=master */
 #define I2C_ICFGR_MASTER_SLAVE_Msk           (0x1UL << I2C_ICFGR_MASTER_SLAVE_Pos)
 #define I2C_ICFGR_MASTER_SLAVE               I2C_ICFGR_MASTER_SLAVE_Msk
@@ -4857,37 +6304,37 @@ typedef struct {
 #define I2C_ICFGR_HW_AUTO_END_Msk            (0x1UL << I2C_ICFGR_HW_AUTO_END_Pos)
 #define I2C_ICFGR_HW_AUTO_END                I2C_ICFGR_HW_AUTO_END_Msk
 
-/* Schools of I2C_ITSAR */
+/* Bit definitions for I2C_ITSAR */
 #define I2C_ITSAR_SLAVE_ADDR_Pos             (0U)  /*!< 7- or 10-bit slave address, excluding the R/W bit */
 #define I2C_ITSAR_SLAVE_ADDR_Msk             (0x3FFUL << I2C_ITSAR_SLAVE_ADDR_Pos)
 #define I2C_ITSAR_SLAVE_ADDR                 I2C_ITSAR_SLAVE_ADDR_Msk
 
-/* Schools of I2C_ISRAR */
+/* Bit definitions for I2C_ISRAR */
 #define I2C_ISRAR_SLAVE_REG_ADDR_Pos         (0U)  /*!< 8-bit register address for a combined memory-read transaction */
 #define I2C_ISRAR_SLAVE_REG_ADDR_Msk         (0xFFUL << I2C_ISRAR_SLAVE_REG_ADDR_Pos)
 #define I2C_ISRAR_SLAVE_REG_ADDR             I2C_ISRAR_SLAVE_REG_ADDR_Msk
 
-/* Schools of I2C_ITDR */
+/* Bit definitions for I2C_ITDR */
 #define I2C_ITDR_TX_DATA_Pos                 (0U)  /*!< Transmit data; writing the register pushes the TX FIFO */
 #define I2C_ITDR_TX_DATA_Msk                 (0xFFUL << I2C_ITDR_TX_DATA_Pos)
 #define I2C_ITDR_TX_DATA                     I2C_ITDR_TX_DATA_Msk
 
-/* Schools of I2C_IRDR */
+/* Bit definitions for I2C_IRDR */
 #define I2C_IRDR_RX_DATA_Pos                 (0U)  /*!< Receive data; reading the register pops the RX FIFO */
 #define I2C_IRDR_RX_DATA_Msk                 (0xFFUL << I2C_IRDR_RX_DATA_Pos)
 #define I2C_IRDR_RX_DATA                     I2C_IRDR_RX_DATA_Msk
 
-/* Schools of I2C_IBCR */
+/* Bit definitions for I2C_IBCR */
 #define I2C_IBCR_BYTE_COUNT_Pos              (0U)  /*!< Number of bytes transmitted/received in the transaction; hardware encoding range 0..255 */
 #define I2C_IBCR_BYTE_COUNT_Msk              (0xFFUL << I2C_IBCR_BYTE_COUNT_Pos)
 #define I2C_IBCR_BYTE_COUNT                  I2C_IBCR_BYTE_COUNT_Msk
 
-/* Schools of I2C_ISPTR */
+/* Bit definitions for I2C_ISPTR */
 #define I2C_ISPTR_SPIKE_CNT_Pos              (0U)  /*!< Number of i2c_clk cycles used for spike filtering */
 #define I2C_ISPTR_SPIKE_CNT_Msk              (0xFFFFUL << I2C_ISPTR_SPIKE_CNT_Pos)
 #define I2C_ISPTR_SPIKE_CNT                  I2C_ISPTR_SPIKE_CNT_Msk
 
-/* Schools of I2C_ISLTR */
+/* Bit definitions for I2C_ISLTR */
 #define I2C_ISLTR_SCL_LOW_CNT_Pos            (0U)  /*!< Number of SCL-low cycles for SS/FS/FSP/UFS */
 #define I2C_ISLTR_SCL_LOW_CNT_Msk            (0xFFFFUL << I2C_ISLTR_SCL_LOW_CNT_Pos)
 #define I2C_ISLTR_SCL_LOW_CNT                I2C_ISLTR_SCL_LOW_CNT_Msk
@@ -4895,7 +6342,7 @@ typedef struct {
 #define I2C_ISLTR_SCL_LOW_CNT_HS_Msk         (0xFFFFUL << I2C_ISLTR_SCL_LOW_CNT_HS_Pos)
 #define I2C_ISLTR_SCL_LOW_CNT_HS             I2C_ISLTR_SCL_LOW_CNT_HS_Msk
 
-/* Schools of I2C_ISHTR */
+/* Bit definitions for I2C_ISHTR */
 #define I2C_ISHTR_SCL_HIGH_CNT_Pos           (0U)  /*!< Programmed SCL-high duration for SS/FS/FSP/UFS */
 #define I2C_ISHTR_SCL_HIGH_CNT_Msk           (0xFFFFUL << I2C_ISHTR_SCL_HIGH_CNT_Pos)
 #define I2C_ISHTR_SCL_HIGH_CNT               I2C_ISHTR_SCL_HIGH_CNT_Msk
@@ -4903,42 +6350,42 @@ typedef struct {
 #define I2C_ISHTR_SCL_HIGH_CNT_HS_Msk        (0xFFFFUL << I2C_ISHTR_SCL_HIGH_CNT_HS_Pos)
 #define I2C_ISHTR_SCL_HIGH_CNT_HS            I2C_ISHTR_SCL_HIGH_CNT_HS_Msk
 
-/* Schools of I2C_ISSTR */
+/* Bit definitions for I2C_ISSTR */
 #define I2C_ISSTR_START_SETUP_CNT_Pos        (0U)  /*!< Number of START setup cycles */
 #define I2C_ISSTR_START_SETUP_CNT_Msk        (0xFFFFUL << I2C_ISSTR_START_SETUP_CNT_Pos)
 #define I2C_ISSTR_START_SETUP_CNT            I2C_ISSTR_START_SETUP_CNT_Msk
 
-/* Schools of I2C_ISTHTR */
+/* Bit definitions for I2C_ISTHTR */
 #define I2C_ISTHTR_START_HOLD_CNT_Pos        (0U)  /*!< Number of START hold cycles */
 #define I2C_ISTHTR_START_HOLD_CNT_Msk        (0xFFFFUL << I2C_ISTHTR_START_HOLD_CNT_Pos)
 #define I2C_ISTHTR_START_HOLD_CNT            I2C_ISTHTR_START_HOLD_CNT_Msk
 
-/* Schools of I2C_ISPSTR */
+/* Bit definitions for I2C_ISPSTR */
 #define I2C_ISPSTR_STOP_SETUP_CNT_Pos        (0U)  /*!< Number of STOP setup cycles */
 #define I2C_ISPSTR_STOP_SETUP_CNT_Msk        (0xFFFFUL << I2C_ISPSTR_STOP_SETUP_CNT_Pos)
 #define I2C_ISPSTR_STOP_SETUP_CNT            I2C_ISPSTR_STOP_SETUP_CNT_Msk
 
-/* Schools of I2C_ISDHTR */
+/* Bit definitions for I2C_ISDHTR */
 #define I2C_ISDHTR_SDA_HOLD_CNT_Pos          (0U)  /*!< Number of SDA hold cycles */
 #define I2C_ISDHTR_SDA_HOLD_CNT_Msk          (0xFFFFUL << I2C_ISDHTR_SDA_HOLD_CNT_Pos)
 #define I2C_ISDHTR_SDA_HOLD_CNT              I2C_ISDHTR_SDA_HOLD_CNT_Msk
 
-/* Schools of I2C_ITTR */
+/* Bit definitions for I2C_ITTR */
 #define I2C_ITTR_TBUF_CNT_Pos                (0U)  /*!< Number of bus-free cycles */
 #define I2C_ITTR_TBUF_CNT_Msk                (0xFFFFUL << I2C_ITTR_TBUF_CNT_Pos)
 #define I2C_ITTR_TBUF_CNT                    I2C_ITTR_TBUF_CNT_Msk
 
-/* Schools of I2C_ISCSLTR */
+/* Bit definitions for I2C_ISCSLTR */
 #define I2C_ISCSLTR_SCL_STUCK_LOW_CNT_Pos    (0U)  /*!< Number of cycles before reporting SCL stuck-low */
 #define I2C_ISCSLTR_SCL_STUCK_LOW_CNT_Msk    (0xFFFFUL << I2C_ISCSLTR_SCL_STUCK_LOW_CNT_Pos)
 #define I2C_ISCSLTR_SCL_STUCK_LOW_CNT        I2C_ISCSLTR_SCL_STUCK_LOW_CNT_Msk
 
-/* Schools of I2C_ISDSLTR */
+/* Bit definitions for I2C_ISDSLTR */
 #define I2C_ISDSLTR_SDA_STUCK_LOW_CNT_Pos    (0U)  /*!< Number of cycles before reporting SDA stuck-low */
 #define I2C_ISDSLTR_SDA_STUCK_LOW_CNT_Msk    (0xFFFFUL << I2C_ISDSLTR_SDA_STUCK_LOW_CNT_Pos)
 #define I2C_ISDSLTR_SDA_STUCK_LOW_CNT        I2C_ISDSLTR_SDA_STUCK_LOW_CNT_Msk
 
-/* Schools of I2C_ISR */
+/* Bit definitions for I2C_ISR */
 #define I2C_ISR_BUS_BUSY_Pos                 (0U)  /*!< I2C bus busy */
 #define I2C_ISR_BUS_BUSY_Msk                 (0x1UL << I2C_ISR_BUS_BUSY_Pos)
 #define I2C_ISR_BUS_BUSY                     I2C_ISR_BUS_BUSY_Msk
@@ -4997,7 +6444,7 @@ typedef struct {
 #define I2C_ISR_DMA_BUSY_RX_Msk              (0x1UL << I2C_ISR_DMA_BUSY_RX_Pos)
 #define I2C_ISR_DMA_BUSY_RX                  I2C_ISR_DMA_BUSY_RX_Msk
 
-/* Schools of I2C_IIER */
+/* Bit definitions for I2C_IIER */
 #define I2C_IIER_TRANSFER_DONE_EN_Pos        (0U)  /*!< Enable transfer-done interrupt; master hardware STOP is selected by ICFGR.HW_AUTO_END */
 #define I2C_IIER_TRANSFER_DONE_EN_Msk        (0x1UL << I2C_IIER_TRANSFER_DONE_EN_Pos)
 #define I2C_IIER_TRANSFER_DONE_EN            I2C_IIER_TRANSFER_DONE_EN_Msk
@@ -5059,7 +6506,7 @@ typedef struct {
 #define I2C_IIER_DMA_RX_DONE_EN_Msk          (0x1UL << I2C_IIER_DMA_RX_DONE_EN_Pos)
 #define I2C_IIER_DMA_RX_DONE_EN              I2C_IIER_DMA_RX_DONE_EN_Msk
 
-/* Schools of I2C_IICR */
+/* Bit definitions for I2C_IICR */
 #define I2C_IICR_TRANSFER_DONE_CLR_Pos       (0U)  /*!< Clear the transfer-done */
 #define I2C_IICR_TRANSFER_DONE_CLR_Msk       (0x1UL << I2C_IICR_TRANSFER_DONE_CLR_Pos)
 #define I2C_IICR_TRANSFER_DONE_CLR           I2C_IICR_TRANSFER_DONE_CLR_Msk
@@ -5121,22 +6568,22 @@ typedef struct {
 #define I2C_IICR_DMA_RX_DONE_CLR_Msk         (0x1UL << I2C_IICR_DMA_RX_DONE_CLR_Pos)
 #define I2C_IICR_DMA_RX_DONE_CLR             I2C_IICR_DMA_RX_DONE_CLR_Msk
 
-/* Schools of I2C_IBCER */
+/* Bit definitions for I2C_IBCER */
 #define I2C_IBCER_BUS_CLR_Pos                (0U)  /*!< Enable the bus-clear procedure */
 #define I2C_IBCER_BUS_CLR_Msk                (0x1UL << I2C_IBCER_BUS_CLR_Pos)
 #define I2C_IBCER_BUS_CLR                    I2C_IBCER_BUS_CLR_Msk
 
-/* Schools of I2C_IDIER */
+/* Bit definitions for I2C_IDIER */
 #define I2C_IDIER_DEV_ID_Pos                 (0U)  /*!< Enable the Device ID read operation */
 #define I2C_IDIER_DEV_ID_Msk                 (0x1UL << I2C_IDIER_DEV_ID_Pos)
 #define I2C_IDIER_DEV_ID                     I2C_IDIER_DEV_ID_Msk
 
-/* Schools of I2C_ISRER */
+/* Bit definitions for I2C_ISRER */
 #define I2C_ISRER_SW_RESET_Pos               (0U)  /*!< Enable software reset via general call */
 #define I2C_ISRER_SW_RESET_Msk               (0x1UL << I2C_ISRER_SW_RESET_Pos)
 #define I2C_ISRER_SW_RESET                   I2C_ISRER_SW_RESET_Msk
 
-/* Schools of I2C_ITFTLR */
+/* Bit definitions for I2C_ITFTLR */
 #define I2C_ITFTLR_PROG_FLVL_Pos             (0U)  /*!< Programmable-full threshold of the TX FIFO */
 #define I2C_ITFTLR_PROG_FLVL_Msk             (0xFUL << I2C_ITFTLR_PROG_FLVL_Pos)
 #define I2C_ITFTLR_PROG_FLVL                 I2C_ITFTLR_PROG_FLVL_Msk
@@ -5144,7 +6591,7 @@ typedef struct {
 #define I2C_ITFTLR_PROG_ELVL_Msk             (0xFUL << I2C_ITFTLR_PROG_ELVL_Pos)
 #define I2C_ITFTLR_PROG_ELVL                 I2C_ITFTLR_PROG_ELVL_Msk
 
-/* Schools of I2C_IRFTLR */
+/* Bit definitions for I2C_IRFTLR */
 #define I2C_IRFTLR_PROG_FLVL_Pos             (0U)  /*!< Programmable-full threshold of the RX FIFO */
 #define I2C_IRFTLR_PROG_FLVL_Msk             (0xFUL << I2C_IRFTLR_PROG_FLVL_Pos)
 #define I2C_IRFTLR_PROG_FLVL                 I2C_IRFTLR_PROG_FLVL_Msk
@@ -5152,7 +6599,7 @@ typedef struct {
 #define I2C_IRFTLR_PROG_ELVL_Msk             (0xFUL << I2C_IRFTLR_PROG_ELVL_Pos)
 #define I2C_IRFTLR_PROG_ELVL                 I2C_IRFTLR_PROG_ELVL_Msk
 
-/* Schools of I2C_IDTR */
+/* Bit definitions for I2C_IDTR */
 #define I2C_IDTR_ENABLE_Pos                  (0U)  /*!< Enable TX DMA requests */
 #define I2C_IDTR_ENABLE_Msk                  (0x1UL << I2C_IDTR_ENABLE_Pos)
 #define I2C_IDTR_ENABLE                      I2C_IDTR_ENABLE_Msk
@@ -5166,7 +6613,7 @@ typedef struct {
 #define I2C_IDTR_TOTAL_BYTES_Msk             (0xFFUL << I2C_IDTR_TOTAL_BYTES_Pos)
 #define I2C_IDTR_TOTAL_BYTES                 I2C_IDTR_TOTAL_BYTES_Msk
 
-/* Schools of I2C_IDRR */
+/* Bit definitions for I2C_IDRR */
 #define I2C_IDRR_ENABLE_Pos                  (0U)  /*!< Enable RX DMA requests */
 #define I2C_IDRR_ENABLE_Msk                  (0x1UL << I2C_IDRR_ENABLE_Pos)
 #define I2C_IDRR_ENABLE                      I2C_IDRR_ENABLE_Msk
@@ -5180,12 +6627,12 @@ typedef struct {
 #define I2C_IDRR_TOTAL_BYTES_Msk             (0xFFUL << I2C_IDRR_TOTAL_BYTES_Pos)
 #define I2C_IDRR_TOTAL_BYTES                 I2C_IDRR_TOTAL_BYTES_Msk
 
-/* Schools of I2C_ISDIR */
+/* Bit definitions for I2C_ISDIR */
 #define I2C_ISDIR_DEV_ID_Pos                 (0U)  /*!< 24-bit slave Device ID */
 #define I2C_ISDIR_DEV_ID_Msk                 (0xFFFFFFUL << I2C_ISDIR_DEV_ID_Pos)
 #define I2C_ISDIR_DEV_ID                     I2C_ISDIR_DEV_ID_Msk
 
-/* Schools of I2C_IIOCR */
+/* Bit definitions for I2C_IIOCR */
 #define I2C_IIOCR_ODIS_Pos                   (0U)  /*!< Control output disable of the I2C I/O cell */
 #define I2C_IIOCR_ODIS_Msk                   (0x1UL << I2C_IIOCR_ODIS_Pos)
 #define I2C_IIOCR_ODIS                       I2C_IIOCR_ODIS_Msk
@@ -5196,7 +6643,7 @@ typedef struct {
 #define I2C_IIOCR_PWRDNH_Msk                 (0x1UL << I2C_IIOCR_PWRDNH_Pos)
 #define I2C_IIOCR_PWRDNH                     I2C_IIOCR_PWRDNH_Msk
 
-/* Schools of I2C_ISMBR */
+/* Bit definitions for I2C_ISMBR */
 #define I2C_ISMBR_SMB_EN_Pos                 (0U)  /*!< Enable SMBus */
 #define I2C_ISMBR_SMB_EN_Msk                 (0x1UL << I2C_ISMBR_SMB_EN_Pos)
 #define I2C_ISMBR_SMB_EN                     I2C_ISMBR_SMB_EN_Msk
@@ -5219,7 +6666,7 @@ typedef struct {
 #define I2C_ISMBR_PEC_ERR_CLR_Msk            (0x1UL << I2C_ISMBR_PEC_ERR_CLR_Pos)
 #define I2C_ISMBR_PEC_ERR_CLR                I2C_ISMBR_PEC_ERR_CLR_Msk
 
-/* Schools of I2C_ICLFT */
+/* Bit definitions for I2C_ICLFT */
 #define I2C_ICLFT_CLK_FAILURE_Pos            (0U)  /*!< Clock failure detected */
 #define I2C_ICLFT_CLK_FAILURE_Msk            (0x1UL << I2C_ICLFT_CLK_FAILURE_Pos)
 #define I2C_ICLFT_CLK_FAILURE                I2C_ICLFT_CLK_FAILURE_Msk
@@ -5230,7 +6677,7 @@ typedef struct {
 #define I2C_ICLFT_CMD_FAILURE_Msk            (0x1UL << I2C_ICLFT_CMD_FAILURE_Pos)
 #define I2C_ICLFT_CMD_FAILURE                I2C_ICLFT_CMD_FAILURE_Msk
 
-/* Schools of I2C_IITR */
+/* Bit definitions for I2C_IITR */
 #define I2C_IITR_TRANSFER_DONE_Pos           (0U)  /*!< Interrupt transfer-done active */
 #define I2C_IITR_TRANSFER_DONE_Msk           (0x1UL << I2C_IITR_TRANSFER_DONE_Pos)
 #define I2C_IITR_TRANSFER_DONE               I2C_IITR_TRANSFER_DONE_Msk
@@ -5292,7 +6739,7 @@ typedef struct {
 #define I2C_IITR_DMA_RX_DONE_Msk             (0x1UL << I2C_IITR_DMA_RX_DONE_Pos)
 #define I2C_IITR_DMA_RX_DONE                 I2C_IITR_DMA_RX_DONE_Msk
 
-/* Schools of ADC_VERSION */
+/* Bit definitions for ADC_VERSION */
 #define ADC_VERSION_MINOR_Pos              (0U)  /*!< Minor revision */
 #define ADC_VERSION_MINOR_Msk              (0xFFFFUL << ADC_VERSION_MINOR_Pos)
 #define ADC_VERSION_MINOR                  ADC_VERSION_MINOR_Msk
@@ -5300,12 +6747,12 @@ typedef struct {
 #define ADC_VERSION_MAJOR_Msk              (0xFFFFUL << ADC_VERSION_MAJOR_Pos)
 #define ADC_VERSION_MAJOR                  ADC_VERSION_MAJOR_Msk
 
-/* Schools of ADC_CTRL */
+/* Bit definitions for ADC_CTRL */
 #define ADC_CTRL_ADC_EN_Pos                (0U)  /*!< Enable ADC conversion */
 #define ADC_CTRL_ADC_EN_Msk                (0x1UL << ADC_CTRL_ADC_EN_Pos)
 #define ADC_CTRL_ADC_EN                    ADC_CTRL_ADC_EN_Msk
 
-/* Schools of ADC_CFG */
+/* Bit definitions for ADC_CFG */
 #define ADC_CFG_CHANNEL_Pos                (0U)  /*!< Input channel */
 #define ADC_CFG_CHANNEL_Msk                (0xFUL << ADC_CFG_CHANNEL_Pos)
 #define ADC_CFG_CHANNEL                    ADC_CFG_CHANNEL_Msk
@@ -5313,7 +6760,7 @@ typedef struct {
 #define ADC_CFG_SAMP_SEL_Msk               (0x1UL << ADC_CFG_SAMP_SEL_Pos)
 #define ADC_CFG_SAMP_SEL                   ADC_CFG_SAMP_SEL_Msk
 
-/* Schools of ADC_STATUS */
+/* Bit definitions for ADC_STATUS */
 #define ADC_STATUS_DONE_Pos                (0U)  /*!< Conversion complete */
 #define ADC_STATUS_DONE_Msk                (0x1UL << ADC_STATUS_DONE_Pos)
 #define ADC_STATUS_DONE                    ADC_STATUS_DONE_Msk
@@ -5324,12 +6771,12 @@ typedef struct {
 #define ADC_STATUS_BUSY_Msk                (0x1UL << ADC_STATUS_BUSY_Pos)
 #define ADC_STATUS_BUSY                    ADC_STATUS_BUSY_Msk
 
-/* Schools of ADC_DATA */
+/* Bit definitions for ADC_DATA */
 #define ADC_DATA_VALUE_Pos                 (0U)  /*!< 12-bit conversion result */
 #define ADC_DATA_VALUE_Msk                 (0xFFFUL << ADC_DATA_VALUE_Pos)
 #define ADC_DATA_VALUE                     ADC_DATA_VALUE_Msk
 
-/* Schools of ADC_TIMING */
+/* Bit definitions for ADC_TIMING */
 #define ADC_TIMING_SAMPCLK_LOW_Pos         (8U)  /*!< Sample clock low time */
 #define ADC_TIMING_SAMPCLK_LOW_Msk         (0xFFUL << ADC_TIMING_SAMPCLK_LOW_Pos)
 #define ADC_TIMING_SAMPCLK_LOW             ADC_TIMING_SAMPCLK_LOW_Msk
@@ -5340,92 +6787,92 @@ typedef struct {
 #define ADC_TIMING_SETUP_WAIT_Msk          (0xFFUL << ADC_TIMING_SETUP_WAIT_Pos)
 #define ADC_TIMING_SETUP_WAIT              ADC_TIMING_SETUP_WAIT_Msk
 
-/* Schools of ADC_SAMPLE_CFG */
+/* Bit definitions for ADC_SAMPLE_CFG */
 #define ADC_SAMPLE_CFG_SAMPLE_COUNT_Pos    (0U)  /*!< Number of samples */
 #define ADC_SAMPLE_CFG_SAMPLE_COUNT_Msk    (0x1FUL << ADC_SAMPLE_CFG_SAMPLE_COUNT_Pos)
 #define ADC_SAMPLE_CFG_SAMPLE_COUNT        ADC_SAMPLE_CFG_SAMPLE_COUNT_Msk
 
-/* Schools of ADC_SAMPLE0 */
+/* Bit definitions for ADC_SAMPLE0 */
 #define ADC_SAMPLE0_VALUE_Pos              (0U)  /*!< 12-bit sample value */
 #define ADC_SAMPLE0_VALUE_Msk              (0xFFFUL << ADC_SAMPLE0_VALUE_Pos)
 #define ADC_SAMPLE0_VALUE                  ADC_SAMPLE0_VALUE_Msk
 
-/* Schools of ADC_SAMPLE1 */
+/* Bit definitions for ADC_SAMPLE1 */
 #define ADC_SAMPLE1_VALUE_Pos              (0U)  /*!< 12-bit sample value */
 #define ADC_SAMPLE1_VALUE_Msk              (0xFFFUL << ADC_SAMPLE1_VALUE_Pos)
 #define ADC_SAMPLE1_VALUE                  ADC_SAMPLE1_VALUE_Msk
 
-/* Schools of ADC_SAMPLE2 */
+/* Bit definitions for ADC_SAMPLE2 */
 #define ADC_SAMPLE2_VALUE_Pos              (0U)  /*!< 12-bit sample value */
 #define ADC_SAMPLE2_VALUE_Msk              (0xFFFUL << ADC_SAMPLE2_VALUE_Pos)
 #define ADC_SAMPLE2_VALUE                  ADC_SAMPLE2_VALUE_Msk
 
-/* Schools of ADC_SAMPLE3 */
+/* Bit definitions for ADC_SAMPLE3 */
 #define ADC_SAMPLE3_VALUE_Pos              (0U)  /*!< 12-bit sample value */
 #define ADC_SAMPLE3_VALUE_Msk              (0xFFFUL << ADC_SAMPLE3_VALUE_Pos)
 #define ADC_SAMPLE3_VALUE                  ADC_SAMPLE3_VALUE_Msk
 
-/* Schools of ADC_SAMPLE4 */
+/* Bit definitions for ADC_SAMPLE4 */
 #define ADC_SAMPLE4_VALUE_Pos              (0U)  /*!< 12-bit sample value */
 #define ADC_SAMPLE4_VALUE_Msk              (0xFFFUL << ADC_SAMPLE4_VALUE_Pos)
 #define ADC_SAMPLE4_VALUE                  ADC_SAMPLE4_VALUE_Msk
 
-/* Schools of ADC_SAMPLE5 */
+/* Bit definitions for ADC_SAMPLE5 */
 #define ADC_SAMPLE5_VALUE_Pos              (0U)  /*!< 12-bit sample value */
 #define ADC_SAMPLE5_VALUE_Msk              (0xFFFUL << ADC_SAMPLE5_VALUE_Pos)
 #define ADC_SAMPLE5_VALUE                  ADC_SAMPLE5_VALUE_Msk
 
-/* Schools of ADC_SAMPLE6 */
+/* Bit definitions for ADC_SAMPLE6 */
 #define ADC_SAMPLE6_VALUE_Pos              (0U)  /*!< 12-bit sample value */
 #define ADC_SAMPLE6_VALUE_Msk              (0xFFFUL << ADC_SAMPLE6_VALUE_Pos)
 #define ADC_SAMPLE6_VALUE                  ADC_SAMPLE6_VALUE_Msk
 
-/* Schools of ADC_SAMPLE7 */
+/* Bit definitions for ADC_SAMPLE7 */
 #define ADC_SAMPLE7_VALUE_Pos              (0U)  /*!< 12-bit sample value */
 #define ADC_SAMPLE7_VALUE_Msk              (0xFFFUL << ADC_SAMPLE7_VALUE_Pos)
 #define ADC_SAMPLE7_VALUE                  ADC_SAMPLE7_VALUE_Msk
 
-/* Schools of ADC_SAMPLE8 */
+/* Bit definitions for ADC_SAMPLE8 */
 #define ADC_SAMPLE8_VALUE_Pos              (0U)  /*!< 12-bit sample value */
 #define ADC_SAMPLE8_VALUE_Msk              (0xFFFUL << ADC_SAMPLE8_VALUE_Pos)
 #define ADC_SAMPLE8_VALUE                  ADC_SAMPLE8_VALUE_Msk
 
-/* Schools of ADC_SAMPLE9 */
+/* Bit definitions for ADC_SAMPLE9 */
 #define ADC_SAMPLE9_VALUE_Pos              (0U)  /*!< 12-bit sample value */
 #define ADC_SAMPLE9_VALUE_Msk              (0xFFFUL << ADC_SAMPLE9_VALUE_Pos)
 #define ADC_SAMPLE9_VALUE                  ADC_SAMPLE9_VALUE_Msk
 
-/* Schools of ADC_SAMPLE10 */
+/* Bit definitions for ADC_SAMPLE10 */
 #define ADC_SAMPLE10_VALUE_Pos             (0U)  /*!< 12-bit sample value */
 #define ADC_SAMPLE10_VALUE_Msk             (0xFFFUL << ADC_SAMPLE10_VALUE_Pos)
 #define ADC_SAMPLE10_VALUE                 ADC_SAMPLE10_VALUE_Msk
 
-/* Schools of ADC_SAMPLE11 */
+/* Bit definitions for ADC_SAMPLE11 */
 #define ADC_SAMPLE11_VALUE_Pos             (0U)  /*!< 12-bit sample value */
 #define ADC_SAMPLE11_VALUE_Msk             (0xFFFUL << ADC_SAMPLE11_VALUE_Pos)
 #define ADC_SAMPLE11_VALUE                 ADC_SAMPLE11_VALUE_Msk
 
-/* Schools of ADC_SAMPLE12 */
+/* Bit definitions for ADC_SAMPLE12 */
 #define ADC_SAMPLE12_VALUE_Pos             (0U)  /*!< 12-bit sample value */
 #define ADC_SAMPLE12_VALUE_Msk             (0xFFFUL << ADC_SAMPLE12_VALUE_Pos)
 #define ADC_SAMPLE12_VALUE                 ADC_SAMPLE12_VALUE_Msk
 
-/* Schools of ADC_SAMPLE13 */
+/* Bit definitions for ADC_SAMPLE13 */
 #define ADC_SAMPLE13_VALUE_Pos             (0U)  /*!< 12-bit sample value */
 #define ADC_SAMPLE13_VALUE_Msk             (0xFFFUL << ADC_SAMPLE13_VALUE_Pos)
 #define ADC_SAMPLE13_VALUE                 ADC_SAMPLE13_VALUE_Msk
 
-/* Schools of ADC_SAMPLE14 */
+/* Bit definitions for ADC_SAMPLE14 */
 #define ADC_SAMPLE14_VALUE_Pos             (0U)  /*!< 12-bit sample value */
 #define ADC_SAMPLE14_VALUE_Msk             (0xFFFUL << ADC_SAMPLE14_VALUE_Pos)
 #define ADC_SAMPLE14_VALUE                 ADC_SAMPLE14_VALUE_Msk
 
-/* Schools of ADC_SAMPLE15 */
+/* Bit definitions for ADC_SAMPLE15 */
 #define ADC_SAMPLE15_VALUE_Pos             (0U)  /*!< 12-bit sample value */
 #define ADC_SAMPLE15_VALUE_Msk             (0xFFFUL << ADC_SAMPLE15_VALUE_Pos)
 #define ADC_SAMPLE15_VALUE                 ADC_SAMPLE15_VALUE_Msk
 
-/* Schools of RTC_RTIME */
+/* Bit definitions for RTC_RTIME */
 #define RTC_RTIME_MILLISECOND_Pos          (0U)  /*!< Hundredths of a second (BCD 00-99) */
 #define RTC_RTIME_MILLISECOND_Msk          (0xFFUL << RTC_RTIME_MILLISECOND_Pos)
 #define RTC_RTIME_MILLISECOND              RTC_RTIME_MILLISECOND_Msk
@@ -5439,7 +6886,7 @@ typedef struct {
 #define RTC_RTIME_HOUR_Msk                 (0x3FUL << RTC_RTIME_HOUR_Pos)
 #define RTC_RTIME_HOUR                     RTC_RTIME_HOUR_Msk
 
-/* Schools of RTC_RDATE */
+/* Bit definitions for RTC_RDATE */
 #define RTC_RDATE_DATE_Pos                 (0U)  /*!< Day of month (BCD 01-31) */
 #define RTC_RDATE_DATE_Msk                 (0x3FUL << RTC_RDATE_DATE_Pos)
 #define RTC_RDATE_DATE                     RTC_RDATE_DATE_Msk
@@ -5453,7 +6900,7 @@ typedef struct {
 #define RTC_RDATE_YEAR_Msk                 (0xFFFFUL << RTC_RDATE_YEAR_Pos)
 #define RTC_RDATE_YEAR                     RTC_RDATE_YEAR_Msk
 
-/* Schools of RTC_TIMECFG */
+/* Bit definitions for RTC_TIMECFG */
 #define RTC_TIMECFG_SECOND_Pos             (0U)  /*!< Configured seconds (BCD 00-59) */
 #define RTC_TIMECFG_SECOND_Msk             (0x7FUL << RTC_TIMECFG_SECOND_Pos)
 #define RTC_TIMECFG_SECOND                 RTC_TIMECFG_SECOND_Msk
@@ -5464,7 +6911,7 @@ typedef struct {
 #define RTC_TIMECFG_HOUR_Msk               (0x3FUL << RTC_TIMECFG_HOUR_Pos)
 #define RTC_TIMECFG_HOUR                   RTC_TIMECFG_HOUR_Msk
 
-/* Schools of RTC_DATECFG */
+/* Bit definitions for RTC_DATECFG */
 #define RTC_DATECFG_DATE_Pos               (0U)  /*!< Configured day of month (BCD 01-31) */
 #define RTC_DATECFG_DATE_Msk               (0x3FUL << RTC_DATECFG_DATE_Pos)
 #define RTC_DATECFG_DATE                   RTC_DATECFG_DATE_Msk
@@ -5475,7 +6922,7 @@ typedef struct {
 #define RTC_DATECFG_YEAR_Msk               (0xFFFFUL << RTC_DATECFG_YEAR_Pos)
 #define RTC_DATECFG_YEAR                   RTC_DATECFG_YEAR_Msk
 
-/* Schools of RTC_CPSR */
+/* Bit definitions for RTC_CPSR */
 #define RTC_CPSR_DIV_Pos                   (0U)  /*!< RTC clock prescaler divisor */
 #define RTC_CPSR_DIV_Msk                   (0x3FFFFFFUL << RTC_CPSR_DIV_Pos)
 #define RTC_CPSR_DIV                       RTC_CPSR_DIV_Msk
@@ -5489,12 +6936,12 @@ typedef struct {
 #define RTC_CPSR_RTC_EN_Msk                (0x1UL << RTC_CPSR_RTC_EN_Pos)
 #define RTC_CPSR_RTC_EN                    RTC_CPSR_RTC_EN_Msk
 
-/* Schools of RTC_ALAR0 */
+/* Bit definitions for RTC_ALAR0 */
 #define RTC_ALAR0_ALARM_TIME_Pos           (0U)  /*!< Alarm active duration */
 #define RTC_ALAR0_ALARM_TIME_Msk           (0xFFFFUL << RTC_ALAR0_ALARM_TIME_Pos)
 #define RTC_ALAR0_ALARM_TIME               RTC_ALAR0_ALARM_TIME_Msk
 
-/* Schools of RTC_ALAR1_INS0 */
+/* Bit definitions for RTC_ALAR1_INS0 */
 #define RTC_ALAR1_INS0_ALARM_SECOND_Pos    (0U)  /*!< Alarm seconds (BCD 00-59) */
 #define RTC_ALAR1_INS0_ALARM_SECOND_Msk    (0x7FUL << RTC_ALAR1_INS0_ALARM_SECOND_Pos)
 #define RTC_ALAR1_INS0_ALARM_SECOND        RTC_ALAR1_INS0_ALARM_SECOND_Msk
@@ -5511,7 +6958,7 @@ typedef struct {
 #define RTC_ALAR1_INS0_ALARM_ON_Msk        (0x1UL << RTC_ALAR1_INS0_ALARM_ON_Pos)
 #define RTC_ALAR1_INS0_ALARM_ON            RTC_ALAR1_INS0_ALARM_ON_Msk
 
-/* Schools of RTC_ALAR1_INS1 */
+/* Bit definitions for RTC_ALAR1_INS1 */
 #define RTC_ALAR1_INS1_ALARM_SECOND_Pos    (0U)  /*!< Alarm seconds (BCD 00-59) */
 #define RTC_ALAR1_INS1_ALARM_SECOND_Msk    (0x7FUL << RTC_ALAR1_INS1_ALARM_SECOND_Pos)
 #define RTC_ALAR1_INS1_ALARM_SECOND        RTC_ALAR1_INS1_ALARM_SECOND_Msk
@@ -5528,7 +6975,7 @@ typedef struct {
 #define RTC_ALAR1_INS1_ALARM_ON_Msk        (0x1UL << RTC_ALAR1_INS1_ALARM_ON_Pos)
 #define RTC_ALAR1_INS1_ALARM_ON            RTC_ALAR1_INS1_ALARM_ON_Msk
 
-/* Schools of RTC_INTR_INS0 */
+/* Bit definitions for RTC_INTR_INS0 */
 #define RTC_INTR_INS0_INT_SECOND_Pos       (0U)  /*!< Event interrupt seconds */
 #define RTC_INTR_INS0_INT_SECOND_Msk       (0xFFUL << RTC_INTR_INS0_INT_SECOND_Pos)
 #define RTC_INTR_INS0_INT_SECOND           RTC_INTR_INS0_INT_SECOND_Msk
@@ -5542,7 +6989,7 @@ typedef struct {
 #define RTC_INTR_INS0_INTERRUPT_EN_Msk     (0x1UL << RTC_INTR_INS0_INTERRUPT_EN_Pos)
 #define RTC_INTR_INS0_INTERRUPT_EN         RTC_INTR_INS0_INTERRUPT_EN_Msk
 
-/* Schools of RTC_INTR_INS1 */
+/* Bit definitions for RTC_INTR_INS1 */
 #define RTC_INTR_INS1_INT_SECOND_Pos       (0U)  /*!< Event interrupt seconds */
 #define RTC_INTR_INS1_INT_SECOND_Msk       (0xFFUL << RTC_INTR_INS1_INT_SECOND_Pos)
 #define RTC_INTR_INS1_INT_SECOND           RTC_INTR_INS1_INT_SECOND_Msk
@@ -5556,7 +7003,7 @@ typedef struct {
 #define RTC_INTR_INS1_INTERRUPT_EN_Msk     (0x1UL << RTC_INTR_INS1_INTERRUPT_EN_Pos)
 #define RTC_INTR_INS1_INTERRUPT_EN         RTC_INTR_INS1_INTERRUPT_EN_Msk
 
-/* Schools of RTC_CSTW */
+/* Bit definitions for RTC_CSTW */
 #define RTC_CSTW_ENABLE_Pos                (0U)  /*!< Stopwatch enable */
 #define RTC_CSTW_ENABLE_Msk                (0x1UL << RTC_CSTW_ENABLE_Pos)
 #define RTC_CSTW_ENABLE                    RTC_CSTW_ENABLE_Msk
@@ -5564,17 +7011,17 @@ typedef struct {
 #define RTC_CSTW_AUTO_SAVE_Msk             (0x1UL << RTC_CSTW_AUTO_SAVE_Pos)
 #define RTC_CSTW_AUTO_SAVE                 RTC_CSTW_AUTO_SAVE_Msk
 
-/* Schools of RTC_RSTW */
+/* Bit definitions for RTC_RSTW */
 #define RTC_RSTW_RESET_Pos                 (0U)  /*!< Write 1 to reset stopwatch */
 #define RTC_RSTW_RESET_Msk                 (0x1UL << RTC_RSTW_RESET_Pos)
 #define RTC_RSTW_RESET                     RTC_RSTW_RESET_Msk
 
-/* Schools of RTC_CTSTW */
+/* Bit definitions for RTC_CTSTW */
 #define RTC_CTSTW_CAPTURE_Pos              (0U)  /*!< Write 1 to capture stopwatch */
 #define RTC_CTSTW_CAPTURE_Msk              (0x1UL << RTC_CTSTW_CAPTURE_Pos)
 #define RTC_CTSTW_CAPTURE                  RTC_CTSTW_CAPTURE_Msk
 
-/* Schools of RTC_TSTW */
+/* Bit definitions for RTC_TSTW */
 #define RTC_TSTW_MILLISECOND_Pos           (0U)  /*!< Stopwatch hundredths (BCD 00-99) */
 #define RTC_TSTW_MILLISECOND_Msk           (0xFFUL << RTC_TSTW_MILLISECOND_Pos)
 #define RTC_TSTW_MILLISECOND               RTC_TSTW_MILLISECOND_Msk
@@ -5588,7 +7035,7 @@ typedef struct {
 #define RTC_TSTW_HOUR_Msk                  (0xFFUL << RTC_TSTW_HOUR_Pos)
 #define RTC_TSTW_HOUR                      RTC_TSTW_HOUR_Msk
 
-/* Schools of RTC_STT */
+/* Bit definitions for RTC_STT */
 #define RTC_STT_INT_TXFF_FULL_Pos          (0U)  /*!< Interrupt TX FIFO full */
 #define RTC_STT_INT_TXFF_FULL_Msk          (0x1UL << RTC_STT_INT_TXFF_FULL_Pos)
 #define RTC_STT_INT_TXFF_FULL              RTC_STT_INT_TXFF_FULL_Msk
@@ -5596,7 +7043,7 @@ typedef struct {
 #define RTC_STT_INT_TXFF_EMPTY_Msk         (0x1UL << RTC_STT_INT_TXFF_EMPTY_Pos)
 #define RTC_STT_INT_TXFF_EMPTY             RTC_STT_INT_TXFF_EMPTY_Msk
 
-/* Schools of RTC_CLKS */
+/* Bit definitions for RTC_CLKS */
 #define RTC_CLKS_CLK_FAILURE_Pos           (0U)  /*!< Clock failure flag */
 #define RTC_CLKS_CLK_FAILURE_Msk           (0x1UL << RTC_CLKS_CLK_FAILURE_Pos)
 #define RTC_CLKS_CLK_FAILURE               RTC_CLKS_CLK_FAILURE_Msk
@@ -5684,10 +7131,15 @@ typedef struct {
 
 /* =========================== Memory map ============================================ */
 #define BOOT_ROM_BASE   0x00000000UL   /* rom, 0x2000 bytes */
+#define BOOT_ROM_SIZE   0x00002000UL
 #define FLASH_BASE      0x00020000UL   /* flash, 0x80000 bytes */
+#define FLASH_SIZE      0x00080000UL
 #define FLASH_NVR_BASE  0x00010000UL   /* flash, 0x1C00 bytes */
+#define FLASH_NVR_SIZE  0x00001C00UL
 #define QSPI_XIP_BASE   0x30000000UL   /* flash, 0x40000 bytes */
+#define QSPI_XIP_SIZE   0x00040000UL
 #define RAM_BASE        0x01000000UL   /* ram, 0x20000 bytes */
+#define RAM_SIZE        0x00020000UL
 
 #ifdef __cplusplus
 }

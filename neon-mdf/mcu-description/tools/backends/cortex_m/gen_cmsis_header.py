@@ -22,10 +22,10 @@ GENERATED_BANNER = (
 
 
 def _cmsis_revision(revision: str) -> int:
-    """Change standard revision ``rXpY`` in YAML device to CMSIS macro 0xXXYY.
+    """Convert a Cortex-M revision string (``rXpY``) to CMSIS ``0xXXYY`` format.
 
-    Keeping 0x0000 for the old device declares ``unknown`` to be compatible with the old behavior, but
-    rejects any other sequences seen because silently creating wrong revisions.
+    Accepts ``unknown`` as ``0x0000`` for legacy device descriptions and rejects
+    malformed strings instead of emitting an invalid revision macro.
     """
     if revision == "unknown":
         return 0
@@ -33,15 +33,13 @@ def _cmsis_revision(revision: str) -> int:
     match = re.fullmatch(r"r(\d+)p(\d+)", revision)
     if match is None:
         raise ValueError(
-            f"cpu.revision='{revision}' mismatched; Cortex-M required "
-            "is rXpY (e.g. r2p0) or 'unknown'"
+            f"Invalid cpu.revision='{revision}'; Cortex-M expects 'rXpY' (e.g. 'r0p0') or 'unknown'"
         )
 
     revision_number, patch_number = (int(part) for part in match.groups())
     if revision_number > 0xFF or patch_number > 0xFF:
         raise ValueError(
-            f"cpu.revision='{revision}' pass microphone CMSIS 0xXXYY "
-            "(X and Y must be male in 0..255)"
+            f"cpu.revision='{revision}' exceeds CMSIS 0xXXYY encoding (X and Y must be in 0..255)"
         )
     return (revision_number << 8) | patch_number
 
@@ -112,7 +110,7 @@ def _peripheral_field_defines(type_name, registers):
             if not view.fields:
                 continue
 
-            lines.append(f"/* Schools of {peripheral_name}_{view.name.upper()} */")
+            lines.append(f"/* Bit definitions for {peripheral_name}_{view.name.upper()} */")
             for fld in view.fields:
                 prefix = f"{peripheral_name}_{view.name.upper()}_{fld.name.upper()}"
                 value_mask = (1 << fld.bit_width) - 1
@@ -281,12 +279,15 @@ def generate(device, out_path: str):
 
     lines.append("/* =========================== Memory map ============================================ */")
     for m in device.memory:
-        define = f"#define {m.name}_BASE"
-        padding = max(1, (define_value_column - 1) - len(define))
+        base_define = f"#define {m.name}_BASE"
+        base_padding = max(1, (define_value_column - 1) - len(base_define))
         lines.append(
-            f"{define}{' ' * padding}"
+            f"{base_define}{' ' * base_padding}"
             f"0x{m.address:08X}UL   /* {m.kind}, 0x{m.size:X} bytes */"
         )
+        size_define = f"#define {m.name}_SIZE"
+        size_padding = max(1, (define_value_column - 1) - len(size_define))
+        lines.append(f"{size_define}{' ' * size_padding}0x{m.size:08X}UL")
     lines.append("")
 
     lines.append('#ifdef __cplusplus')

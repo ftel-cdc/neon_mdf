@@ -1,6 +1,6 @@
 /**
- * @file neon_utils_memory.h
- * @brief Internal backend interface for memory.
+ * @file gt32u2086_memory.h
+ * @brief Internal word-only SRAM byte-access helpers for gt32u2086_runtime.c.
  * @details
  * Internal backend of gt32u2086_runtime.c; drivers, apps and RTOS use <string.h> APIs.
  * Normal-memory buffer access using aligned 32-bit bus transactions only.
@@ -9,8 +9,8 @@
  * @internal
  */
 
-#ifndef __NEON_UTILS_MEMORY_H__
-#define __NEON_UTILS_MEMORY_H__
+#ifndef __GT32U2086_MEMORY_H__
+#define __GT32U2086_MEMORY_H__
 
 /*==================================================================================================
 *                                          INCLUDE FILES
@@ -45,22 +45,4 @@ static inline void neon_utils_memory_write8(void *address, uint32_t value) {
 #endif
 }
 
-static inline uint32_t neon_utils_memory_read16(const void *address) {
-    const uint8_t *bytes = (const uint8_t *)address;
-    return neon_utils_memory_read8(bytes) | (neon_utils_memory_read8(bytes + 1) << 8U);
-}
-
-static inline void neon_utils_memory_write16(void *address, uint32_t value) {
-    uint8_t *bytes = (uint8_t *)address;
-    neon_utils_memory_write8(bytes, value);
-    neon_utils_memory_write8(bytes + 1, value >> 8U);
-}
-
-static inline uint32_t neon_utils_memory_read32(const void *address) {
-    uintptr_t lane = (uintptr_t)address;
-    const volatile neon_utils_memory_word_t *word = (const volatile neon_utils_memory_word_t *)(lane & ~(uintptr_t)3U);
-    uint32_t low = word[0];
-    uint32_t shift = (uint32_t)(lane & 3U) * 8U;
-    return (shift == 0U) ? low : ((low >> shift) | (word[1] << (32U - shift)));
-}
-#endif /* __NEON_UTILS_MEMORY_H__ */
+#endif /* __GT32U2086_MEMORY_H__ */

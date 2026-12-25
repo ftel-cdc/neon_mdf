@@ -108,6 +108,50 @@ void *memmove(void *destination, const void *source, size_t count) {
     return destination;
 }
 
+/*==================================================================================================
+*                                  ARM EABI MEMORY HELPERS
+==================================================================================================*/
+
+/** @brief Word-safe ARM EABI memory copy (dest, src, count). */
+void __aeabi_memcpy(void *destination, const void *source, size_t count) {
+    runtime_copy_forward((uint8_t *)destination, (const uint8_t *)source, count);
+}
+
+void __aeabi_memcpy4(void *destination, const void *source, size_t count)
+    __attribute__((alias("__aeabi_memcpy")));
+void __aeabi_memcpy8(void *destination, const void *source, size_t count)
+    __attribute__((alias("__aeabi_memcpy")));
+
+/** @brief Word-safe ARM EABI overlap-safe memory move (dest, src, count). */
+void __aeabi_memmove(void *destination, const void *source, size_t count) {
+    (void)memmove(destination, source, count);
+}
+
+void __aeabi_memmove4(void *destination, const void *source, size_t count)
+    __attribute__((alias("__aeabi_memmove")));
+void __aeabi_memmove8(void *destination, const void *source, size_t count)
+    __attribute__((alias("__aeabi_memmove")));
+
+/** @brief Word-safe ARM EABI memory fill. Note swapped (count, value) vs C memset(dest, value, count). */
+void __aeabi_memset(void *destination, size_t count, int value) {
+    (void)memset(destination, value, count);
+}
+
+void __aeabi_memset4(void *destination, size_t count, int value)
+    __attribute__((alias("__aeabi_memset")));
+void __aeabi_memset8(void *destination, size_t count, int value)
+    __attribute__((alias("__aeabi_memset")));
+
+/** @brief Word-safe ARM EABI memory zeroing (dest, count). */
+void __aeabi_memclr(void *destination, size_t count) {
+    (void)memset(destination, 0, count);
+}
+
+void __aeabi_memclr4(void *destination, size_t count)
+    __attribute__((alias("__aeabi_memclr")));
+void __aeabi_memclr8(void *destination, size_t count)
+    __attribute__((alias("__aeabi_memclr")));
+
 /**
  * @brief Compare two memory regions byte by byte.
  * @param[in] left Left.

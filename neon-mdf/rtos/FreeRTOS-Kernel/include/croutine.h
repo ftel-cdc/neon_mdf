@@ -35,6 +35,10 @@
 
 #include "list.h"
 
+#if defined( NEON_WORD_ONLY_SRAM ) && ( configUSE_CO_ROUTINES == 1 )
+    #error Word-only SRAM targets do not support configUSE_CO_ROUTINES == 1 (croutine.h uses narrow fields).
+#endif
+
 /* *INDENT-OFF* */
 #ifdef __cplusplus
     extern "C" {

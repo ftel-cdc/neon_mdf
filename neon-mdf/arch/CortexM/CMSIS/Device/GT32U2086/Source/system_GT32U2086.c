@@ -58,14 +58,12 @@ void SystemCoreClockUpdate(void) {
         uint32_t od = (CRM->PLL & CRM_PLL_OD_Msk) >> CRM_PLL_OD_Pos;
 
         if (n_div != 0U && (((CRM->PLL_CTRL & CRM_PLL_CTRL_BYPASS_Msk) != 0U) || m_div != 0U)) {
-            uint64_t pll_clock = CRM_HSI_HZ;
-
             if ((CRM->PLL_CTRL & CRM_PLL_CTRL_BYPASS_Msk) != 0U) {
-                pll_clock /= n_div;
+                clock = CRM_HSI_HZ / n_div;
             } else {
-                pll_clock = (pll_clock * m_div) / ((uint64_t)n_div * (1ULL << od));
+                /* M_DIV is 6-bit (max 63): 20,000,000 * 63 = 1,260,000,000 < UINT32_MAX. */
+                clock = (CRM_HSI_HZ * m_div) / (n_div << od);
             }
-            clock = (pll_clock > UINT32_MAX) ? UINT32_MAX : (uint32_t)pll_clock;
         }
     }
 

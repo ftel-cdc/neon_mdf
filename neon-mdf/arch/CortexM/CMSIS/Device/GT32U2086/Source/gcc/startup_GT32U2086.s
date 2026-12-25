@@ -133,22 +133,22 @@ LoopCopyDataInit:
 
         /* Clear the zero-initialized data in RAM. */
         ldr         r2, =_sbss
+        ldr         r3, =_ebss
+        movs        r4, #0
         b           LoopFillZerobss
 
 FillZerobss:
-        movs        r3, #0
-        str         r3, [r2]
+        str         r4, [r2]
         adds        r2, r2, #4
 
 LoopFillZerobss:
-        ldr         r3, =_ebss
         cmp         r2, r3
         bcc         FillZerobss
 
         /* Initialize the system and enter the application. */
         bl          SystemInit
         bl          main
-        bx          lr
+        b           .
 
         .size       Reset_Handler, .-Reset_Handler
         .ltorg

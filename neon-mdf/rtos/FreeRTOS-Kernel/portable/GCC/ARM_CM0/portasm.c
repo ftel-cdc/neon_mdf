@@ -43,6 +43,10 @@
  * header files. */
 #undef MPU_WRAPPERS_INCLUDED_FROM_API_FILE
 
+#if defined( NEON_WORD_ONLY_SRAM ) && ( configENABLE_MPU == 1 )
+    #error Word-only SRAM targets do not support configENABLE_MPU == 1 (MPU assembly uses LDRB).
+#endif
+
 #if ( configENABLE_MPU == 1 )
 
     void vRestoreContextOfFirstTask( void ) /* __attribute__ (( naked )) PRIVILEGED_FUNCTION */

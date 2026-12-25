@@ -50,15 +50,15 @@ LoopCopyDataInit:
 
         /* Clear the zero-initialized data in RAM. */
         ldr         r2, =_sbss
+        ldr         r3, =_ebss
+        movs        r4, #0
         b           LoopFillZerobss
 
 FillZerobss:
-        movs        r3, #0
-        str         r3, [r2]
+        str         r4, [r2]
         adds        r2, r2, #4
 
 LoopFillZerobss:
-        ldr         r3, =_ebss
         cmp         r2, r3
         bcc         FillZerobss
 
@@ -146,8 +146,10 @@ def generate(device, out_path: str):
                      ("SysTick_Handler", "System tick")]
 
     interrupts = {irq.number: irq for irq in device.interrupts}
+    num_irq = device.cpu.extra.get("num_irq")
+    irq_count = max(num_irq if isinstance(num_irq, int) else 0, max(interrupts, default=-1) + 1)
     external_vectors = []
-    for number in range(max(interrupts, default=-1) + 1):
+    for number in range(irq_count):
         irq = interrupts.get(number)
         if irq is None:
             external_vectors.append(("0", f"IRQ{number}: Reserved"))

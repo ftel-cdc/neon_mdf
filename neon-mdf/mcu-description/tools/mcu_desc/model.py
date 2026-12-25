@@ -14,6 +14,8 @@ class Field:
     bit_offset: int
     bit_width: int
     description: str = ""
+    access: str = ""  # Optional per-field access override (ro | wo | rw); empty inherits parent register.
+    modified_write: str = ""  # Optional CMSIS-SVD modifiedWriteValues (e.g. "oneToClear").
 
 
 @dataclass
@@ -28,6 +30,7 @@ class RegisterAlias:
     reset: int
     description: str = ""
     fields: list = field(default_factory=list)  # list[Field]
+    modified_write: str = ""
 
 
 @dataclass
@@ -40,6 +43,7 @@ class Register:
     description: str = ""
     fields: list = field(default_factory=list)  # list[Field]
     aliases: list = field(default_factory=list)  # list[RegisterAlias]
+    modified_write: str = ""
 
 
 @dataclass
@@ -66,6 +70,7 @@ class Interrupt:
     number: int
     name: str
     description: str = ""
+    peripheral: str = ""
 
 
 @dataclass

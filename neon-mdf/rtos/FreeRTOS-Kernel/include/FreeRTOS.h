@@ -3395,8 +3395,11 @@ typedef StaticStreamBuffer_t StaticMessageBuffer_t;
     #if ( configCHECK_HANDLER_INSTALLATION != 0 )
         #error Word-only SRAM targets require configCHECK_HANDLER_INSTALLATION == 0.
     #endif
-    #if ( configENABLE_MPU != 0 )
+    #if ( configENABLE_MPU == 1 )
         #error Word-only SRAM targets require configENABLE_MPU == 0.
+    #endif
+    #if ( configUSE_CO_ROUTINES == 1 )
+        #error Word-only SRAM targets require configUSE_CO_ROUTINES == 0.
     #endif
     #if ( configUSE_PORT_OPTIMISED_TASK_SELECTION != 0 )
         #error Word-only SRAM targets require configUSE_PORT_OPTIMISED_TASK_SELECTION == 0.

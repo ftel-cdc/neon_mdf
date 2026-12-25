@@ -106,25 +106,30 @@ peripherals:                 # peripheral list, used to create CMSIS device head
     base: hex                   # address base
     description: string
     registers:                  # register list in this peripheral, offset from base
-      - name: string              # vd "CTRL"
-        offset: hex
-        size: 8|16|32              # register width (bits)
+      - name: string              # e.g. "CTRL"
+        offset: hex               # must be 4-byte aligned (offset % 4 == 0)
+        size: 8|16|32             # register width (bits)
         access: ro|wo|rw
-        reset: hex                  # reset value (default 0x0 if unknown)
+        modified_write: oneToClear  # (optional) CMSIS-SVD modifiedWriteValues (e.g. oneToClear for W1C)
+        reset: hex                # reset value (default 0x0 if unknown; must fit in size bits)
         description: string
-        fields: []                  # (optional) — bitfield list left blank if register document is not available
+        fields: []                # (optional) bitfield list
           # - name: string
           #   bit_offset: int
           #   bit_width: int
+          #   access: ro|wo|rw    # (optional) overrides parent register access in SVD (e.g. ro bit in rw reg)
+          #   modified_write: oneToClear  # (optional) field-level modifiedWriteValues
           #   description: string
-        aliases: []                 # (optional) superimposed view addresses, e.g. UART RBR/DLL/THR
+        aliases: []               # (optional) superimposed view addresses, e.g. UART RBR/DLL/THR
           # - name: string
           #   access: ro|wo|rw
+          #   modified_write: oneToClear  # (optional)
           #   reset: hex
           #   description: string
           #   fields: [] # private bitfield of view; allowed to overlap with other view
 
 interrupts:                  # IRQ mapping table number -> name, used to create vector table + IRQn_Type enum
   - number: int                 # 0..(cpu.num_irq - 1), according to schema/arch/cortex-m.schema.yaml is NVIC IRQ0..IRQ31
-    name: string                 # e.g. "UART0" -> generated "UART0_IRQn" / "UART0_IRQHandler"
+    name: string                # e.g. "UART0" -> generated "UART0_IRQn" / "UART0_IRQHandler"
+    peripheral: string          # (optional) owning peripheral name for CMSIS-SVD <interrupt> placement
     description: string

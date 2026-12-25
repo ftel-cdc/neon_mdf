@@ -7,7 +7,7 @@ if(NOT FREERTOS_PORT STREQUAL "GCC_ARM_CM0" OR NOT FREERTOS_HEAP STREQUAL "4")
   message(FATAL_ERROR "This SDK includes only GCC_ARM_CM0 and heap_4")
 endif()
 add_library(freertos_kernel STATIC
-  croutine.c event_groups.c list.c queue.c stream_buffer.c tasks.c timers.c
+  event_groups.c list.c queue.c stream_buffer.c tasks.c timers.c
   portable/MemMang/heap_4.c)
 add_subdirectory(include)
 add_subdirectory(portable)

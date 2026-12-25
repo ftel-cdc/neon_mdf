@@ -25,9 +25,7 @@ set(CMAKE_OBJCOPY      ${TOOLCHAIN_PREFIX}objcopy CACHE FILEPATH "")
 set(CMAKE_OBJDUMP      ${TOOLCHAIN_PREFIX}objdump CACHE FILEPATH "")
 set(CMAKE_SIZE         ${TOOLCHAIN_PREFIX}size    CACHE FILEPATH "")
 
-set(CMAKE_EXECUTABLE_SUFFIX ".elf")
-
 set(CMAKE_C_FLAGS_INIT   "-ffunction-sections -fdata-sections -fno-common -Wall")
 set(CMAKE_CXX_FLAGS_INIT "-ffunction-sections -fdata-sections -fno-common -Wall -fno-rtti -fno-exceptions")
 set(CMAKE_ASM_FLAGS_INIT "-x assembler-with-cpp")
-set(CMAKE_EXE_LINKER_FLAGS_INIT "-specs=nano.specs -specs=nosys.specs -Wl,--gc-sections -Wl,--print-memory-usage")
+set(CMAKE_EXE_LINKER_FLAGS_INIT "-Wl,--gc-sections -Wl,--print-memory-usage")
