@@ -1,9 +1,10 @@
 /**
  * @file gt32u2086_tim_core.h
- * @brief Shared GT32U2086 TIM/PWM channel register accessors and shared-timer ownership guard.
+ * @brief Shared GT32U2086 TIM/PWM channel register accessors and ownership guard.
  * @details
- * Centralizes CH0/CH1 register lookup and exclusive channel ownership between
- * the TIM and PWM drivers so both modules cannot silently overwrite each other.
+ * Centralizes CH0/CH1 register lookup, CRM clock/reset readiness checks, and
+ * exclusive channel ownership arbitration between the TIM and PWM drivers for
+ * all shared instances (TIM0, TIM1, TIM4..TIM7, PWM0, PWM1).
  * @internal
  */
 
@@ -15,6 +16,7 @@
 ==================================================================================================*/
 #include <stdint.h>
 
+#include "crm/neon_crm.h"
 #include "mcu_device.h"
 #include "neon_types.h"
 
@@ -25,7 +27,7 @@ extern "C" {
 /*==================================================================================================
 *                                  STRUCTURES AND OTHER TYPEDEFS
 ==================================================================================================*/
-/** @brief Exclusive owner tag for each hardware channel of a shared timer instance. */
+/** @brief Exclusive owner tag for each hardware channel of a shared TIM/PWM instance. */
 typedef enum {
     GT32U2086_TIM_OWNER_NONE = 0U,
     GT32U2086_TIM_OWNER_TIM = 1U,
@@ -36,22 +38,39 @@ typedef enum {
 *                                       FUNCTION PROTOTYPES
 ==================================================================================================*/
 /**
- * @brief Claim exclusive ownership of a shared timer channel (TIM0/TIM1/TIM4..TIM7) for TIM or PWM.
- * @param[in] instance Timer register block (non-shared blocks return NEON_OK).
+ * @brief Claim exclusive ownership of a shared TIM/PWM channel.
+ * @param[in] instance Timer/PWM register block (non-shared blocks TIM2/TIM3 return NEON_OK).
  * @param[in] channel Channel index (0 or 1).
  * @param[in] owner Requesting driver tag.
- * @return NEON_OK if claimed (or already owned by the same driver), NEON_BUSY if owned by the other driver,
+ * @return NEON_OK if claimed (or already owned by @p owner), NEON_BUSY if owned by the other driver,
  *         or NEON_INVALID_PARAM.
  */
 neon_status_t gt32u2086_tim_claim(const TIM_TypeDef *instance, uint8_t channel, gt32u2086_tim_owner_t owner);
 
 /**
- * @brief Release ownership of a shared timer channel held by the given driver.
- * @param[in] instance Timer register block.
+ * @brief Verify that a shared TIM/PWM channel is not owned by the other driver.
+ * @param[in] instance Timer/PWM register block.
+ * @param[in] channel Channel index (0 or 1).
+ * @param[in] owner Accessing driver tag.
+ * @return NEON_OK if unowned or owned by @p owner, NEON_BUSY if owned by the other driver,
+ *         or NEON_INVALID_PARAM.
+ */
+neon_status_t gt32u2086_tim_check_owner(const TIM_TypeDef *instance, uint8_t channel, gt32u2086_tim_owner_t owner);
+
+/**
+ * @brief Release ownership of a shared TIM/PWM channel held by @p owner.
+ * @param[in] instance Timer/PWM register block.
  * @param[in] channel Channel index (0 or 1).
  * @param[in] owner Releasing driver tag.
  */
 void gt32u2086_tim_release(const TIM_TypeDef *instance, uint8_t channel, gt32u2086_tim_owner_t owner);
+
+/**
+ * @brief Check whether a peripheral's CRM clock is enabled and its reset is released.
+ * @param[in] peripheral CRM peripheral identifier.
+ * @return 1U if safe to access peripheral registers without stalling the bus, 0U otherwise.
+ */
+uint32_t gt32u2086_tim_is_clock_ready(neon_crm_peripheral_t peripheral);
 
 /*==================================================================================================
 *                                         INLINE FUNCTIONS
@@ -87,7 +106,7 @@ static inline const volatile uint32_t *gt32u2086_tim_stt_reg(const TIM_TypeDef *
 }
 
 /**
- * @brief Return pointer to compare register 1..4 (`CCR1_CHx`..`CCR4_CHx`) for a TIM0 channel.
+ * @brief Return pointer to compare register 1..4 (`CCR1_CHx`..`CCR4_CHx`) for a timer channel.
  * @param[in] instance Timer register block.
  * @param[in] channel Channel index (0 or 1).
  * @param[in] compare_index Compare slot (1..4).
