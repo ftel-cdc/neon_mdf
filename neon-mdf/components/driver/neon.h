@@ -33,6 +33,9 @@
 #endif
 #if defined(CONFIG_NEON_MDF_DRIVER_UART)
 #include "uart/neon_uart.h"
+#if defined(CONFIG_NEON_MDF_CONSOLE)
+#include "console/neon_console.h"
+#endif
 #endif
 #if defined(CONFIG_NEON_MDF_DRIVER_I2C)
 #include "i2c/neon_i2c.h"

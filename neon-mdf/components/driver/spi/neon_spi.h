@@ -2,13 +2,11 @@
  * @file neon_spi.h
  * @brief Public declarations for SPI.
  * @details
- * * NEON SPI - HAL for GT32U2086's DTI SPI controller.
+ * NEON_SPI - HAL for GT32U2086's DTI SPI controllers (SPI0, SPI1).
  *
- * Register map follows DTI SPI rev1.1 chapter 9 (including the DDR slots).
- * These transfer APIs implement legacy SPI, not extended DDR commands.
- * The public API uses the logical value, does not reveal GT32U2086's bit register. Backend maps
- * configuration to CTRL/CMDCONF/FIFO/TREGx and manages clock/reset via CRM. The controller supports
- * 8/16/24/32 bit master; slave only supports 8 bits.
+ * Register map follows GT32U2086 TRM v1.0 Chapter 16 (legacy Master/Slave SPI
+ * and Extended Command mode with optional DDR phases). Master supports
+ * 8/16/24/32-bit frames; slave supports 8-bit frames with CLK.DIV >= 2.
  * @note Blocking polling/configuration operations are intended for task context.
  * Serialize configuration/teardown with other users of the same peripheral;
  * timeout_polls values are polling budgets, not milliseconds, where applicable.
@@ -20,8 +18,8 @@
 /*==================================================================================================
 *                                          INCLUDE FILES
 ==================================================================================================*/
-#include "neon_types.h"
 #include "mcu_device.h"
+#include "neon_types.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -32,10 +30,25 @@ extern "C" {
 ==================================================================================================*/
 #define NEON_SPI_FIFO_DEPTH 8U
 
-/* Default pause between bytes, measured in complete SCK periods. */
+/* Default pause between bytes in SCK periods (0 = hardware reset default, safe at any divider). */
 #ifndef NEON_SPI_GT32U2086_B2B_SCK_CYCLES
-#define NEON_SPI_GT32U2086_B2B_SCK_CYCLES 10U
+#define NEON_SPI_GT32U2086_B2B_SCK_CYCLES 0U
 #endif
+
+/* 1-based DMA peripheral selector IDs for neon_dma_transfer_t.peripheral_slot
+ * (CHn_PERIPHERAL_CONFIG.{RD,WR}_PERIPH_NUM; TRM §5.4.4).
+ * Same selector ID applies to both TX and RX: SPI0 on DMA0, SPI1 on DMA1. */
+#define NEON_SPI0_DMA_PERIPHERAL_ID 1U
+#define NEON_SPI1_DMA_PERIPHERAL_ID 4U
+#define NEON_SPI0_DMA_SLOT NEON_SPI0_DMA_PERIPHERAL_ID
+#define NEON_SPI1_DMA_SLOT NEON_SPI1_DMA_PERIPHERAL_ID
+
+/* Hardware DMA request-line indices (TRM Table 5-4, 0..7).
+ * Do NOT pass *_REQ values to neon_dma_transfer_t.peripheral_slot (use *_DMA_PERIPHERAL_ID). */
+#define NEON_SPI0_DMA_TX_REQ 0U
+#define NEON_SPI0_DMA_RX_REQ 1U
+#define NEON_SPI1_DMA_TX_REQ 6U
+#define NEON_SPI1_DMA_RX_REQ 7U
 
 /*==================================================================================================
 *                                  STRUCTURES AND OTHER TYPEDEFS
@@ -43,9 +56,14 @@ extern "C" {
 typedef enum {
     NEON_SPI_MODE_SLAVE = 0,
     NEON_SPI_MODE_MASTER = 1,
+    /* Master extended command mode (CTRL.SPI_MODE = 10, TRM §16.4.8). */
+    NEON_SPI_MODE_EXTENDED = 2,
 } neon_spi_mode_t;
 
 typedef enum {
+    /* GT32U2086 80-QFN Base/Testchip:
+     * SPI0: SCK=60, MISO=61, MOSI=62, SSN=63
+     * SPI1: SCK=17, MISO=21, MOSI=22, SSN=23 */
     NEON_SPI_PIN_CONFIG_AUTO = 0,
     NEON_SPI_PIN_CONFIG_KEEP = 1,
 } neon_spi_pin_config_t;
@@ -73,23 +91,21 @@ typedef enum {
 } neon_spi_data_width_t;
 
 typedef enum {
-    /* No SS hardware control; used when the board controls the chip-select itself. */
+    /* Software-managed CS (no hardware SS output enabled). */
     NEON_SPI_SLAVE_SELECT_NONE = 0,
+    /* Bonded hardware chip-select output SS0 (SSN). */
     NEON_SPI_SLAVE_SELECT_0 = 1,
-    NEON_SPI_SLAVE_SELECT_1 = 2,
-    NEON_SPI_SLAVE_SELECT_2 = 3,
-    NEON_SPI_SLAVE_SELECT_3 = 4,
 } neon_spi_slave_select_t;
 
 typedef enum {
-    /* Release SS after each data stub. */
+    /* Release SS after each frame. */
     NEON_SPI_SS_MODE_NORMAL = 0,
-    /* Dependent SS Behavior Force/LongAccess/timeout_polls. */
+    /* Manual SS control governed by SS_FORCE, SS_LONG, and T_SS_TIMEOUT. */
     NEON_SPI_SS_MODE_MANUAL = 1,
 } neon_spi_slave_select_mode_t;
 
 typedef enum {
-    /* In manual mode, keep SS at active after each transaction. */
+    /* In manual mode, keep SS asserted across transfers. */
     NEON_SPI_SS_FORCE_HOLD = 0,
     /* Allow hardware to release SS when timing conditions are satisfied. */
     NEON_SPI_SS_FORCE_RELEASE = 1,
@@ -97,13 +113,13 @@ typedef enum {
 
 typedef enum {
     NEON_SPI_SS_LONG_DISABLE = 0,
-    /* Keep SS active until TX FIFO is empty. */
+    /* Keep SS active until TX FIFO becomes empty. */
     NEON_SPI_SS_LONG_ENABLE = 1,
 } neon_spi_slave_select_long_t;
 
 typedef enum {
     NEON_SPI_INTERRUPT_DISABLE = 0,
-    /* GT32U2086 has only one general permissible bit for the entire FIFO interrupt signal. */
+    /* GT32U2086 gates the combined FIFO interrupt output with CTRL.INT_EN. */
     NEON_SPI_INTERRUPT_ENABLE = 1,
 } neon_spi_interrupt_state_t;
 
@@ -118,17 +134,22 @@ typedef enum {
 } neon_spi_dma_transfer_mode_t;
 
 typedef enum {
+    /* GT32U2086 SPI FIFO depth is 8 words; max usable burst is 8 transfers. */
     NEON_SPI_DMA_BURST_2 = 2,
     NEON_SPI_DMA_BURST_4 = 4,
     NEON_SPI_DMA_BURST_8 = 8,
-    /* Field hardware has code 16 but GT32U2086 integrates FIFO depth 8 so it is not usable. */
-    NEON_SPI_DMA_BURST_16 = 16,
 } neon_spi_dma_burst_length_t;
 
 typedef enum {
     NEON_SPI_DMA_DISABLE = 0,
     NEON_SPI_DMA_ENABLE = 1,
 } neon_spi_dma_state_t;
+
+typedef enum {
+    NEON_SPI_DDR_NONE = 0,
+    NEON_SPI_DDR_DATA_ONLY = 1,
+    NEON_SPI_DDR_ALL = 3,
+} neon_spi_ddr_mode_t;
 
 typedef enum {
     NEON_SPI_FAILED_COMMAND_WRITE = 0,
@@ -159,15 +180,17 @@ typedef enum {
 } neon_spi_b2b_unit_t;
 
 typedef struct {
-    /* SS setup/hold and timeout always use core-clock cycles. */
+    /* SS setup/hold and timeout use core-clock cycles. */
     neon_field16_t slave_select_to_clock;
     neon_field16_t clock_to_slave_select;
     /* Pause between bytes, including bytes inside a 16/24/32-bit word. */
     neon_field16_t between_frames;
     /* 0 disables the hardware SS timeout. */
     neon_field16_t slave_select_timeout;
-    /* SCK units follow divider changes; CORE units program T_B2B directly. */
+    /* SCK units follow divider changes (clamped to 0xFFFF core cycles); CORE units write T_B2B directly. */
     neon_spi_b2b_unit_t between_frames_unit;
+    /* Inter-command delay in core-clock cycles for Extended Command mode (TREG2.T_CMD2CMD). */
+    neon_field16_t cmd_to_cmd;
 } neon_spi_timing_t;
 
 typedef struct {
@@ -176,7 +199,8 @@ typedef struct {
     neon_spi_clock_phase_t clock_phase;
     neon_spi_first_bit_t first_bit;
     neon_spi_data_width_t data_width;
-    /* fSCLK = fCORE / (2 * (clock_divider + 1)), domain 0..65535. */
+    /* Master/Extended: fSCLK = fCORE / (2 * (clock_divider + 1)), 0..65535.
+     * Slave: must be >= 2 (TRM §16.4.3 / CLK.DIV > 1). */
     uint32_t clock_divider;
     neon_spi_slave_select_t slave_select;
     neon_spi_slave_select_mode_t slave_select_mode;
@@ -185,9 +209,6 @@ typedef struct {
     neon_spi_interrupt_state_t interrupt_state;
     neon_spi_fifo_config_t fifo;
     neon_spi_timing_t timing;
-    /* AUTO configures SCK/MISO/MOSI and SS0 when selected (always in slave).
-     * SS1..3 have no package route: use KEEP with board-managed routing.
-     * DeInit restores the bits saved by AUTO. Rebuild after struct changes. */
     neon_spi_pin_config_t pin_config;
 } neon_spi_config_t;
 
@@ -195,9 +216,32 @@ typedef struct {
     neon_spi_dma_state_t state;
     neon_spi_dma_transfer_mode_t transfer_mode;
     neon_spi_dma_burst_length_t burst_length;
-    /* DTI DMA datapath 32 bit wide: must be nonzero, <=65535 and divisible by 4. */
+    /* DTI DMA datapath is 32 bits wide: must be nonzero, <= 65535, and divisible by 4. */
     uint32_t total_bytes;
+    /* 0 = one-shot transfer; 1 = continuous circular mode (CTRL_RX/TX.CIRCULAR_MODE). */
+    neon_field8_t circular_mode;
 } neon_spi_dma_config_t;
+
+typedef struct {
+    neon_spi_ddr_mode_t ddr_mode;
+    neon_field8_t instruction;
+    neon_field8_t instruction_enable;
+    /* 0 = write, 1 = read. */
+    neon_field8_t is_read;
+    neon_field8_t address_enable;
+    /* Address length in bytes: 1..4 (used when address_enable != 0). */
+    neon_field8_t address_size;
+    uint32_t address;
+    neon_field8_t alternate_enable;
+    /* Alternate-byte length in bytes: 1..4 (used when alternate_enable != 0). */
+    neon_field8_t alternate_size;
+    uint32_t alternate_bytes;
+    /* Dummy cycles: 0..31. */
+    neon_field8_t dummy_cycles;
+    neon_field8_t data_enable;
+    /* Number of data bytes (written to DLR when data_enable != 0). */
+    uint32_t data_length;
+} neon_spi_ext_command_t;
 
 typedef struct {
     neon_field8_t clock_failure;
@@ -212,289 +256,209 @@ typedef struct {
  * @brief Fill the default configuration for SPI.
  * @param[out] config Module configuration.
  * @details
- * Default LL: master, mode 0, MSB, 8 bits, DIV=0, SS not selected, threshold FIFO full=0xFF, the
- * threshold empty=0, interrupt and SS timing off.
- * GT32U2086 B2B defaults to NEON_SPI_GT32U2086_B2B_SCK_CYCLES complete SCK periods.
+ * Defaults to master, mode 0, MSB-first, 8-bit, clock_divider = 2 (valid for both
+ * master and slave), SS none, B2B = 0, FIFO full=0xFF / empty=0, and AUTO pin routing.
  */
 void neon_spi_get_default_config(neon_spi_config_t *config);
 
 /**
- * @brief Initialize SPI.
- * @param[in] instance Peripheral register instance.
+ * @brief Initialize SPI (enables CRM clock, resets peripheral, configures pins and registers).
+ * @param[in] instance Peripheral register instance (SPI0 or SPI1).
  * @param[in] init Initialization settings.
- * @return NEON_OK on success, or a module error/status code.
- * @details
- * config automatically turns on clock and pulse reset peripheral via CRM. AUTO configuration pad/mux
- * SCK/MISO/MOSI and SS0 when used; KEEP uses routing of the board. DeInit turns off DMA/interrupt,
- * resets SPI, restores AUTO pins and turns off clock via CRM.
+ * @return NEON_OK on success, or an error code.
  */
 neon_status_t neon_spi_init(SPI_TypeDef *instance, const neon_spi_config_t *init);
+
 /**
- * @brief Deinitialize SPI.
+ * @brief Deinitialize SPI after verifying TX FIFO and DMA are idle (unless faulted).
  * @param[in] instance Peripheral register instance.
- * @return NEON_OK on success, or a module error/status code.
+ * @return NEON_OK, NEON_BUSY while TX/DMA active, or an error code.
  */
 neon_status_t neon_spi_deinit(SPI_TypeDef *instance);
 
 /**
- * @brief Set SPI clock divider.
+ * @brief Set SPI clock divider (slave mode requires divider >= 2 per TRM §16.4.3).
  * @param[in] instance Peripheral register instance.
- * @param[in] divider Divider.
- * @return NEON_OK on success, or a module error/status code.
- * @details GT32U2086 recalculates B2B when its unit is SCK. Returns
- * NEON_INVALID_PARAM without changing registers if T_B2B would exceed 65535.
+ * @param[in] divider Divider value (0..65535; >= 2 in slave mode).
+ * @return NEON_OK on success, or an error code.
  */
 neon_status_t neon_spi_set_clock_divider(SPI_TypeDef *instance, uint32_t divider);
+
 /**
- * @brief Read SPI clock frequency.
- * @param[in] instance Peripheral register instance.
- * @param[in,out] frequency Frequency.
- * @return NEON_OK on success, or a module error/status code.
+ * @brief Read master/extended SPI serial clock frequency in Hz.
  */
 neon_status_t neon_spi_get_clock_frequency(SPI_TypeDef *instance, uint32_t *frequency);
+
 /**
- * @brief Change legacy SPI frame width without resetting the controller.
- * @param[in] instance Peripheral register instance.
- * @param[in] width Master: 8/16/24/32 bits; slave: 8 bits only.
- * @return NEON_OK, NEON_BUSY, NEON_NOT_SUPPORTED, or a parameter/handle error.
- * @details Requires idle TX and inactive DMA; preserves RD, slave selection
- * and manual SS hold. This allows a header and payload of different widths
- * to share one CS assertion. Call after the previous polling transfer returns.
+ * @brief Change legacy SPI frame width (8/16/24/32-bit in master; 8-bit only in slave).
  */
 neon_status_t neon_spi_set_data_width(SPI_TypeDef *instance, neon_spi_data_width_t width);
+
 /**
- * @brief Set SPI slave select.
- * @param[in] instance Peripheral register instance.
- * @param[in] slave Slave.
- * @return NEON_OK on success, or a module error/status code.
+ * @brief Select hardware slave-select output (NONE or SS0).
  */
 neon_status_t neon_spi_set_slave_select(SPI_TypeDef *instance, neon_spi_slave_select_t slave);
+
 /**
- * @brief Set SPI receive capture.
- * @param[in] instance Peripheral register instance.
- * @param[in] enable Nonzero to enable, zero to disable.
- * @return NEON_OK on success, or a module error/status code.
- * @details
- * CMDCONF.RD control for DMA/raw stream: enable=1 save MISO to RX FIFO, enable=0 ignore. The polling
- * API sets the field itself by transfer type.
+ * @brief Control CMDCONF.RD capture into RX FIFO for DMA/raw streaming.
  */
 neon_status_t neon_spi_set_receive_capture(SPI_TypeDef *instance, uint8_t enable);
+
 /**
- * @brief Set SPI slave select control.
- * @param[in] instance Peripheral register instance.
- * @param[in] mode mode.
- * @param[in] force Force.
- * @param[in] long_access Long access.
- * @return NEON_OK on success, or a module error/status code.
- * @details SS_FORCE alone may change while DMA is active. Changing SS_MODE
- * or SS_LONG requires idle TX and inactive DMA, per rev1.1 section 4.4.
+ * @brief Configure hardware slave-select mode, force, and long-access behavior.
  */
 neon_status_t neon_spi_set_slave_select_control(SPI_TypeDef *instance, neon_spi_slave_select_mode_t mode,
                                                 neon_spi_slave_select_force_t force,
                                                 neon_spi_slave_select_long_t long_access);
+
 /**
- * @brief Set SPI fifo config.
- * @param[in] instance Peripheral register instance.
- * @param[in] config Module configuration.
- * @return NEON_OK on success, or a module error/status code.
+ * @brief Configure TX/RX programmable FIFO watermark levels.
  */
 neon_status_t neon_spi_set_fifo_config(SPI_TypeDef *instance, const neon_spi_fifo_config_t *config);
+
 /**
- * @brief Set SPI timing.
- * @param[in] instance Peripheral register instance.
- * @param[in] timing timing.
- * @return NEON_OK on success, or a module error/status code.
- * @details GT32U2086 converts SCK units to core-clock cycles for TREG1.T_B2B.
- * Zero disables the byte pause. The encoded value must fit 16 bits.
+ * @brief Update SPI timing registers (TREG0, TREG1, and TREG2.T_CMD2CMD).
  */
 neon_status_t neon_spi_set_timing(SPI_TypeDef *instance, const neon_spi_timing_t *timing);
 
 /**
- * @brief Transmit SPI.
- * @param[in] instance Peripheral register instance.
- * @param[in] data Transfer data; GT32U2086 RAM buffers must own their complete aligned 32-bit words.
- * @param[in] size Number of transfer elements.
- * @param[in] timeout_polls Polling iteration budget; this value is not milliseconds.
- * @return NEON_OK on success, or a module error/status code.
- * @details
- * timeout_polls is the maximum total number of poll rings for both calls, not milliseconds.
- * Master calls include a conservative final-frame/SS timing guard because
- * rev1.1 exposes no shifter-BUSY flag. CPU and SPI core use the GT32U2086 system
- * clock. The guard consumes the same polling budget and leaves manual HOLD
- * asserted when requested. Slave TX only observes FIFO consumption.
- * A polling timeout leaves the controller faulted: call Init/DeInit to reset
- * partial frames and stale FIFO data before another transfer/configuration.
- * Polling returns NEON_BUSY when DMA global is enabled; calls DisableDMA before using it. The byte
- * buffer must own all the 32-bit words containing it (two-ended padding), according to the GT32U2086
- * runtime buffer contract. Drivers use memcpy for RAM buffers.
+ * @brief Set Extended Command mode inter-command delay (TREG2.T_CMD2CMD).
+ */
+neon_status_t neon_spi_set_cmd_to_cmd_delay(SPI_TypeDef *instance, uint16_t cycles);
+
+/**
+ * @brief Launch a command in Extended Command mode (SPI_MODE = 10, TRM §16.4.8).
+ * @param[in] instance Peripheral register instance configured with NEON_SPI_MODE_EXTENDED.
+ * @param[in] cmd Extended command phases (writes DLR, AR, ABR, then CONFCMD).
+ * @return NEON_OK, NEON_NOT_SUPPORTED if not in Extended mode, NEON_BUSY, or NEON_INVALID_PARAM.
+ * @details After NEON_OK, transfer data-phase words via neon_spi_try_write()/try_read() or DMA.
+ */
+neon_status_t neon_spi_send_extended_command(SPI_TypeDef *instance, const neon_spi_ext_command_t *cmd);
+
+/**
+ * @brief Blocking 8-bit SPI transmit (pipelines up to 8 words to preserve SS_LONG).
  */
 neon_status_t neon_spi_transmit(SPI_TypeDef *instance, const uint8_t *data, uint16_t size, uint32_t timeout_polls);
+
 /**
- * @brief Receive SPI.
- * @param[in] instance Peripheral register instance.
- * @param[out] data Transfer data; GT32U2086 RAM buffers must own their complete aligned 32-bit words.
- * @param[in] size Number of transfer elements.
- * @param[in] timeout_polls Polling iteration budget; this value is not milliseconds.
- * @return NEON_OK on success, or a module error/status code.
+ * @brief Blocking 8-bit SPI receive (pipelines up to 8 words to preserve SS_LONG).
  */
 neon_status_t neon_spi_receive(SPI_TypeDef *instance, uint8_t *data, uint16_t size, uint32_t timeout_polls);
+
 /**
- * @brief Transmit SPI receive.
- * @param[in] instance Peripheral register instance.
- * @param[in] tx_data Tx data.
- * @param[in,out] rx_data Rx data.
- * @param[in] size Number of transfer elements.
- * @param[in] timeout_polls Polling iteration budget; this value is not milliseconds.
- * @return NEON_OK on success, or a module error/status code.
+ * @brief Blocking 8-bit full-duplex SPI transfer (supports both Master and Slave).
  */
 neon_status_t neon_spi_transmit_receive(SPI_TypeDef *instance, const uint8_t *tx_data, uint8_t *rx_data, uint16_t size,
                                         uint32_t timeout_polls);
 
 /**
- * @brief Transmit SPI words.
- * @param[in] instance Peripheral register instance.
- * @param[in] data data for this operation.
- * @param[in] count Number of elements to process.
- * @param[in] timeout_polls Polling iteration budget; this value is not milliseconds.
- * @return NEON_OK on success, or a module error/status code.
- * @details
- * The Word API uses uint32_t for both the 8/16/24/32 bit stub; driver masks the data_width external
- * bits. ReceiveWords in master write dummy_data to create SCLK.
- * The byte-API completion guard and timeout recovery contract also apply.
+ * @brief Blocking word-aligned SPI transmit (8/16/24/32-bit frames).
  */
 neon_status_t neon_spi_transmit_words(SPI_TypeDef *instance, const uint32_t *data, uint16_t count,
                                       uint32_t timeout_polls);
+
 /**
- * @brief Receive SPI words.
- * @param[in] instance Peripheral register instance.
- * @param[out] data data for this operation.
- * @param[in] count Number of elements to process.
- * @param[in] dummy_data Dummy data.
- * @param[in] timeout_polls Polling iteration budget; this value is not milliseconds.
- * @return NEON_OK on success, or a module error/status code.
+ * @brief Blocking word-aligned SPI receive (8/16/24/32-bit frames).
  */
 neon_status_t neon_spi_receive_words(SPI_TypeDef *instance, uint32_t *data, uint16_t count, uint32_t dummy_data,
                                      uint32_t timeout_polls);
+
 /**
- * @brief Transmit SPI receive words.
- * @param[in] instance Peripheral register instance.
- * @param[in] tx_data Tx data.
- * @param[in,out] rx_data Rx data.
- * @param[in] count Number of elements to process.
- * @param[in] timeout_polls Polling iteration budget; this value is not milliseconds.
- * @return NEON_OK on success, or a module error/status code.
+ * @brief Blocking word-aligned full-duplex SPI transfer (supports Master and Slave).
  */
 neon_status_t neon_spi_transmit_receive_words(SPI_TypeDef *instance, const uint32_t *tx_data, uint32_t *rx_data,
                                               uint16_t count, uint32_t timeout_polls);
 
 /**
- * @brief Wait for the final legacy-master SPI frame to leave the controller.
- * @details Stop submitting TX data before calling. With DMA, first wait for
- * the DMAC command and its bus writes to complete. This waits for SPI DMA TX
- * completion when enabled, then TX FIFO empty and the conservative final-frame
- * guard used by polling transfers. SS settings are preserved, including HOLD.
- * A timeout requires Init/DeInit before another transfer. The budget counts
- * polling/guard iterations, not milliseconds. Slave/DDR modes are unsupported.
+ * @brief Non-blocking write of one word to SPI TX FIFO.
+ * @param[in] instance Initialized SPI instance.
+ * @param[in] data Word to push (masked to current frame width in legacy mode).
+ * @return NEON_OK, NEON_BUSY if TX FIFO full or DMA active, or an error code.
+ */
+neon_status_t neon_spi_try_write(SPI_TypeDef *instance, uint32_t data);
+
+/**
+ * @brief Non-blocking read of one word from SPI RX FIFO.
+ * @param[in] instance Initialized SPI instance.
+ * @param[out] data Word-aligned output buffer.
+ * @return NEON_OK, NEON_BUSY if RX FIFO empty or DMA active, or an error code.
+ */
+neon_status_t neon_spi_try_read(SPI_TypeDef *instance, uint32_t *data);
+
+/**
+ * @brief Wait for the final legacy-master SPI frame to leave the wire.
  */
 neon_status_t neon_spi_wait_tx_complete(SPI_TypeDef *instance, uint32_t timeout_polls);
 
 /**
- * @brief enable SPI interrupt.
- * @param[in] instance Peripheral register instance.
- * @return NEON_OK on success, or a module error/status code.
- * @details
- * INT_EN gate only outputs IRQ pin signal; STT flags are readable when interrupt is turned off. Flags
- * are FIFO level state and self-erase when condition no longer exists, no W1C.
+ * @brief Enable SPI global FIFO interrupt output (CTRL.INT_EN).
  */
 neon_status_t neon_spi_enable_interrupt(SPI_TypeDef *instance);
+
 /**
- * @brief Disable SPI interrupt.
- * @param[in] instance Peripheral register instance.
- * @return NEON_OK on success, or a module error/status code.
+ * @brief Disable SPI global FIFO interrupt output (CTRL.INT_EN).
  */
 neon_status_t neon_spi_disable_interrupt(SPI_TypeDef *instance);
+
 /**
- * @brief Check SPI interrupt enabled.
- * @param[in] instance Peripheral register instance.
- * @param[in,out] enabled Enabled.
- * @return NEON_OK on success, or a module error/status code.
+ * @brief Check whether CTRL.INT_EN is enabled.
  */
 neon_status_t neon_spi_is_interrupt_enabled(SPI_TypeDef *instance, uint32_t *enabled);
+
 /**
- * @brief Read SPI active flags.
- * @param[in] instance Peripheral register instance.
- * @param[out] flags Status-flag bitmask.
- * @return NEON_OK on success, or a module error/status code.
+ * @brief Read active SPI FIFO status flags (STT).
  */
 neon_status_t neon_spi_get_active_flags(SPI_TypeDef *instance, uint32_t *flags);
+
 /**
- * @brief Check the selected status flags of SPI.
- * @param[in] instance Peripheral register instance.
- * @param[in] flags Status-flag bitmask.
- * @param[out] active Receives whether the selected flag is active.
- * @return NEON_OK on success, or a module error/status code.
+ * @brief Check whether all selected SPI FIFO status flags are active.
  */
 neon_status_t neon_spi_is_active_flag(SPI_TypeDef *instance, uint32_t flags, uint32_t *active);
 
 /**
- * @brief Read SPI clock status.
- * @param[in] instance Peripheral register instance.
- * @param[out] status Destination for the status snapshot.
- * @return NEON_OK on success, or a module error/status code.
- * @details
- * CLKS is read correctly once so that three fields belong to the same snapshot.
+ * @brief Snapshot and decode SPI clock-failure status (CLKS, read-to-clear).
  */
 neon_status_t neon_spi_get_clock_status(SPI_TypeDef *instance, neon_spi_clock_status_t *status);
 
 /**
- * @brief Configure SPI DMA.
+ * @brief Configure SPI DMA channel (clears CTRL.DMA_ENABLE while writing CTRL_RX/TX per TRM).
  * @param[in] instance Peripheral register instance.
- * @param[in] direction direction.
- * @param[in] config Module configuration.
- * @return NEON_OK on success, or a module error/status code.
- * @details
- * ConfigureDMA to configure SPI's request channel and enable DMA global when state is ENABLE;
- * application must still configure DMAC and address TX/RX. For BURST, driver sets threshold FIFO by
- * UG. Master RX still needs TX to generate clock; before DMA full-duplex/RX must call
- * SetReceiveCapture(instance, 1).
- * This HAL configures one-shot DMA. Every enable programs the disabled
- * channel, pulses its CLEAR bit, then arms it, clearing stale completion and
- * counters without disturbing the other direction. Circular/DDR registers
- * are described in GT32U2086.h but are not exposed by these legacy transfer APIs.
- * state=DISABLE stops the channel while running, ignores other fields and keeps channel
- * configuration/FIFO; disables DMA global when both channels are disabled. configuration FIFO,
- * timing, clock, data width, SS_MODE/SS_LONG and receive capture return BUSY when DMA is on with at
- * least one channel enabled. SS_FORCE remains switchable.
+ * @param[in] direction RX or TX direction.
+ * @param[in] config DMA mode, burst (2/4/8), total_bytes, and optional circular_mode.
+ * @return NEON_OK on success, or an error code.
  */
 neon_status_t neon_spi_configure_dma(SPI_TypeDef *instance, neon_spi_dma_direction_t direction,
                                      const neon_spi_dma_config_t *config);
+
 /**
- * @brief enable SPI DMA.
- * @param[in] instance Peripheral register instance.
- * @return NEON_OK on success, or a module error/status code.
+ * @brief Enable global SPI DMA interface (CTRL.DMA_ENABLE).
  */
 neon_status_t neon_spi_enable_dma(SPI_TypeDef *instance);
+
 /**
- * @brief Disable SPI DMA.
- * @param[in] instance Peripheral register instance.
- * @return NEON_OK on success, or a module error/status code.
+ * @brief Disable global SPI DMA interface and both RX/TX request channels.
  */
 neon_status_t neon_spi_disable_dma(SPI_TypeDef *instance);
+
 /**
- * @brief Check SPI DMA enabled.
- * @param[in] instance Peripheral register instance.
- * @param[in,out] enabled Enabled.
- * @return NEON_OK on success, or a module error/status code.
+ * @brief Check whether CTRL.DMA_ENABLE is set.
  */
 neon_status_t neon_spi_is_dma_enabled(SPI_TypeDef *instance, uint32_t *enabled);
+
 /**
- * @brief Check SPI DMA complete.
- * @param[in] instance Peripheral register instance.
- * @param[in] direction direction.
- * @param[out] complete Receives 1 if transfer is complete, otherwise 0.
- * @return NEON_OK on success, or a module error/status code.
+ * @brief Check whether SPI DMA transfer-done flag is set for the given direction.
  */
 neon_status_t neon_spi_is_dma_complete(SPI_TypeDef *instance, neon_spi_dma_direction_t direction, uint32_t *complete);
+
+/**
+ * @brief Check whether circular DMA reconfiguration is currently permitted (STT_DMA.DMA_BUSY_RX/TX).
+ * @param[in] instance Initialized SPI instance.
+ * @param[in] direction RX or TX direction.
+ * @param[out] ready Receives 1 when circular reconfiguration is allowed, 0 otherwise.
+ * @return NEON_OK on success, or an error code.
+ */
+neon_status_t neon_spi_is_dma_ready_for_reconfig(SPI_TypeDef *instance, neon_spi_dma_direction_t direction,
+                                                 uint32_t *ready);
 
 #ifdef __cplusplus
 }

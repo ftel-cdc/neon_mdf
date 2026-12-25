@@ -30,23 +30,28 @@ extern "C" {
  * @param[in] timeout_polls Polling iteration budget per byte; this value is not milliseconds.
  * @return NEON_OK on success, or a module error/status code.
  * @details
- * CONFIG_NEON_MDF_DRIVER_UART enables printf/vprintf/puts/putchar and _write
- * together; include <stdio.h> to use them without newlib stdio heap or buffering.
+ * CONFIG_NEON_MDF_CONSOLE (enabled by default when CONFIG_NEON_MDF_DRIVER_UART is set)
+ * compiles printf/vprintf/puts/putchar and _write without newlib stdio heap or buffering.
  * The first output lazily initializes NEON_UART0 at NEON_CONSOLE_DEFAULT_BAUD_RATE,
- * 8N1, using SystemCoreClock. Concurrent/reentrant calls fail with NEON_BUSY.
+ * 8N1, querying the live CRM system clock (clock_frequency_hz = 0).
+ * Concurrent/reentrant attach/detach calls return NEON_BUSY; concurrent/reentrant
+ * output calls return -1 (or EOF for putchar) without clobbering neon_console_get_status().
  * Do not use printf in an ISR or reconfigure/deinit the UART while attached.
  */
 neon_status_t neon_console_attach_uart(neon_uart_handle_t *uart, uint32_t timeout_polls);
 
 /**
  * @brief Detach the console UART and restore lazy default-UART initialization.
- * @return NEON_OK on success, or a module error/status code.
+ * @return NEON_OK on success, NEON_BUSY if console output is in flight, or a UART deinit error.
+ * @details If the console is currently using its lazily initialized internal UART0 handle,
+ * detaching deinitializes that handle so the application can claim NEON_UART0.
  */
 neon_status_t neon_console_detach_uart(void);
 
 /**
- * @brief Return the status recorded by the most recent console operation.
+ * @brief Return the status recorded by the most recent non-reentrant console operation.
  * @return NEON_OK on success, or a module error/status code.
+ * @details Rejected reentrant calls leave the in-flight owner's status intact.
  */
 neon_status_t neon_console_get_status(void);
 

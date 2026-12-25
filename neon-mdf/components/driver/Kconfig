@@ -8,13 +8,20 @@ config NEON_MDF_DRIVER_FLASH
         NVR access, and status checks). Disable to save code size if unused.
 
 config NEON_MDF_DRIVER_UART
-    bool "Compile UART driver and console"
+    bool "Compile UART driver"
     default y
     help
-        HAL UART polling, FIFO, DMA request, and interrupt-control APIs.
-        Enabling UART also compiles the portable console backend
-        (printf/vprintf/puts/putchar and _write) which lazily initializes UART0
-        on first output. Disabling this removes both UART and console from the build.
+        HAL UART polling, 9-bit address matching, FIFO, DMA request (single/burst),
+        loopback, break control, and interrupt APIs.
+
+config NEON_MDF_CONSOLE
+    bool "Compile portable UART console (printf/puts/putchar/_write)"
+    depends on NEON_MDF_DRIVER_UART
+    default y
+    help
+        Portable bare-metal console backend (printf/vprintf/puts/putchar and _write)
+        which lazily initializes UART0 on first output. Disable if the application
+        uses the UART driver without the built-in console.
 
 config NEON_MDF_DRIVER_I2C
     bool "Compile I2C driver"
@@ -87,9 +94,9 @@ config NEON_MDF_DRIVER_QSPI
     bool "Compile QSPI driver"
     default y
     help
-        QSPI SDR controller driver: Single/Dual/Quad command phases, FIFO polling,
-        transfer completion, abort, and memory-mapped XIP reads.
-        Flash-specific commands (erase, program, QE, WIP polling) are supplied by the caller.
+        QSPI SDR/DDR controller driver: Single/Dual/Quad indirect commands,
+        automatic status-polling, FIFO watermarks, interrupts, abort, and
+        memory-mapped XIP reads. Flash-specific commands belong to the caller.
 
 config NEON_MDF_DRIVER_WDT
     bool "Compile Watchdog Timer driver"

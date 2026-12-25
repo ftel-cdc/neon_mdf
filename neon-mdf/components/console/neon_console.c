@@ -107,12 +107,20 @@ neon_status_t neon_console_attach_uart(neon_uart_handle_t *uart, uint32_t timeou
     if (neon_uart_get_state(uart) != NEON_UART_STATE_READY) {
         result = NEON_BUSY;
     } else {
-        console_uart = uart;
-        console_timeout = timeout_polls;
-        if (uart != &default_uart && neon_uart_get_instance(uart) == NEON_UART0) {
-            default_uart_dirty = 1U;
+        if (console_uart == &default_uart && uart != &default_uart) {
+            result = neon_uart_deinit(&default_uart);
+            if (result == NEON_OK) {
+                default_uart_dirty = 0U;
+            }
         }
-        previous_char = 0U;
+        if (result == NEON_OK) {
+            console_uart = uart;
+            console_timeout = timeout_polls;
+            if (uart != &default_uart && neon_uart_get_instance(uart) == NEON_UART0) {
+                default_uart_dirty = 1U;
+            }
+            previous_char = 0U;
+        }
     }
     console_status = result;
     console_release();
@@ -124,11 +132,20 @@ neon_status_t neon_console_detach_uart(void) {
     if (!console_acquire()) {
         return NEON_BUSY;
     }
-    console_uart = NULL;
-    previous_char = 0U;
-    console_status = NEON_OK;
+    neon_status_t result = NEON_OK;
+    if (console_uart == &default_uart) {
+        result = neon_uart_deinit(&default_uart);
+        if (result == NEON_OK) {
+            default_uart_dirty = 0U;
+        }
+    }
+    if (result == NEON_OK) {
+        console_uart = NULL;
+        previous_char = 0U;
+    }
+    console_status = result;
     console_release();
-    return NEON_OK;
+    return result;
 }
 
 /** @copydoc neon_console_get_status */
@@ -275,13 +292,13 @@ static int console_ensure_uart(void) {
             return 0;
         }
     }
-    /* SystemInit has already established SystemCoreClock. Reuse an untouched
-     * default handle, or restore defaults after a custom UART0 setup. */
+    /* Query the live CRM clock (clock_frequency_hz = 0) so lazy init matches
+     * any runtime PLL/clock switch. */
     if (neon_uart_get_state(&default_uart) != NEON_UART_STATE_READY) {
         neon_uart_config_t config;
         neon_uart_get_default_config(&config);
         config.baud_rate = NEON_CONSOLE_DEFAULT_BAUD_RATE;
-        config.clock_frequency_hz = SystemCoreClock;
+        config.clock_frequency_hz = 0U;
         console_status = neon_uart_init(&default_uart, NEON_UART0);
         if (console_status == NEON_OK) {
             console_status = neon_uart_set_config(&default_uart, &config);
