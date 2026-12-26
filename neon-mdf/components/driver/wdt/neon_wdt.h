@@ -33,7 +33,7 @@ typedef struct {
     uint32_t timeout_range;      /* Raw TORR.TOP (must be non-zero). */
     uint32_t reset_pulse_length; /* CR.RPL, 0..255. */
     neon_wdt_response_t response;
-    neon_field8_t pause_on_debug; /* CR.DEBUG (bit 10): 1 to pause counter during debug halt, 0 to keep running. */
+    neon_field8_t pause_on_debug; /* CR.DEBUG (bit 10): 1 to pause during debug halt (also enable SYSCSR.CPU_CTRL.CPU_DEBUG, TRM §11.4.7). */
 } neon_wdt_config_t;
 
 typedef struct {
@@ -53,7 +53,7 @@ typedef struct {
 void neon_wdt_get_default_config(neon_wdt_config_t *config);
 
 /**
- * @brief Initialize and start the watchdog following TRM Table 11-5 sequence.
+ * @brief Initialize and start the watchdog following TRM Table 11-6 sequence.
  * @param[in] instance Peripheral register instance (WDT).
  * @param[in] config Module configuration.
  * @return NEON_OK on success, or a module error/status code.
@@ -98,7 +98,7 @@ neon_status_t neon_wdt_is_interrupt_pending(WDT_TypeDef *instance, uint32_t *pen
 neon_status_t neon_wdt_clear_interrupt(WDT_TypeDef *instance);
 
 /**
- * @brief Read watchdog clock-failure diagnostics from WDT->CLKS (TRM p. 382).
+ * @brief Read watchdog clock-failure diagnostics from WDT->CLKS (TRM p. 443).
  * @param[in] instance Peripheral register instance (WDT).
  * @param[out] status Receives clock failure flag, address, command, and raw word.
  * @return NEON_OK on success, or NEON_INVALID_PARAM.

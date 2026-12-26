@@ -203,6 +203,7 @@ neon_status_t neon_aes_is_done(AES_TypeDef *instance, uint32_t *done);
 
 /**
  * @brief Enable `AES_IRQn` (IRQ 7, level-sensitive) in the NVIC (TRM §6.4.4).
+ * @note Keep `AES_IRQn` disabled in the NVIC when polling `STATUS.DONE_INT`.
  * @param[in] instance Peripheral register instance (`AES`).
  * @return NEON_OK on success, or a status error code.
  */

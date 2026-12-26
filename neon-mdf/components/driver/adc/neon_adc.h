@@ -129,7 +129,7 @@ neon_status_t neon_adc_start_conversion(ADC_TypeDef *instance);
 neon_status_t neon_adc_read_samples(ADC_TypeDef *instance, uint32_t *data, uint32_t length, uint32_t timeout_polls);
 
 /**
- * @brief Wait for completion and read the hardware-averaged 12-bit batch result (`ADC->DATA`, TRM §18.4.5).
+ * @brief Wait for completion and read the hardware-averaged 12-bit batch result (`ADC->DATA`, TRM §18.4.4).
  * @param[in] instance Peripheral register instance (`ADC`).
  * @param[out] value Receives the 12-bit averaged result (`0..4095`).
  * @param[in] timeout_polls Polling iteration budget; `0` checks readiness once (non-blocking / ISR-safe).
@@ -159,7 +159,7 @@ neon_status_t neon_adc_get_status(ADC_TypeDef *instance, neon_adc_status_t *stat
  * @param[in] instance Peripheral register instance (`ADC`).
  * @return NEON_OK on success, NEON_ERROR if clock is gated, or NEON_INVALID_PARAM.
  * @details
- * Per TRM §18.4.8, the ADC has no peripheral-level IRQ mask or clear register; IRQ 28 is
+ * Per TRM §18.4.5, the ADC has no peripheral-level IRQ mask or clear register; IRQ 28 is
  * active-high level-sensitive and is cleared when software reads results via
  * neon_adc_read_samples() or neon_adc_read_average() (which clears `CTRL.ADC_EN`).
  */

@@ -16,6 +16,7 @@
 ==================================================================================================*/
 #define WDT_RESTART_KEY 0x76UL
 #define WDT_RPL_MAX (WDT_CR_RPL_Msk >> WDT_CR_RPL_Pos)
+#define WDT_CR_FIELDS_MASK (WDT_CR_EN_Msk | WDT_CR_RM_Msk | WDT_CR_RPL_Msk | WDT_CR_DEBUG_Msk)
 
 /*==================================================================================================
 *                                         GLOBAL FUNCTIONS
@@ -53,13 +54,14 @@ neon_status_t neon_wdt_init(WDT_TypeDef *instance, const neon_wdt_config_t *conf
                   ((config->reset_pulse_length << WDT_CR_RPL_Pos) & WDT_CR_RPL_Msk) |
                   ((config->pause_on_debug != 0U) ? WDT_CR_DEBUG_Msk : 0UL);
 
-    /* Per TRM Table 11-5 Steps 2-5: load TORR, write CR with EN=0, kick CRR=0x76
-     * to latch the preset before enabling, then set CR.EN=1 atomically under IRQ mask. */
+    /* Per TRM Table 11-6 Steps 2-5: load TORR, write CR with EN=0 (preserving reserved bits),
+     * kick CRR=0x76 to latch the preset before enabling, then set CR.EN=1 atomically under IRQ mask. */
     uint32_t primask = neon_irq_save();
+    uint32_t cr_base = instance->CR & ~WDT_CR_FIELDS_MASK;
     instance->TORR = config->timeout_range;
-    instance->CR = cr;
+    instance->CR = cr_base | cr;
     instance->CRR = WDT_RESTART_KEY;
-    instance->CR = cr | WDT_CR_EN_Msk;
+    instance->CR = cr_base | cr | WDT_CR_EN_Msk;
     neon_irq_restore(primask);
     return NEON_OK;
 }

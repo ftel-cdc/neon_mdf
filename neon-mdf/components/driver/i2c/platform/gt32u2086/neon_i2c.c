@@ -152,8 +152,8 @@ neon_status_t neon_i2c_calculate_timing(uint32_t i2c_clock_hz, uint32_t scl_hz, 
         result.sda_hold_count = i2c_ns_to_cycles(khz, 300U);
         result.bus_free_count = i2c_ns_to_cycles(khz, 2700U);
     } else if (scl_hz <= I2C_FAST_PLUS_MAX_HZ) {
-        /* Fast-Plus mode (<= 1 MHz). */
-        i2c_compute_scl_counts(i2c_clock_hz, khz, scl_hz, 500U, 260U, 10U, 6U, &low, &high);
+        /* Fast-Plus mode (<= 1 MHz): TRM §17.4.7 / Table 17-5 require SCL_LOW_CNT >= 24 when SPIKE_CNT = 1. */
+        i2c_compute_scl_counts(i2c_clock_hz, khz, scl_hz, 500U, 260U, 24U, 6U, &low, &high);
         result.spike_count = 1U;
         result.start_setup_count = i2c_ns_to_cycles(khz, 260U);
         result.start_hold_count = i2c_ns_to_cycles(khz, 260U);
@@ -957,7 +957,7 @@ neon_status_t neon_i2c_prepare_dma_transfer(neon_i2c_handle_t *hi2c, uint16_t de
     i2c_flush_fifos(instance);
     i2c_pulse_interrupt_clear(instance, NEON_I2C_INTERRUPT_ALL);
 
-    /* TRM §17.4.10: program IDTR/IDRR with ENABLE=0; caller starts DMA1 first,
+    /* TRM §17.4.11: program IDTR/IDRR with ENABLE=0; caller starts DMA1 first,
      * then calls neon_i2c_enable_dma_request() and neon_i2c_trigger_start(). */
     volatile uint32_t *control = (direction == NEON_I2C_DMA_TX) ? &instance->IDTR : &instance->IDRR;
     *control = ((uint32_t)dma_config->burst_length << I2C_IDTR_MAX_BURST_LEN_Pos) |
@@ -1343,6 +1343,9 @@ static uint32_t i2c_is_valid_config(const neon_i2c_config_t *config) {
             return 0U;
         }
     }
+    if (config->timing.spike_count == 1U && config->timing.scl_low_count < 24U) {
+        return 0U;
+    }
     if (config->speed_mode == NEON_I2C_SPEED_HIGH &&
         (config->timing.scl_low_count_high_speed == 0U || config->timing.scl_high_count_high_speed == 0U)) {
         return 0U;
@@ -1583,7 +1586,7 @@ static void i2c_release(neon_i2c_handle_t *hi2c) {
 }
 
 static void i2c_flush_fifos(I2C_TypeDef *instance) {
-    /* Clearing IER.ENABLE resets both TX and RX FIFO pointers (TRM §17.4.8). */
+    /* Clearing IER.ENABLE resets both TX and RX FIFO pointers (TRM §17.4.9). */
     instance->IER &= ~I2C_IER_ENABLE_Msk;
     instance->IER |= I2C_IER_ENABLE_Msk;
 }

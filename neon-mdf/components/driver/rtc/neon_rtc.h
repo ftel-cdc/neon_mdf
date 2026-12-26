@@ -250,7 +250,7 @@ neon_status_t neon_rtc_set_event_interrupt(RTC_TypeDef *instance, neon_rtc_event
 neon_status_t neon_rtc_disable_event_interrupt(RTC_TypeDef *instance, neon_rtc_event_channel_t channel);
 
 /**
- * @brief Start the RTC stopwatch (`CSTW.ENABLE = 1`, TRM §12.4.5).
+ * @brief Start the RTC stopwatch (`CSTW.ENABLE = 1`, TRM §12.4.6).
  * @param[in] instance Peripheral register instance (`RTC`).
  * @param[in] auto_save 1 to update `TSTW` continuously; 0 to update only on neon_rtc_stopwatch_capture().
  * @return NEON_OK on success, or a status error code.
@@ -287,7 +287,7 @@ neon_status_t neon_rtc_stopwatch_capture(RTC_TypeDef *instance);
 neon_status_t neon_rtc_stopwatch_get_time(RTC_TypeDef *instance, neon_rtc_stopwatch_time_t *time);
 
 /**
- * @brief Read RTC clock-failure status from `CLKS` (read-to-clear, TRM §12.4.6).
+ * @brief Read RTC clock-failure status from `CLKS` (read-to-clear, TRM §12.4.7).
  * @param[in] instance Peripheral register instance (`RTC`).
  * @param[out] status Receives the clock-failure snapshot.
  * @return NEON_OK on success, or a status error code.
@@ -295,7 +295,7 @@ neon_status_t neon_rtc_stopwatch_get_time(RTC_TypeDef *instance, neon_rtc_stopwa
 neon_status_t neon_rtc_get_clock_status(RTC_TypeDef *instance, neon_rtc_clock_status_t *status);
 
 /**
- * @brief Read RTC CDC write-buffer status from `STT` (TRM p. 404).
+ * @brief Read RTC CDC write-buffer status from `STT` (TRM p. 464).
  * @param[in] instance Peripheral register instance (`RTC`).
  * @param[out] status Receives `tx_fifo_full` and `tx_fifo_empty`.
  * @return NEON_OK on success, or a status error code.

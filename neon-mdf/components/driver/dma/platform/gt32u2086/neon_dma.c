@@ -29,6 +29,8 @@
 #define DMA_OUTSTANDING_MASK                                                                                           \
     (DMA_CH0_OUTSTANDING_STATUS_AR_ACCEPTED_PENDING_Msk | DMA_CH0_OUTSTANDING_STATUS_AW_ACCEPTED_PENDING_Msk)
 #define DMA_ACTIVE_MASK (DMA_CH0_ACTIVE_STATUS_READ_ACTIVE_Msk | DMA_CH0_ACTIVE_STATUS_WRITE_ACTIVE_Msk)
+/* Read-only non-volatile space (BOOT_ROM, FLASH_NVR, FLASH): single 32-bit DMA reads only (TRM §4.4.4). */
+#define DMA_NONVOLATILE_RO_END 0x00FFFFFFUL
 /* On-chip word-only memory space: BOOT_ROM (0x00000000), FLASH_NVR, FLASH, SRAM (..0x0101FFFF). */
 #define DMA_ONCHIP_WORD_ONLY_END 0x0101FFFFUL
 #define DMA_PRIORITY_ENABLE_BIT 0x8UL
@@ -55,7 +57,8 @@ static neon_crm_peripheral_t dma_crm_peripheral(const DMA_TypeDef *instance);
 static volatile uint32_t *dma_channel_reg(DMA_TypeDef *instance, uint32_t channel, size_t offset);
 static uint32_t dma_channel_is_busy(DMA_TypeDef *instance, uint32_t channel);
 static uint32_t dma_is_onchip_word_only(uint32_t address);
-static uint32_t dma_endpoint_burst_valid(uint32_t address, uint32_t burst_size, uint32_t byte_count);
+static uint32_t dma_endpoint_burst_valid(uint32_t address, uint32_t burst_size, uint32_t byte_count,
+                                         uint32_t is_write);
 static uint32_t dma_build_read_config(uint32_t burst_size, uint32_t increment);
 static uint32_t dma_build_write_config(uint32_t burst_size, uint32_t increment);
 
@@ -175,8 +178,8 @@ neon_status_t neon_dma_start_transfer(DMA_TypeDef *instance, const neon_dma_tran
 
     uint32_t rd_burst = (transfer->read_burst_size == 0UL) ? DMA_DEFAULT_BURST_SIZE : transfer->read_burst_size;
     uint32_t wr_burst = (transfer->write_burst_size == 0UL) ? DMA_DEFAULT_BURST_SIZE : transfer->write_burst_size;
-    if ((dma_endpoint_burst_valid(transfer->src_addr, rd_burst, transfer->byte_count) == 0U) ||
-        (dma_endpoint_burst_valid(transfer->dst_addr, wr_burst, transfer->byte_count) == 0U)) {
+    if ((dma_endpoint_burst_valid(transfer->src_addr, rd_burst, transfer->byte_count, 0U) == 0U) ||
+        (dma_endpoint_burst_valid(transfer->dst_addr, wr_burst, transfer->byte_count, 1U) == 0U)) {
         return NEON_INVALID_PARAM;
     }
 
@@ -204,7 +207,7 @@ neon_status_t neon_dma_start_transfer(DMA_TypeDef *instance, const neon_dma_tran
         return NEON_BUSY;
     }
 
-    /* Follow TRM Table 5-5 / Table 5-6 Steps 3-6, including explicit CHn_AXI_ATTR = 0. */
+    /* Follow TRM Table 5-5 / Table 5-7 Steps 3-6, including explicit CHn_AXI_ATTR = 0. */
     *dma_channel_reg(instance, channel, offsetof(DMA_TypeDef, CH0_ENABLE)) = 0UL;
     *dma_channel_reg(instance, channel, offsetof(DMA_TypeDef, CH0_INT_ENABLE)) = 0UL;
     *dma_channel_reg(instance, channel, offsetof(DMA_TypeDef, CH0_INT_CLEAR)) = NEON_DMA_FLAG_ALL_MASK;
@@ -247,7 +250,7 @@ neon_status_t neon_dma_poll_channel(DMA_TypeDef *instance, uint8_t channel) {
         if ((*dma_channel_reg(instance, channel, offsetof(DMA_TypeDef, CH0_INT_RAW_STATUS)) & error_mask) != 0UL) {
             return NEON_ERROR;
         }
-        /* Per TRM Table 5-6 Step 8: clear CMD_DONE and EN on error-free completion. */
+        /* Per TRM Table 5-7 Step 8: clear CMD_DONE and EN on error-free completion. */
         *dma_channel_reg(instance, channel, offsetof(DMA_TypeDef, CH0_INT_CLEAR)) = NEON_DMA_FLAG_CMD_DONE;
         *dma_channel_reg(instance, channel, offsetof(DMA_TypeDef, CH0_ENABLE)) = 0UL;
         neon_dmb();
@@ -457,9 +460,18 @@ static uint32_t dma_is_onchip_word_only(uint32_t address) {
     return (address <= DMA_ONCHIP_WORD_ONLY_END) ? 1U : 0U;
 }
 
-static uint32_t dma_endpoint_burst_valid(uint32_t address, uint32_t burst_size, uint32_t byte_count) {
+static uint32_t dma_endpoint_burst_valid(uint32_t address, uint32_t burst_size, uint32_t byte_count,
+                                         uint32_t is_write) {
     if ((burst_size == 0UL) || (burst_size > NEON_DMA_MAX_BURST_SIZE)) {
         return 0U;
+    }
+
+    if (address <= DMA_NONVOLATILE_RO_END) {
+        /* TRM §4.4.4: BOOT_ROM, FLASH_NVR, and FLASH are read-only for DMA and require
+         * single (non-burst) 32-bit reads (burst_size == 4). */
+        if ((is_write != 0U) || (burst_size != 4UL)) {
+            return 0U;
+        }
     }
 
     if (dma_is_onchip_word_only(address) != 0U) {

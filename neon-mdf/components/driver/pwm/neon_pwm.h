@@ -220,7 +220,7 @@ neon_status_t neon_pwm_get_pulse(TIM_TypeDef *instance, uint8_t channel, uint32_
 neon_status_t neon_pwm_get_counter(TIM_TypeDef *instance, uint8_t channel, uint32_t *counter);
 
 /**
- * @brief Set PWM prescaler (temporarily disables the channel while updating `PRSC_CHx`, TRM §10.4.13).
+ * @brief Set PWM prescaler (temporarily disables the channel while updating `PRSC_CHx`, TRM §10.4.10).
  * @param[in] instance Peripheral register block.
  * @param[in] channel Channel index (0 or 1).
  * @param[in] prescaler 32-bit prescaler value; tick = clock / (prescaler + 1).
@@ -238,7 +238,7 @@ neon_status_t neon_pwm_set_prescaler(TIM_TypeDef *instance, uint8_t channel, uin
 neon_status_t neon_pwm_get_prescaler(TIM_TypeDef *instance, uint8_t channel, uint32_t *prescaler);
 
 /**
- * @brief Set auxiliary compare register value (`CCR2..CCR4`, TRM §10.4.10).
+ * @brief Set auxiliary compare register value (`CCR2..CCR4`, TRM §10.4.7).
  * @param[in] instance Peripheral register block.
  * @param[in] channel Channel index (0 or 1).
  * @param[in] compare_channel Compare slot (`NEON_PWM_COMPARE_2`..`NEON_PWM_COMPARE_4`).
@@ -297,7 +297,7 @@ neon_status_t neon_pwm_is_compare_channel_enabled(TIM_TypeDef *instance, uint8_t
  * @param[in] interrupts Non-zero bitmask of `NEON_PWM_INTERRUPT_*` flags.
  * @return NEON_OK on success, or a status error code.
  * @details
- * Note (TRM §10.4.12): `NEON_PWM_INTERRUPT_BREAK` enables break-event interrupt reporting only;
+ * Note (TRM §10.4.9): `NEON_PWM_INTERRUPT_BREAK` enables break-event interrupt reporting only;
  * it does not force the PWM output inactive.
  */
 neon_status_t neon_pwm_enable_interrupt(TIM_TypeDef *instance, uint8_t channel, uint32_t interrupts);
@@ -344,7 +344,7 @@ neon_status_t neon_pwm_get_active_flags(TIM_TypeDef *instance, uint8_t channel, 
 neon_status_t neon_pwm_is_active_flag(TIM_TypeDef *instance, uint8_t channel, uint32_t flags, uint32_t *active);
 
 /**
- * @brief Query the emergency-stop break flag (`STT_CHx.BREAK_FLAG`, TRM §10.4.12).
+ * @brief Query the emergency-stop break flag (`STT_CHx.BREAK_FLAG`, TRM §10.4.9).
  * @param[in] instance Peripheral register block.
  * @param[in] channel Channel index (0 or 1).
  * @param[out] active Receives 1 if a break event is currently active, 0 otherwise.

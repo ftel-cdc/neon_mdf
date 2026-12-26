@@ -8,8 +8,9 @@
  *
  * On-chip memory endpoints (BOOT_ROM, FLASH_NVR, FLASH, SRAM: 0x00000000..0x0101FFFF)
  * strictly enforce 32-bit aligned addresses, word-multiple byte counts (4..1020), and
- * word-multiple bursts. Peripheral endpoints allow 8-bit, 16-bit, or 32-bit bursts
- * up to NEON_DMA_MAX_BURST_SIZE (64 bytes).
+ * word-multiple bursts. Non-volatile memory (0x00000000..0x00FFFFFF) is read-only for
+ * DMA and requires single 32-bit reads (read_burst_size == 4, TRM §4.4.4). Peripheral
+ * endpoints allow 8-bit, 16-bit, or 32-bit bursts up to NEON_DMA_MAX_BURST_SIZE (64 bytes).
  * @note Blocking polling/configuration operations are intended for task context.
  * Serialize configuration/teardown with other users of the same peripheral;
  * timeout values are polling budgets, not milliseconds.
@@ -35,7 +36,7 @@ extern "C" {
 #define NEON_DMA_MAX_TRANSFER_SIZE 1020UL
 #define NEON_DMA_MAX_BURST_SIZE 64UL
 
-/* Hardware request-line indices per TRM Table 5-4 (p. 173).
+/* Hardware request-line indices per TRM Table 5-4 (p. 203).
  * Note: Request-line indices identify physical SoC wires; CHn_PERIPHERAL_CONFIG uses
  * 1-based peripheral selector IDs (NEON_DMA*_SLOT_*) where 0 selects memory. */
 #define NEON_DMA0_REQ_SPI0_TX 0U
@@ -57,7 +58,7 @@ extern "C" {
 #define NEON_DMA1_REQ_SPI1_RX 7U
 
 /* 1-based peripheral selector IDs for CHn_PERIPHERAL_CONFIG.{RD,WR}_PERIPH_NUM
- * (TRM §5.4.4, Table 5-4, and Table 8-6; 0 = memory). */
+ * (TRM §5.4.4, Table 5-4, and Table 8-8; 0 = memory). */
 typedef enum {
     NEON_DMA_SLOT_MEMORY = 0U,
     NEON_DMA0_SLOT_SPI0 = 1U,
@@ -182,7 +183,7 @@ neon_status_t neon_dma_start_transfer(DMA_TypeDef *instance, const neon_dma_tran
  * @brief Check channel completion without blocking.
  * @param[in] instance Peripheral register instance.
  * @param[in] channel Channel index (0..7).
- * @return NEON_OK when done, idle, and retired (clears CMD_DONE & EN per TRM Table 5-6 Step 8);
+ * @return NEON_OK when done, idle, and retired (clears CMD_DONE & EN per TRM Table 5-7 Step 8);
  *         NEON_BUSY while in flight; NEON_ERROR on error flags (retains flags for inspection);
  *         or NEON_INVALID_PARAM.
  */
@@ -242,7 +243,7 @@ neon_status_t neon_dma_disable_channel_interrupt(DMA_TypeDef *instance, uint8_t 
 void neon_dma_irq_handler(DMA_TypeDef *instance);
 
 /**
- * @brief Configure high-priority read and write channels in CORE_PRIORITY_CONFIG (TRM p. 205).
+ * @brief Configure high-priority read and write channels in CORE_PRIORITY_CONFIG (TRM p. 247).
  * @param[in] instance Peripheral register instance (DMA0 or DMA1).
  * @param[in] read_channel High-priority read channel index (0..7).
  * @param[in] read_enable Nonzero to enable read high priority, 0 to disable.

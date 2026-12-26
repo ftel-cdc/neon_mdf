@@ -355,7 +355,7 @@ neon_status_t neon_rtc_set_event_interrupt(RTC_TypeDef *instance, neon_rtc_event
                     RTC_INTR_INS0_INT_MINUTE_Msk) |
                    ((rtc_decimal_to_bcd(event->second) << RTC_INTR_INS0_INT_SECOND_Pos) &
                     RTC_INTR_INS0_INT_SECOND_Msk) |
-                   ((event->enable != 0U) ? RTC_INTR_INS0_INTERRUPT_EN_Msk : 0U);
+                   ((event->enable != 0U) ? RTC_INTR_INS0_INT_EN_Msk : 0U);
     return rtc_write_reg_sync(instance, reg, raw);
 }
 
@@ -369,7 +369,7 @@ neon_status_t neon_rtc_disable_event_interrupt(RTC_TypeDef *instance, neon_rtc_e
     if (reg == NULL) {
         return NEON_INVALID_PARAM;
     }
-    return rtc_write_reg_sync(instance, reg, *reg & ~RTC_INTR_INS0_INTERRUPT_EN_Msk);
+    return rtc_write_reg_sync(instance, reg, *reg & ~RTC_INTR_INS0_INT_EN_Msk);
 }
 
 /** @copydoc neon_rtc_stopwatch_start */

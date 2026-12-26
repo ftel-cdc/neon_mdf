@@ -527,7 +527,7 @@ neon_status_t neon_qspi_clear_interrupts(QSPI_TypeDef *instance, uint32_t interr
 ==================================================================================================*/
 
 static uint32_t qspi_interrupts_to_imr(uint32_t logical_mask) {
-    /* TRM p. 270: IMR bit 2 is reserved; FIFO masks shift up by 1 relative to RISR/MISR. */
+    /* TRM p. 318: IMR bit 2 is reserved; FIFO masks shift up by 1 relative to RISR/MISR. */
     return (logical_mask & 0x3U) | ((logical_mask & 0x3FFCU) << 1U);
 }
 

@@ -104,7 +104,7 @@ neon_status_t neon_adc_init(ADC_TypeDef *instance, const neon_adc_config_t *init
         return NEON_INVALID_PARAM;
     }
 
-    /* TRM §18.4.10 / Table 18-6: wait for BUSY == 0 before reconfiguring if already clocked. */
+    /* TRM §18.4.7 / Table 18-7: wait for BUSY == 0 before reconfiguring if already clocked. */
     if (adc_is_clock_ready() != 0U) {
         uint32_t polls = ADC_INIT_IDLE_TIMEOUT_POLLS;
         while ((instance->STATUS & ADC_STATUS_BUSY_Msk) != 0U) {
@@ -316,7 +316,7 @@ static neon_status_t adc_validate_runtime(const ADC_TypeDef *instance) {
 }
 
 static void adc_recover_timeout(ADC_TypeDef *instance) {
-    /* TRM §18.4.10: clear ADC_EN, re-check BUSY, and pulse CRM ADC reset if stuck. */
+    /* TRM §18.4.7: clear ADC_EN, re-check BUSY, and pulse CRM ADC reset if stuck. */
     instance->CTRL = 0U;
     if ((instance->STATUS & ADC_STATUS_BUSY_Msk) != 0U) {
         if (neon_crm_peripheral_reset(NEON_CRM_PERIPHERAL_ADC) == NEON_OK && adc_config_valid != 0U) {

@@ -18,6 +18,10 @@
 ==================================================================================================*/
 #define PWM_INSTANCE_COUNT 8U
 #define PWM_CTRL_REQUIRED_MASK (TIM_CTRL_CH0_AUTO_RELOAD_Msk | TIM_CTRL_CH0_CC1_EN_Msk)
+#define PWM_CTRL_FIELDS_MASK                                                                                           \
+    (TIM_CTRL_CH0_TIMER_MODE_Msk | TIM_CTRL_CH0_DIRECTION_Msk | TIM_CTRL_CH0_UPDATE_DIS_Msk |                          \
+     TIM_CTRL_CH0_AUTO_RELOAD_Msk | TIM_CTRL_CH0_CC1_EN_Msk | TIM_CTRL_CH0_CC2_EN_Msk | TIM_CTRL_CH0_CC3_EN_Msk |      \
+     TIM_CTRL_CH0_CC4_EN_Msk | TIM_CTRL_CH0_ONE_PULSE_Msk | TIM_CTRL_CH0_CENTER_ALIGN_Msk)
 
 /* Verify 1:1 bit alignment between public interrupt/flag masks and hardware INTR_EN/STT bits. */
 _Static_assert(NEON_PWM_INTERRUPT_UPDATE == TIM_INTR_EN_CH0_UP_INTR_EN_Msk, "PWM UPDATE IRQ bit mismatch");
@@ -163,8 +167,9 @@ neon_status_t neon_pwm_init(TIM_TypeDef *instance, uint8_t channel, const neon_p
         }
     }
 
-    /* Keep TIMER_MODE = 0 until neon_pwm_start() so no partial waveform reaches the pin. */
-    *control = 0U;
+    /* Keep TIMER_MODE = 0 until neon_pwm_start() so no partial waveform reaches the pin.
+     * Preserve reserved bits [31:11] via RMW (TRM §10.4.10). */
+    *control &= ~PWM_CTRL_FIELDS_MASK;
     *gt32u2086_tim_intr_reg(instance, channel) = 0U;
     *gt32u2086_tim_prsc_reg(instance, channel) = config->prescaler;
     *gt32u2086_tim_chl_reg(instance, channel) = config->period;
@@ -172,7 +177,7 @@ neon_status_t neon_pwm_init(TIM_TypeDef *instance, uint8_t channel, const neon_p
     for (uint8_t cc = 2U; cc <= 4U; ++cc) {
         *gt32u2086_tim_ccr_reg(instance, channel, cc) = 0xFFFFFFFFU;
     }
-    *control = control_value;
+    *control = (*control & ~PWM_CTRL_FIELDS_MASK) | (control_value & PWM_CTRL_FIELDS_MASK);
     *gt32u2086_tim_intr_reg(instance, channel) = config->interrupts & NEON_PWM_INTERRUPT_ALL;
     pwm_mode[index][channel] = config->mode;
     pwm_initialized[index][channel] = 1U;
@@ -198,7 +203,7 @@ neon_status_t neon_pwm_deinit(TIM_TypeDef *instance, uint8_t channel) {
     uint32_t primask = neon_irq_save();
     if (clock_ready != 0U) {
         *gt32u2086_tim_intr_reg(instance, channel) = 0U;
-        *gt32u2086_tim_ctrl_reg(instance, channel) = 0U;
+        *gt32u2086_tim_ctrl_reg(instance, channel) &= ~PWM_CTRL_FIELDS_MASK;
         *gt32u2086_tim_prsc_reg(instance, channel) = 0U;
         *gt32u2086_tim_chl_reg(instance, channel) = 0U;
         for (uint8_t cc = 1U; cc <= 4U; ++cc) {
@@ -322,9 +327,21 @@ neon_status_t neon_pwm_set_duty_percent(TIM_TypeDef *instance, uint8_t channel, 
 
     uint32_t primask = neon_irq_save();
     uint32_t period = *gt32u2086_tim_chl_reg(instance, channel);
+    uint32_t center_aligned = (*gt32u2086_tim_ctrl_reg(instance, channel) & TIM_CTRL_CH0_CENTER_ALIGN_Msk) != 0U;
     uint32_t pulse = 0U;
     if (percent == 0U) {
         pulse = 0U;
+    } else if (center_aligned != 0U) {
+        /* TRM §10.4.6: center-aligned period is 2 * HOT_RELOAD ticks, duty = CC_VALUE / HOT_RELOAD. */
+        if (percent == 100U) {
+            pulse = period;
+        } else if (period <= (UINT32_MAX / 100U)) {
+            pulse = (period * percent + 50U) / 100U;
+        } else {
+            uint32_t q = period / 100U;
+            uint32_t r = period % 100U;
+            pulse = (q * percent) + ((r * percent + 50U) / 100U);
+        }
     } else if (percent == 100U) {
         pulse = (period < UINT32_MAX) ? (period + 1U) : UINT32_MAX;
     } else if (period <= (UINT32_MAX / 100U) - 1U) {
@@ -374,7 +391,7 @@ neon_status_t neon_pwm_set_prescaler(TIM_TypeDef *instance, uint8_t channel, uin
     }
     volatile uint32_t *ctrl = gt32u2086_tim_ctrl_reg(instance, channel);
     uint32_t primask = neon_irq_save();
-    /* TRM §10.4.13: disable the channel before changing prescaler settings. */
+    /* TRM §10.4.10: disable the channel before changing prescaler settings. */
     uint32_t saved_ctrl = *ctrl;
     uint32_t active_mode = saved_ctrl & TIM_CTRL_CH0_TIMER_MODE_Msk;
     if (active_mode != 0U) {

@@ -222,7 +222,7 @@ void neon_gpio_toggle_pin(GPIO_TypeDef *instance, uint32_t pin_mask) {
         return;
     }
 
-    /* Preserve reserved OUT[31:8] bits per TRM Reg 3 (p. 435). */
+    /* Preserve reserved OUT[31:8] bits per TRM Reg 3 (p. 495). */
     uint32_t primask = neon_irq_save();
     instance->OUT ^= selected_pins;
     neon_irq_restore(primask);

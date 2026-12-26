@@ -22,7 +22,7 @@
 #define SYSCSR_GPIO_PIN_MASK 0xFFUL
 /* Sentinel pad_index for fixed-GPIO pins (GPIOF_2, GPIOF_3) that have no IO_CFG mux field. */
 #define SYSCSR_PAD_INDEX_FIXED 0xFFU
-/* Per TRM §3.4.6, PAD_CTRL0..4 cover selectors 0..11 on each side; selectors 12..23 and
+/* Per TRM §3.4.8-3.4.9, PAD_CTRL0..4 cover selectors 0..11 on each side; selectors 12..23 and
  * fixed-GPIO pins (GPIOF_2/3) keep their reset pad settings and PAD_CTRL5..7 are preserved. */
 #define SYSCSR_PAD_CTRL_COUNT 12UL
 #define SYSCSR_EDGE_COUNT 4UL
@@ -98,7 +98,7 @@ static const gt32u2086_syscsr_register_set_t gt32u2086_syscsr_edge_regs[SYSCSR_E
         },
 };
 
-/* Pad control register reset values per GT32U2086 TRM Table 3-11 (pp. 79-80). */
+/* Pad control register reset values per GT32U2086 TRM Table 3-15 (pp. 84-86). */
 static const gt32u2086_syscsr_pad_reset_t gt32u2086_syscsr_pad_reset[SYSCSR_EDGE_COUNT] = {
     [SYSCSR_REGISTER_GROUP_LEFT] = {0x00F86C3FUL, 0x00FFFFFFUL, 0UL, 0UL, 0UL},
     [SYSCSR_REGISTER_GROUP_BOTTOM] = {0x00C5007FUL, 0x00FFFFFFUL, 0UL, 0UL, 0UL},
@@ -108,7 +108,7 @@ static const gt32u2086_syscsr_pad_reset_t gt32u2086_syscsr_pad_reset[SYSCSR_EDGE
 
 #define SYSCSR_PAD_MAP(pin, group, index) {SYSCSR_PIN_##pin, SYSCSR_REGISTER_GROUP_##group, index}
 
-/* 80-QFN Base/Testchip pin -> die edge and 0..23 selector index (TRM Tables 3-4..3-7, 38 pins). */
+/* 80-QFN Base/Testchip pin -> die edge and 0..23 selector index (TRM Tables 3-5..3-8, 38 pins). */
 static const gt32u2086_syscsr_physical_pad_map_t gt32u2086_syscsr_physical_pad_map[] = {
     /* Left edge (Table 3-4): PA0..PA7 */
     SYSCSR_PAD_MAP(6, LEFT, 5),
@@ -164,7 +164,7 @@ static const gt32u2086_syscsr_physical_pad_map_t gt32u2086_syscsr_physical_pad_m
         }                                                                                                              \
     }
 
-/* Alternate-function mux table for all 38 bonded pins (TRM Tables 3-4..3-7). */
+/* Alternate-function mux table for all 38 bonded pins (TRM Tables 3-5..3-8). */
 static const gt32u2086_syscsr_pin_function_map_t gt32u2086_syscsr_function_map[] = {
     /* Left */
     SYSCSR_MUX_MAP(6, JTAG_TDI, GPIO, PWM_T4, NONE),
@@ -337,7 +337,7 @@ neon_status_t gt32u2086_syscsr_configure_pins(gt32u2086_syscsr_pin_group_t *grou
                 saved->mux = (*regs[i]->io_config_extended >> ((index - 16U) * 2U)) & SYSCSR_MUX_VALUE_MASK;
             }
         }
-        /* Per TRM §3.4.6-3.4.7: only selectors 0..11 have IE in PAD_CTRL0[11:0];
+        /* Per TRM §3.4.8-3.4.9: only selectors 0..11 have IE in PAD_CTRL0[11:0];
          * selectors 12..23 retain reset pad settings and PAD_CTRL5..7 are preserved. */
         if (has_pad_ctrl != 0U) {
             *regs[i]->pad_control0 |= bit;
@@ -543,7 +543,7 @@ neon_status_t neon_syscsr_get_boot_config(neon_syscsr_boot_config_t *config) {
     config->mode1_pin = mode1_pin;
     config->test_mode_pin = ((raw & SYSCSR_STATUS_TEST_MODE_Msk) != 0UL) ? 1U : 0U;
     config->test_mode_select_pin = ((raw & SYSCSR_STATUS_TEST_MODE_SEL_Msk) != 0UL) ? 1U : 0U;
-    /* TRM Table 3-9 orders the 3-bit boot mode as {MODE_1, MODE_0, BOOT}. */
+    /* TRM Table 3-12 orders the 3-bit boot mode as {MODE_1, MODE_0, BOOT}. */
     config->mode = (neon_syscsr_boot_mode_t)((mode1_pin << 2U) | (mode0_pin << 1U) | boot_pin);
     config->raw_value = raw;
     return NEON_OK;
@@ -734,7 +734,7 @@ NEON_RAMFUNC_SECTION("syscsr_reset") neon_status_t neon_syscsr_request_subsystem
     SYSCSR->SYS_CTRL |= SYSCSR_SYS_CTRL_SW_RESET_REQ_Msk;
     neon_dsb();
 
-    /* Per TRM §4.4.5 and Table 4-6: wait until FLASH_CTRL is idle before issuing
+    /* Per TRM §4.4.5 and Table 4-10: wait until FLASH_CTRL is idle before issuing
      * the two-write INIT sequence (START=0 -> DSB -> START=1). */
     for (uint32_t attempt = 0UL; attempt < SYSCSR_RESET_ATTEMPTS; ++attempt) {
         uint32_t idle = 0U;
@@ -957,7 +957,7 @@ static void syscsr_write_pad(const gt32u2086_syscsr_physical_pad_map_t *pad,
 
     ctrl4 = (ctrl4 & ~pdrv_mask) | (((uint32_t)config->drive & SYSCSR_PDRV_VALUE_MASK) << pdrv_position);
 
-    /* Per TRM §3.4.6 / Table 3-10 Steps 3-5: disable pull cell (PE=1) before changing
+    /* Per TRM §3.4.8 / Table 3-14 Steps 3-5: disable pull cell (PE=1) before changing
      * PD/PU in PAD_CTRL3, then enable pull cell (PE=0) last if pull is active. */
     *registers->pad_control0 = ctrl0 | upper_pin_bit;
     *registers->pad_control2 = ctrl2;
@@ -983,7 +983,7 @@ static void syscsr_reset_resolved_pin(const gt32u2086_syscsr_physical_pad_map_t 
     uint32_t ctrl_pair_mask = pin_bit | upper_pin_bit;
     const gt32u2086_syscsr_pad_reset_t *reset = &gt32u2086_syscsr_pad_reset[(uint32_t)pad->register_group];
 
-    /* Per TRM §3.4.6: disable pull cell (PE=1) before restoring PD/PU, then restore PE/IE last. */
+    /* Per TRM §3.4.8: disable pull cell (PE=1) before restoring PD/PU, then restore PE/IE last. */
     *registers->pad_control0 |= upper_pin_bit;
     *registers->pad_control1 = (*registers->pad_control1 & ~pin_bit) | (reset->pad_control1 & pin_bit);
     *registers->pad_control2 = (*registers->pad_control2 & ~ctrl_pair_mask) | (reset->pad_control2 & ctrl_pair_mask);

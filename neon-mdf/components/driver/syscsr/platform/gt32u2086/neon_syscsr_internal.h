@@ -4,7 +4,7 @@
  * @details
  * Private backend interface used by GPIO/UART/SPI/I2C/PWM/QSPI drivers.
  * Applications must not include this header directly.
- * Pin numbering follows GT32U2086 80-QFN Base/Testchip (TRM v1.0 Tables 3-4..3-7,
+ * Pin numbering follows GT32U2086 80-QFN Base/Testchip (TRM v1.0 Tables 3-5..3-8,
  * Table 14-3; Datasheet v1.0.1 Table 2-2, 38 bonded GPIOs).
  * @internal
  */
@@ -112,7 +112,7 @@ typedef enum {
 /*==================================================================================================
 *                                        DEFINES AND MACROS
 ==================================================================================================*/
-/* GPIO port/bit to 80-QFN Base/Testchip package pin mapping (TRM Tables 3-4..3-7, Table 14-3). */
+/* GPIO port/bit to 80-QFN Base/Testchip package pin mapping (TRM Tables 3-5..3-8, Table 14-3). */
 #define SYSCSR_PIN_PA0 SYSCSR_PIN_6
 #define SYSCSR_PIN_PA1 SYSCSR_PIN_11
 #define SYSCSR_PIN_PA2 SYSCSR_PIN_12

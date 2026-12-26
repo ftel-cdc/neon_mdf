@@ -682,7 +682,7 @@ neon_status_t neon_spi_configure_dma(SPI_TypeDef *instance, neon_spi_dma_directi
     }
 
     volatile uint32_t *channel_reg = (direction == NEON_SPI_DMA_RX) ? &instance->CTRL_RX : &instance->CTRL_TX;
-    /* TRM pp. 487/489: CTRL_RX and CTRL_TX must be written while CTRL.DMA_ENABLE == 0. */
+    /* TRM pp. 554/556: CTRL_RX and CTRL_TX must be written while CTRL.DMA_ENABLE == 0. */
     if (config->state == NEON_SPI_DMA_DISABLE) {
         instance->CTRL &= ~SPI_CTRL_DMA_ENABLE_Msk;
         *channel_reg &= ~SPI_CTRL_RX_ENABLE_Msk;
@@ -691,6 +691,12 @@ neon_status_t neon_spi_configure_dma(SPI_TypeDef *instance, neon_spi_dma_directi
         }
         spi_release(instance);
         return NEON_OK;
+    }
+
+    /* TRM §16.4.5 / §16.4.11: SPI DMA requires 32-bit frame width (CMDCONF.LEN == 31). */
+    if (((instance->CMDCONF & SPI_CMDCONF_LEN_Msk) >> SPI_CMDCONF_LEN_Pos) != ((uint32_t)NEON_SPI_DATA_WIDTH_32BIT - 1U)) {
+        spi_release(instance);
+        return NEON_INVALID_PARAM;
     }
 
     if ((instance->STT & SPI_STT_INT_TXFF_EMPTY_Msk) == 0U) {
@@ -954,16 +960,14 @@ static neon_status_t spi_wait_frame_complete(const SPI_TypeDef *instance, uint32
     uint32_t hold = (instance->TREG0 & SPI_TREG0_T_CK2SS_Msk) >> SPI_TREG0_T_CK2SS_Pos;
     uint32_t gap = (instance->TREG1 & SPI_TREG1_T_B2B_Msk) >> SPI_TREG1_T_B2B_Pos;
 
-    uint32_t cycles = period + gap;
+    /* TRM §16.4.10: wait one SCK period plus T_B2B and T_CK2SS before concluding the frame. */
+    uint32_t cycles = period + gap + hold;
     if (received == 0U) {
         cycles += setup + (bits * period) + (((bits + 7U) / 8U) * gap);
     }
     uint32_t ctrl = instance->CTRL;
-    if ((ctrl & SPI_CTRL_SS_MODE_Msk) == 0U || (ctrl & SPI_CTRL_SS_FORCE_Msk) != 0U) {
-        cycles += hold;
-        if ((ctrl & SPI_CTRL_SS_MODE_Msk) != 0U) {
-            cycles += (instance->TREG1 & SPI_TREG1_T_SS_TIMEOUT_Msk) >> SPI_TREG1_T_SS_TIMEOUT_Pos;
-        }
+    if ((ctrl & SPI_CTRL_SS_MODE_Msk) != 0U && (ctrl & SPI_CTRL_SS_FORCE_Msk) != 0U) {
+        cycles += (instance->TREG1 & SPI_TREG1_T_SS_TIMEOUT_Msk) >> SPI_TREG1_T_SS_TIMEOUT_Pos;
     }
 
     uint32_t iters = (cycles + SPI_GUARD_CYCLES_PER_ITER - 1U) / SPI_GUARD_CYCLES_PER_ITER;

@@ -718,11 +718,11 @@ static neon_status_t uart_validate_config(const neon_uart_config_t *config) {
         (uint32_t)config->bit_order > NEON_UART_BIT_ORDER_MSB || config->loopback_enable > 1U) {
         return NEON_INVALID_PARAM;
     }
-    /* GT32U2086 TRM pp. 291/307: RTS/CTS pins are not bonded on any UART instance. */
+    /* GT32U2086 TRM pp. 344/362: RTS/CTS pins are not bonded on any UART instance. */
     if (config->hardware_flow_control != NEON_UART_HWCONTROL_NONE) {
         return NEON_NOT_SUPPORTED;
     }
-    /* TRM Table 8-4: STB=1 produces 1.5 stop bits for 5-bit frames and 2 stop bits otherwise. */
+    /* TRM Table 8-5: STB=1 produces 1.5 stop bits for 5-bit frames and 2 stop bits otherwise. */
     if (config->word_length == NEON_UART_WORD_LENGTH_5B && config->stop_bits == NEON_UART_STOP_BITS_2) {
         return NEON_NOT_SUPPORTED;
     }
@@ -1129,6 +1129,12 @@ static neon_status_t uart_update_interrupts(neon_uart_handle_t *huart, uint32_t 
         if ((interrupts & NEON_UART_INTERRUPT_MANUAL_CLEAR) != 0U) {
             ier &= ~UART_IER_AUCLR_Msk;
         }
+    }
+    /* TRM §8.4.10 CAUTION: IER.AUCLR must be 1 whenever IER.ELSI is enabled;
+     * otherwise a line-status/break interrupt stays level-asserted until the next start bit. */
+    if (((ier & UART_IER_ELSI_Msk) != 0U) && ((ier & UART_IER_AUCLR_Msk) == 0U)) {
+        neon_irq_restore(primask);
+        return NEON_INVALID_PARAM;
     }
     huart->instance->IER_DLM = ier;
     neon_irq_restore(primask);

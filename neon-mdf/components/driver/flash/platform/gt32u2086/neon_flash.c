@@ -135,7 +135,7 @@ NEON_RAMFUNC neon_status_t neon_flash_configure_timing_for_clock(uint32_t sysclk
         return status;
     }
 
-    /* Apply TRM Table 4-7 defaults from SRAM literal pool (zero Flash .rodata fetches):
+    /* Apply TRM Table 4-11 defaults from SRAM literal pool (zero Flash .rodata fetches):
      * SET0 profile for <= 20 MHz, SET1 profile for > 20..60 MHz. */
     if (sysclk_hz <= FLASH_CLOCK_LOW_MAX_HZ) {
         FLASH_CTRL->SET0_RD_TIMING = 0x00002224UL;

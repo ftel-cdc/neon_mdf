@@ -89,7 +89,7 @@ typedef enum {
 } neon_qspi_slave_select_t;
 
 typedef enum {
-    /* TRM Table 7-5: CFG.DDR encoding (0b10 is reserved). */
+    /* TRM Table 7-6: CFG.DDR encoding (0b10 is reserved). */
     NEON_QSPI_DDR_NONE = 0,
     NEON_QSPI_DDR_DATA_ONLY = 1,
     NEON_QSPI_DDR_ALL = 3,

@@ -48,7 +48,7 @@ extern "C" {
 #endif
 
 /* 1-based DMA peripheral selector IDs for neon_dma_transfer_t.peripheral_slot
- * (CHn_PERIPHERAL_CONFIG.{RD,WR}_PERIPH_NUM; TRM §5.4.4 & Table 8-6).
+ * (CHn_PERIPHERAL_CONFIG.{RD,WR}_PERIPH_NUM; TRM §5.4.4 & Table 8-8).
  * Same selector ID applies to both TX and RX: UART0-UART2 on DMA0, UART3-UART4 on DMA1. */
 #define NEON_UART0_DMA_PERIPHERAL_ID 2U
 #define NEON_UART1_DMA_PERIPHERAL_ID 3U
@@ -142,7 +142,10 @@ typedef uint32_t neon_uart_interrupt_t;
 #define NEON_UART_INTERRUPT_RX_READY ((1U << 0))
 #define NEON_UART_INTERRUPT_TX_FULL ((1U << 1))
 #define NEON_UART_INTERRUPT_LINE_ERROR ((1U << 2))
-/* Logical policy flags: AUTO clears IER.AUCLR, MANUAL sets it on GT32U2086. */
+/* Logical policy flags: AUTO clears IER.AUCLR, MANUAL sets it on GT32U2086.
+ * TRM §8.4.10 CAUTION: NEON_UART_INTERRUPT_LINE_ERROR (IER.ELSI) requires
+ * NEON_UART_INTERRUPT_MANUAL_CLEAR (IER.AUCLR=1); otherwise line-status/break
+ * interrupts remain level-asserted until the next start bit. */
 #define NEON_UART_INTERRUPT_AUTO_CLEAR ((1U << 4))
 #define NEON_UART_INTERRUPT_MANUAL_CLEAR ((1U << 5))
 /* Modem status (EDSSI) is excluded because modem signals are unbonded on GT32U2086. */
@@ -154,7 +157,7 @@ typedef enum {
     NEON_UART_INTERRUPT_ID_TX_FULL = 1,
     NEON_UART_INTERRUPT_ID_RX_READY = 2,
     NEON_UART_INTERRUPT_ID_LINE_ERROR = 3,
-    /* GT32U2086 TRM Table 8-5 / IIR: INTID=4 is Break Detected (no RX timeout IRQ). */
+    /* GT32U2086 TRM Table 8-7 / IIR: INTID=4 is Break Detected (no RX timeout IRQ). */
     NEON_UART_INTERRUPT_ID_BREAK = 4,
     NEON_UART_INTERRUPT_ID_DMA_TX_DONE = 5,
     NEON_UART_INTERRUPT_ID_DMA_RX_DONE = 6,

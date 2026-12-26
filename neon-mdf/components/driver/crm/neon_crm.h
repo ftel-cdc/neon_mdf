@@ -56,8 +56,8 @@ typedef enum {
 typedef struct {
     neon_crm_pll_state_t pll_state;
     neon_field8_t pll_output_divider; /* Raw OD field (0..3): output divisor is 2^OD (1, 2, 4, or 8). */
-    neon_field8_t pllm_divider;       /* Direct PLL M feedback divider (1..63 when PLL active). */
-    neon_field8_t plln_divider;       /* Direct PLL N reference divider (1..63 when PLL active). */
+    neon_field8_t pllm_divider;       /* Direct PLL M feedback divider (2..63; VCO Fin*M/N must be 80..120 MHz). */
+    neon_field8_t plln_divider;       /* Direct PLL N reference divider (1..63; PFD Fin/N must be 4..16 MHz). */
     neon_field8_t pll_bypass;         /* 0: Fout = Fin * M / N / 2^OD; 1: Fout = Fin / N. */
     neon_field16_t pll_lock_count;    /* Raw PLL_CTRL.COUNT field (used when pll_lock_type == LOCK_COUNT). */
     neon_crm_pll_lock_type_t pll_lock_type;

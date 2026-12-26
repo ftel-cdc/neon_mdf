@@ -2,7 +2,7 @@
  * @file neon_crc.h
  * @brief Public declarations for the GT32U2086 hardware CRC-8 driver.
  * @details
- * **Hardware Algorithm Parameters (TRM Table 15-3, p. 446):**
+ * **Hardware Algorithm Parameters (TRM Table 15-3, p. 506):**
  * The GT32U2086 CRC accelerator strictly implements **CRC-8** with fixed parameters:
  * - Width: 8 bits
  * - Polynomial: programmable 8-bit `GEN_POLY.VALUE` (without the `x^8` term)

@@ -9931,7 +9931,7 @@ Reference: dti_trng_ug_rev1p0.pdf</description>
       <registers>
         <register>
           <name>REC</name>
-          <description>Random Engine Control Register bit[0] EN | bit[1] MODE</description>
+          <description>RNG Engine Control Register bit[0] EN | bit[1] MODE</description>
           <addressOffset>0x0</addressOffset>
           <size>32</size>
           <access>read-write</access>
@@ -10049,7 +10049,7 @@ Reference: dti_trng_ug_rev1p0.pdf</description>
         </register>
         <register>
           <name>DAT</name>
-          <description>Random Data Register bit[31:0] RNUM</description>
+          <description>RNG Data Register bit[31:0] RNUM</description>
           <addressOffset>0x1C</addressOffset>
           <size>32</size>
           <access>read-only</access>
@@ -10065,7 +10065,7 @@ Reference: dti_trng_ug_rev1p0.pdf</description>
         </register>
         <register>
           <name>VLD</name>
-          <description>Random Data Valid Register bit[0] RNUM</description>
+          <description>RNG Data Valid Register bit[0] RNUM</description>
           <addressOffset>0x20</addressOffset>
           <size>32</size>
           <access>read-only</access>
@@ -11212,7 +11212,7 @@ SPI0 : 0x440C0000 - 0x440CFFFF (64 KB)</description>
         </register>
         <register>
           <name>CONFCMD</name>
-          <description>Extended DDR command configuration; unused in legacy SPI mode</description>
+          <description>SPI Extended Command Configuration; unused in legacy SPI mode</description>
           <addressOffset>0x8</addressOffset>
           <size>32</size>
           <access>read-write</access>
@@ -11618,7 +11618,7 @@ SPI0 : 0x440C0000 - 0x440CFFFF (64 KB)</description>
             </field>
             <field>
               <name>MAX_BURST_LEN</name>
-              <description>Singles-per-burst code: 0/1/2/3 correspond to 2/4/8/16</description>
+              <description>Singles-per-burst code: 0=2, 1=4, 2=8, 3=16 (do not use; FIFO depth is 8)</description>
               <bitOffset>1</bitOffset>
               <bitWidth>2</bitWidth>
             </field>
@@ -11664,7 +11664,7 @@ SPI0 : 0x440C0000 - 0x440CFFFF (64 KB)</description>
             </field>
             <field>
               <name>MAX_BURST_LEN</name>
-              <description>Singles-per-burst code: 0/1/2/3 correspond to 2/4/8/16</description>
+              <description>Singles-per-burst code: 0=2, 1=4, 2=8, 3=16 (do not use; FIFO depth is 8)</description>
               <bitOffset>1</bitOffset>
               <bitWidth>2</bitWidth>
             </field>
@@ -13361,7 +13361,7 @@ Offsets follow CSR_CRM_gt32u2086_v2_ea.xlsx as implemented by the VP.</descripti
             </field>
             <field>
               <name>LKEN</name>
-              <description>Enable lock detector</description>
+              <description>Forces PLL lock signal to 1; keep clear</description>
               <bitOffset>2</bitOffset>
               <bitWidth>1</bitWidth>
             </field>
@@ -13995,7 +13995,7 @@ Offsets follow CSR_CRM_gt32u2086_v2_ea.xlsx as implemented by the VP.</descripti
         </register>
         <register>
           <name>SW_RESET_REQ</name>
-          <description>Latched reset requests</description>
+          <description>CRM Reset Source</description>
           <addressOffset>0x54</addressOffset>
           <size>32</size>
           <access>read-only</access>
@@ -14283,7 +14283,7 @@ Separate TX/RX DMA controls and latched interrupt status.</description>
           <fields>
             <field>
               <name>BYTE_COUNT</name>
-              <description>Number of bytes transmitted/received in the transaction; hardware encoding range 0..255</description>
+              <description>Number of bytes transmitted/received in the transaction (1..255; do not program 0)</description>
               <bitOffset>0</bitOffset>
               <bitWidth>8</bitWidth>
             </field>
@@ -15401,19 +15401,19 @@ SPI1 : 0x50090000 - 0x5009FFFF (64 KB)</description>
           <fields>
             <field>
               <name>SAMPCLK_LOW</name>
-              <description>Sample clock low time</description>
+              <description>Sample clock low time (12..255 cycles)</description>
               <bitOffset>8</bitOffset>
               <bitWidth>8</bitWidth>
             </field>
             <field>
               <name>SAMPCLK_HIGH</name>
-              <description>Sample clock high time</description>
+              <description>Sample clock high time (4..255 cycles)</description>
               <bitOffset>16</bitOffset>
               <bitWidth>8</bitWidth>
             </field>
             <field>
               <name>SETUP_WAIT</name>
-              <description>Setup wait time</description>
+              <description>Setup wait time (32..255 cycles)</description>
               <bitOffset>24</bitOffset>
               <bitWidth>8</bitWidth>
             </field>
@@ -15429,7 +15429,7 @@ SPI1 : 0x50090000 - 0x5009FFFF (64 KB)</description>
           <fields>
             <field>
               <name>SAMPLE_COUNT</name>
-              <description>Number of samples</description>
+              <description>Number of samples (1..16; 0 and 17..31 reserved)</description>
               <bitOffset>0</bitOffset>
               <bitWidth>5</bitWidth>
             </field>
@@ -15908,7 +15908,7 @@ Reference: dti_rtc_ug_rev1p0.pdf</description>
         </register>
         <register>
           <name>ALAR0</name>
-          <description>Alarm 0 duration register bit[15:0] ALARM_TIME</description>
+          <description>RTC Alarm Active Time register bit[15:0] ALARM_TIME</description>
           <addressOffset>0x14</addressOffset>
           <size>32</size>
           <access>read-write</access>
@@ -16006,7 +16006,7 @@ Reference: dti_rtc_ug_rev1p0.pdf</description>
         </register>
         <register>
           <name>INTR_INS0</name>
-          <description>Event interrupt channel 0 register bit[7:0] INT_SECOND | bit[15:8] INT_MINUTE | bit[23:16] INT_HOUR | bit[24] INTERRUPT_EN</description>
+          <description>Event interrupt channel 0 register bit[7:0] INT_SECOND | bit[15:8] INT_MINUTE | bit[23:16] INT_HOUR | bit[24] INT_EN</description>
           <addressOffset>0x20</addressOffset>
           <size>32</size>
           <access>read-write</access>
@@ -16031,7 +16031,7 @@ Reference: dti_rtc_ug_rev1p0.pdf</description>
               <bitWidth>8</bitWidth>
             </field>
             <field>
-              <name>INTERRUPT_EN</name>
+              <name>INT_EN</name>
               <description>Event interrupt enable</description>
               <bitOffset>24</bitOffset>
               <bitWidth>1</bitWidth>
@@ -16040,7 +16040,7 @@ Reference: dti_rtc_ug_rev1p0.pdf</description>
         </register>
         <register>
           <name>INTR_INS1</name>
-          <description>Event interrupt channel 1 register bit[7:0] INT_SECOND | bit[15:8] INT_MINUTE | bit[23:16] INT_HOUR | bit[24] INTERRUPT_EN</description>
+          <description>Event interrupt channel 1 register bit[7:0] INT_SECOND | bit[15:8] INT_MINUTE | bit[23:16] INT_HOUR | bit[24] INT_EN</description>
           <addressOffset>0x24</addressOffset>
           <size>32</size>
           <access>read-write</access>
@@ -16065,7 +16065,7 @@ Reference: dti_rtc_ug_rev1p0.pdf</description>
               <bitWidth>8</bitWidth>
             </field>
             <field>
-              <name>INTERRUPT_EN</name>
+              <name>INT_EN</name>
               <description>Event interrupt enable</description>
               <bitOffset>24</bitOffset>
               <bitWidth>1</bitWidth>

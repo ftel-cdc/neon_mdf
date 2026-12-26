@@ -40,7 +40,7 @@ typedef struct {
 } neon_syscsr_version_t;
 
 /**
- * @brief 3-bit boot mode decoded from STATUS {MODE_1, MODE_0, BOOT} (TRM Table 3-9).
+ * @brief 3-bit boot mode decoded from STATUS {MODE_1, MODE_0, BOOT} (TRM Table 3-12).
  */
 typedef enum {
     NEON_SYSCSR_BOOT_MODE_NORMAL = 0U,
@@ -105,7 +105,7 @@ neon_status_t neon_syscsr_get_version(neon_syscsr_version_t *version);
 neon_status_t neon_syscsr_get_boot_config(neon_syscsr_boot_config_t *config);
 
 /**
- * @brief Read decoded 3-bit boot mode {MODE_1, MODE_0, BOOT} (TRM Table 3-9).
+ * @brief Read decoded 3-bit boot mode {MODE_1, MODE_0, BOOT} (TRM Table 3-12).
  * @return Decoded boot mode code.
  */
 neon_syscsr_boot_mode_t neon_syscsr_get_boot_mode(void);
@@ -152,7 +152,7 @@ neon_status_t neon_syscsr_set_wic_request(uint8_t enable);
 neon_status_t neon_syscsr_set_sleep_hold(uint8_t hold);
 
 /**
- * @brief Enter Standby via WIC handshake (WICENREQ/WICENACK) and WFI (TRM §3.4.11, §3.4.15).
+ * @brief Enter Standby via WIC handshake (WICENREQ/WICENACK) and WFI (TRM §3.4.13, §3.4.17).
  * @param[in] wic_timeout_polls Polling budget while waiting for WICENACK; 0 checks once.
  * @return NEON_OK after waking from Standby, or NEON_TIMEOUT if WICENACK did not assert.
  * @details
@@ -185,6 +185,7 @@ neon_status_t neon_syscsr_get_gpio_coarse_drive(GPIO_TypeDef *gpio, uint32_t pin
 
 /**
  * @brief Select or deselect the SYS_CTRL.JTAGMUX_SEL debug path.
+ * @note TRM §3.4.10 / SYS_CTRL (p. 138): keep the reset value in normal operation.
  * @param[in] enable 1 to enable JTAG mux selection, 0 to clear.
  * @return NEON_OK on success, NEON_LOCKED if blocked by hardware, or NEON_INVALID_PARAM.
  */

@@ -16,6 +16,10 @@
 *                                        DEFINES AND MACROS
 ==================================================================================================*/
 #define TIM_INSTANCE_COUNT 10U
+#define TIM_CTRL_FIELDS_MASK                                                                                           \
+    (TIM_CTRL_CH0_TIMER_MODE_Msk | TIM_CTRL_CH0_DIRECTION_Msk | TIM_CTRL_CH0_UPDATE_DIS_Msk |                          \
+     TIM_CTRL_CH0_AUTO_RELOAD_Msk | TIM_CTRL_CH0_CC1_EN_Msk | TIM_CTRL_CH0_CC2_EN_Msk | TIM_CTRL_CH0_CC3_EN_Msk |      \
+     TIM_CTRL_CH0_CC4_EN_Msk | TIM_CTRL_CH0_ONE_PULSE_Msk | TIM_CTRL_CH0_CENTER_ALIGN_Msk)
 
 /* Verify 1:1 bit alignment between public interrupt/flag masks and hardware INTR_EN/STT bits. */
 _Static_assert(NEON_TIM_INTERRUPT_UPDATE == TIM_INTR_EN_CH0_UP_INTR_EN_Msk, "TIM UPDATE IRQ bit mismatch");
@@ -122,17 +126,19 @@ neon_status_t neon_tim_init(TIM_TypeDef *instance, uint8_t channel, const neon_t
 
     volatile uint32_t *control = gt32u2086_tim_ctrl_reg(instance, channel);
     uint32_t primask = neon_irq_save();
-    *control = 0U;
+    uint32_t reserved = *control & ~TIM_CTRL_FIELDS_MASK;
+    *control = reserved;
     *gt32u2086_tim_intr_reg(instance, channel) = 0U;
     *gt32u2086_tim_prsc_reg(instance, channel) = init->prescaler;
     *gt32u2086_tim_chl_reg(instance, channel) = init->auto_reload;
     for (uint8_t cc = NEON_TIM_COMPARE_1; cc <= NEON_TIM_COMPARE_4; ++cc) {
         *gt32u2086_tim_ccr_reg(instance, channel, cc) = 0xFFFFFFFFU;
     }
-    *control = control_value;
+    *control = reserved | (control_value & TIM_CTRL_FIELDS_MASK);
     *gt32u2086_tim_intr_reg(instance, channel) = init->interrupts & NEON_TIM_INTERRUPT_ALL;
     if (init->mode == NEON_TIM_MODE_NORMAL) {
-        *control = control_value | ((uint32_t)NEON_TIM_MODE_NORMAL << TIM_CTRL_CH0_TIMER_MODE_Pos);
+        *control = reserved | ((control_value | ((uint32_t)NEON_TIM_MODE_NORMAL << TIM_CTRL_CH0_TIMER_MODE_Pos)) &
+                               TIM_CTRL_FIELDS_MASK);
     }
     neon_irq_restore(primask);
     return NEON_OK;
@@ -152,7 +158,7 @@ neon_status_t neon_tim_deinit(TIM_TypeDef *instance, uint8_t channel) {
     if (gt32u2086_tim_is_clock_ready(desc->crm_peripheral) != 0U) {
         uint32_t primask = neon_irq_save();
         *gt32u2086_tim_intr_reg(instance, channel) = 0U;
-        *gt32u2086_tim_ctrl_reg(instance, channel) = 0U;
+        *gt32u2086_tim_ctrl_reg(instance, channel) &= ~TIM_CTRL_FIELDS_MASK;
         *gt32u2086_tim_prsc_reg(instance, channel) = 0U;
         *gt32u2086_tim_chl_reg(instance, channel) = 0U;
         for (uint8_t cc = NEON_TIM_COMPARE_1; cc <= NEON_TIM_COMPARE_4; ++cc) {

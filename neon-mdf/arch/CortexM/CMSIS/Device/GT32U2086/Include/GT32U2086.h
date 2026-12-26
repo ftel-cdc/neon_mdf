@@ -488,15 +488,15 @@ typedef struct {
  * Reference: dti_trng_ug_rev1p0.pdf
  */
 typedef struct {
-  __IO uint32_t REC;              /*!< offset 0x00, Random Engine Control Register bit[0] EN | bit[1] MODE */
+  __IO uint32_t REC;              /*!< offset 0x00, RNG Engine Control Register bit[0] EN | bit[1] MODE */
   __IO uint32_t TREG;             /*!< offset 0x04, Timing Register bit[9:0] TWARM                 */
   __IO uint32_t LFSR0;            /*!< offset 0x08, LFSR Test Register 0 (6-bit) bit[5:0] LEN      */
   __IO uint32_t LFSR1;            /*!< offset 0x0C, LFSR Test Register 1 (7-bit) bit[6:0] LEN      */
   __IO uint32_t LFSR2;            /*!< offset 0x10, LFSR Test Register 2 (9-bit) bit[8:0] LEN      */
   __IO uint32_t LFSR3;            /*!< offset 0x14, LFSR Test Register 3 (10-bit) bit[9:0] LEN     */
   __IO uint32_t LFSR4;            /*!< offset 0x18, LFSR Test Register 4 (32-bit) bit[31:0] LEN    */
-  __I  uint32_t DAT;              /*!< offset 0x1C, Random Data Register bit[31:0] RNUM            */
-  __I  uint32_t VLD;              /*!< offset 0x20, Random Data Valid Register bit[0] RNUM         */
+  __I  uint32_t DAT;              /*!< offset 0x1C, RNG Data Register bit[31:0] RNUM               */
+  __I  uint32_t VLD;              /*!< offset 0x20, RNG Data Valid Register bit[0] RNUM            */
   __I  uint32_t LFSRSTT;          /*!< offset 0x24, LFSR Test Status Register bit[0] DONE | bit[5:1] ERROR */
 } RNG_TypeDef;
 
@@ -570,7 +570,7 @@ typedef struct {
 typedef struct {
   __IO uint32_t TX;               /*!< offset 0x00, Transmit Register bit[31:0] DATA               */
   __IO uint32_t CTRL;             /*!< offset 0x04, SPI Control Register bit[1:0] SPI_MODE | bit[2] CPOL | bit[3] CPHA | bit[4] LSB | bit[5] INT_EN | bit[6] SS_MODE | bit[7] SS_FORCE | bit[8] SS_LONG | bit[9] DMA_ENABLE */
-  __IO uint32_t CONFCMD;          /*!< offset 0x08, Extended DDR command configuration; unused in legacy SPI mode */
+  __IO uint32_t CONFCMD;          /*!< offset 0x08, SPI Extended Command Configuration; unused in legacy SPI mode */
   __IO uint32_t DLR;              /*!< offset 0x0C, Extended-mode data length register             */
   __IO uint32_t AR;               /*!< offset 0x10, Extended-mode command address register         */
   __IO uint32_t ABR;              /*!< offset 0x14, Extended-mode alternate-byte register          */
@@ -691,7 +691,7 @@ typedef struct {
   __IO uint32_t SW_RST_N_2;       /*!< offset 0x48, Peripheral reset group 2                       */
   __IO uint32_t CPU_DEBUG;        /*!< offset 0x4C, CPU debug reset control                        */
   __IO uint32_t SYSTEM_CLK_SW;    /*!< offset 0x50, System clock reset control                     */
-  __I  uint32_t SW_RESET_REQ;     /*!< offset 0x54, Latched reset requests                         */
+  __I  uint32_t SW_RESET_REQ;     /*!< offset 0x54, CRM Reset Source                               */
   __IO uint32_t CRM;              /*!< offset 0x58, CRM interrupt register                         */
 } CRM_TypeDef;
 
@@ -776,11 +776,11 @@ typedef struct {
   __IO uint32_t TIMECFG;          /*!< offset 0x08, Time configuration register bit[6:0] SECOND | bit[13:7] MINUTE | bit[19:14] HOUR */
   __IO uint32_t DATECFG;          /*!< offset 0x0C, Date configuration register bit[5:0] DATE | bit[10:6] MONTH | bit[26:11] YEAR */
   __IO uint32_t CPSR;             /*!< offset 0x10, Counter prescaler register bit[25:0] DIV | bit[29:26] DLF_VALUE | bit[30] DLF_EN | bit[31] RTC_EN */
-  __IO uint32_t ALAR0;            /*!< offset 0x14, Alarm 0 duration register bit[15:0] ALARM_TIME */
+  __IO uint32_t ALAR0;            /*!< offset 0x14, RTC Alarm Active Time register bit[15:0] ALARM_TIME */
   __IO uint32_t ALAR1_INS0;       /*!< offset 0x18, Alarm 1 channel 0 register bit[6:0] ALARM_SECOND | bit[13:7] ALARM_MINUTE | bit[19:14] ALARM_HOUR | bit[20] ALARM_EN | bit[21] ALARM_ON */
   __IO uint32_t ALAR1_INS1;       /*!< offset 0x1C, Alarm 1 channel 1 register bit[6:0] ALARM_SECOND | bit[13:7] ALARM_MINUTE | bit[19:14] ALARM_HOUR | bit[20] ALARM_EN | bit[21] ALARM_ON */
-  __IO uint32_t INTR_INS0;        /*!< offset 0x20, Event interrupt channel 0 register bit[7:0] INT_SECOND | bit[15:8] INT_MINUTE | bit[23:16] INT_HOUR | bit[24] INTERRUPT_EN */
-  __IO uint32_t INTR_INS1;        /*!< offset 0x24, Event interrupt channel 1 register bit[7:0] INT_SECOND | bit[15:8] INT_MINUTE | bit[23:16] INT_HOUR | bit[24] INTERRUPT_EN */
+  __IO uint32_t INTR_INS0;        /*!< offset 0x20, Event interrupt channel 0 register bit[7:0] INT_SECOND | bit[15:8] INT_MINUTE | bit[23:16] INT_HOUR | bit[24] INT_EN */
+  __IO uint32_t INTR_INS1;        /*!< offset 0x24, Event interrupt channel 1 register bit[7:0] INT_SECOND | bit[15:8] INT_MINUTE | bit[23:16] INT_HOUR | bit[24] INT_EN */
   __IO uint32_t CSTW;             /*!< offset 0x28, Control stopwatch register bit[0] ENABLE | bit[1] AUTO_SAVE */
   __IO uint32_t RSTW;             /*!< offset 0x2C, Reset stopwatch register bit[0] RESET          */
   __IO uint32_t CTSTW;            /*!< offset 0x30, Capture stopwatch register bit[0] CAPTURE      */
@@ -5346,7 +5346,7 @@ typedef struct {
 #define SPI_CTRL_RX_ENABLE_Pos             (0U)  /*!< Enable the DMA RX channel */
 #define SPI_CTRL_RX_ENABLE_Msk             (0x1UL << SPI_CTRL_RX_ENABLE_Pos)
 #define SPI_CTRL_RX_ENABLE                 SPI_CTRL_RX_ENABLE_Msk
-#define SPI_CTRL_RX_MAX_BURST_LEN_Pos      (1U)  /*!< Singles-per-burst code: 0/1/2/3 correspond to 2/4/8/16 */
+#define SPI_CTRL_RX_MAX_BURST_LEN_Pos      (1U)  /*!< Singles-per-burst code: 0=2, 1=4, 2=8, 3=16 (do not use; FIFO depth is 8) */
 #define SPI_CTRL_RX_MAX_BURST_LEN_Msk      (0x3UL << SPI_CTRL_RX_MAX_BURST_LEN_Pos)
 #define SPI_CTRL_RX_MAX_BURST_LEN          SPI_CTRL_RX_MAX_BURST_LEN_Msk
 #define SPI_CTRL_RX_BURST_MODE_Pos         (3U)  /*!< 0=SINGLE only, 1=BURST */
@@ -5366,7 +5366,7 @@ typedef struct {
 #define SPI_CTRL_TX_ENABLE_Pos             (0U)  /*!< Enable the DMA TX channel */
 #define SPI_CTRL_TX_ENABLE_Msk             (0x1UL << SPI_CTRL_TX_ENABLE_Pos)
 #define SPI_CTRL_TX_ENABLE                 SPI_CTRL_TX_ENABLE_Msk
-#define SPI_CTRL_TX_MAX_BURST_LEN_Pos      (1U)  /*!< Singles-per-burst code: 0/1/2/3 correspond to 2/4/8/16 */
+#define SPI_CTRL_TX_MAX_BURST_LEN_Pos      (1U)  /*!< Singles-per-burst code: 0=2, 1=4, 2=8, 3=16 (do not use; FIFO depth is 8) */
 #define SPI_CTRL_TX_MAX_BURST_LEN_Msk      (0x3UL << SPI_CTRL_TX_MAX_BURST_LEN_Pos)
 #define SPI_CTRL_TX_MAX_BURST_LEN          SPI_CTRL_TX_MAX_BURST_LEN_Msk
 #define SPI_CTRL_TX_BURST_MODE_Pos         (3U)  /*!< 0=SINGLE only, 1=BURST */
@@ -5968,7 +5968,7 @@ typedef struct {
 #define CRM_PLL_CTRL_BYPASS_Pos                   (1U)  /*!< Bypass PLL */
 #define CRM_PLL_CTRL_BYPASS_Msk                   (0x1UL << CRM_PLL_CTRL_BYPASS_Pos)
 #define CRM_PLL_CTRL_BYPASS                       CRM_PLL_CTRL_BYPASS_Msk
-#define CRM_PLL_CTRL_LKEN_Pos                     (2U)  /*!< Enable lock detector */
+#define CRM_PLL_CTRL_LKEN_Pos                     (2U)  /*!< Forces PLL lock signal to 1; keep clear */
 #define CRM_PLL_CTRL_LKEN_Msk                     (0x1UL << CRM_PLL_CTRL_LKEN_Pos)
 #define CRM_PLL_CTRL_LKEN                         CRM_PLL_CTRL_LKEN_Msk
 #define CRM_PLL_CTRL_LOCK_TYPE_Pos                (3U)  /*!< Lock type */
@@ -6325,7 +6325,7 @@ typedef struct {
 #define I2C_IRDR_RX_DATA                     I2C_IRDR_RX_DATA_Msk
 
 /* Bit definitions for I2C_IBCR */
-#define I2C_IBCR_BYTE_COUNT_Pos              (0U)  /*!< Number of bytes transmitted/received in the transaction; hardware encoding range 0..255 */
+#define I2C_IBCR_BYTE_COUNT_Pos              (0U)  /*!< Number of bytes transmitted/received in the transaction (1..255; do not program 0) */
 #define I2C_IBCR_BYTE_COUNT_Msk              (0xFFUL << I2C_IBCR_BYTE_COUNT_Pos)
 #define I2C_IBCR_BYTE_COUNT                  I2C_IBCR_BYTE_COUNT_Msk
 
@@ -6777,18 +6777,18 @@ typedef struct {
 #define ADC_DATA_VALUE                     ADC_DATA_VALUE_Msk
 
 /* Bit definitions for ADC_TIMING */
-#define ADC_TIMING_SAMPCLK_LOW_Pos         (8U)  /*!< Sample clock low time */
+#define ADC_TIMING_SAMPCLK_LOW_Pos         (8U)  /*!< Sample clock low time (12..255 cycles) */
 #define ADC_TIMING_SAMPCLK_LOW_Msk         (0xFFUL << ADC_TIMING_SAMPCLK_LOW_Pos)
 #define ADC_TIMING_SAMPCLK_LOW             ADC_TIMING_SAMPCLK_LOW_Msk
-#define ADC_TIMING_SAMPCLK_HIGH_Pos        (16U)  /*!< Sample clock high time */
+#define ADC_TIMING_SAMPCLK_HIGH_Pos        (16U)  /*!< Sample clock high time (4..255 cycles) */
 #define ADC_TIMING_SAMPCLK_HIGH_Msk        (0xFFUL << ADC_TIMING_SAMPCLK_HIGH_Pos)
 #define ADC_TIMING_SAMPCLK_HIGH            ADC_TIMING_SAMPCLK_HIGH_Msk
-#define ADC_TIMING_SETUP_WAIT_Pos          (24U)  /*!< Setup wait time */
+#define ADC_TIMING_SETUP_WAIT_Pos          (24U)  /*!< Setup wait time (32..255 cycles) */
 #define ADC_TIMING_SETUP_WAIT_Msk          (0xFFUL << ADC_TIMING_SETUP_WAIT_Pos)
 #define ADC_TIMING_SETUP_WAIT              ADC_TIMING_SETUP_WAIT_Msk
 
 /* Bit definitions for ADC_SAMPLE_CFG */
-#define ADC_SAMPLE_CFG_SAMPLE_COUNT_Pos    (0U)  /*!< Number of samples */
+#define ADC_SAMPLE_CFG_SAMPLE_COUNT_Pos    (0U)  /*!< Number of samples (1..16; 0 and 17..31 reserved) */
 #define ADC_SAMPLE_CFG_SAMPLE_COUNT_Msk    (0x1FUL << ADC_SAMPLE_CFG_SAMPLE_COUNT_Pos)
 #define ADC_SAMPLE_CFG_SAMPLE_COUNT        ADC_SAMPLE_CFG_SAMPLE_COUNT_Msk
 
@@ -6985,9 +6985,9 @@ typedef struct {
 #define RTC_INTR_INS0_INT_HOUR_Pos         (16U)  /*!< Event interrupt hours */
 #define RTC_INTR_INS0_INT_HOUR_Msk         (0xFFUL << RTC_INTR_INS0_INT_HOUR_Pos)
 #define RTC_INTR_INS0_INT_HOUR             RTC_INTR_INS0_INT_HOUR_Msk
-#define RTC_INTR_INS0_INTERRUPT_EN_Pos     (24U)  /*!< Event interrupt enable */
-#define RTC_INTR_INS0_INTERRUPT_EN_Msk     (0x1UL << RTC_INTR_INS0_INTERRUPT_EN_Pos)
-#define RTC_INTR_INS0_INTERRUPT_EN         RTC_INTR_INS0_INTERRUPT_EN_Msk
+#define RTC_INTR_INS0_INT_EN_Pos           (24U)  /*!< Event interrupt enable */
+#define RTC_INTR_INS0_INT_EN_Msk           (0x1UL << RTC_INTR_INS0_INT_EN_Pos)
+#define RTC_INTR_INS0_INT_EN               RTC_INTR_INS0_INT_EN_Msk
 
 /* Bit definitions for RTC_INTR_INS1 */
 #define RTC_INTR_INS1_INT_SECOND_Pos       (0U)  /*!< Event interrupt seconds */
@@ -6999,9 +6999,9 @@ typedef struct {
 #define RTC_INTR_INS1_INT_HOUR_Pos         (16U)  /*!< Event interrupt hours */
 #define RTC_INTR_INS1_INT_HOUR_Msk         (0xFFUL << RTC_INTR_INS1_INT_HOUR_Pos)
 #define RTC_INTR_INS1_INT_HOUR             RTC_INTR_INS1_INT_HOUR_Msk
-#define RTC_INTR_INS1_INTERRUPT_EN_Pos     (24U)  /*!< Event interrupt enable */
-#define RTC_INTR_INS1_INTERRUPT_EN_Msk     (0x1UL << RTC_INTR_INS1_INTERRUPT_EN_Pos)
-#define RTC_INTR_INS1_INTERRUPT_EN         RTC_INTR_INS1_INTERRUPT_EN_Msk
+#define RTC_INTR_INS1_INT_EN_Pos           (24U)  /*!< Event interrupt enable */
+#define RTC_INTR_INS1_INT_EN_Msk           (0x1UL << RTC_INTR_INS1_INT_EN_Pos)
+#define RTC_INTR_INS1_INT_EN               RTC_INTR_INS1_INT_EN_Msk
 
 /* Bit definitions for RTC_CSTW */
 #define RTC_CSTW_ENABLE_Pos                (0U)  /*!< Stopwatch enable */

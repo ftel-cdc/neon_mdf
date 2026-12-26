@@ -32,7 +32,7 @@ extern "C" {
 #define NEON_I2C0 I2C0
 #endif
 #define NEON_I2C_FIFO_DEPTH 32U
-/* TRM §17.4.3 / §17.4.10: valid IBCR byte counts are 1..255 (never write 0). */
+/* TRM §17.4.3 / §17.4.11: valid IBCR byte counts are 1..255 (never write 0). */
 #define NEON_I2C_MAX_TRANSFER_SIZE 255U
 
 /* 1-based DMA1 peripheral selector ID for neon_dma_transfer_t.peripheral_slot
@@ -182,7 +182,7 @@ typedef uint32_t neon_i2c_interrupt_t;
 
 typedef struct {
     /* Raw i2c_clk counts. scl_high_count excludes input synchronization/filter latency.
-     * In High-Speed mode, scl_*_count_high_speed holds the master-code phase counts (TRM pp. 514-515). */
+     * In High-Speed mode, scl_*_count_high_speed holds the master-code phase counts (TRM pp. 583-584). */
     neon_field16_t scl_low_count;
     neon_field16_t scl_high_count;
     neon_field16_t scl_low_count_high_speed;
@@ -504,7 +504,7 @@ neon_status_t neon_i2c_is_dma_complete(const neon_i2c_handle_t *hi2c, neon_i2c_d
  * @param[in] prefix_size Number of prefix bytes (0..NEON_I2C_FIFO_DEPTH; must be 0 for RX).
  * @param[in] dma_config DMA request configuration (total_bytes + prefix_size <= 255).
  * @return NEON_OK on success, or an error code.
- * @details TRM §17.4.10 sequence:
+ * @details TRM §17.4.11 / Table 17-8 sequence:
  * 1. Call neon_i2c_prepare_dma_transfer() (leaves IDTR/IDRR.ENABLE = 0).
  * 2. Configure and start the DMA1 channel (peripheral_slot = NEON_I2C0_DMA_PERIPHERAL_ID).
  * 3. Call neon_i2c_enable_dma_request() to arm IDTR/IDRR.ENABLE = 1.
@@ -515,7 +515,7 @@ neon_status_t neon_i2c_prepare_dma_transfer(neon_i2c_handle_t *hi2c, uint16_t de
                                             uint32_t prefix_size, const neon_i2c_dma_config_t *dma_config);
 
 /**
- * @brief Arm IDTR.ENABLE or IDRR.ENABLE after the DMA1 channel has been started (TRM §17.4.10).
+ * @brief Arm IDTR.ENABLE or IDRR.ENABLE after the DMA1 channel has been started (TRM §17.4.11).
  * @param[in,out] hi2c Configured I2C handle prepared with neon_i2c_prepare_dma_transfer().
  * @param[in] direction TX or RX DMA direction.
  * @return NEON_OK on success, NEON_BUSY, or an error code.

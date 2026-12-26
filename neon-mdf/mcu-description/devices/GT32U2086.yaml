@@ -3405,7 +3405,7 @@ peripherals:
         size: 32
         access: rw
         reset: 0x00000000
-        description: "Random Engine Control Register bit[0] EN | bit[1] MODE"
+        description: "RNG Engine Control Register bit[0] EN | bit[1] MODE"
         fields:
           - {name: EN,   bit_offset: 0, bit_width: 1, description: "Enable random engine"}
           - {name: MODE, bit_offset: 1, bit_width: 1, description: "0=normal TRNG mode, 1=LFSR test mode"}
@@ -3462,7 +3462,7 @@ peripherals:
         size: 32
         access: ro
         reset: 0x00000000
-        description: "Random Data Register bit[31:0] RNUM"
+        description: "RNG Data Register bit[31:0] RNUM"
         fields:
           - {name: RNUM, bit_offset: 0, bit_width: 32, description: "32-bit random output word"}
       - name: VLD
@@ -3470,7 +3470,7 @@ peripherals:
         size: 32
         access: ro
         reset: 0x00000000
-        description: "Random Data Valid Register bit[0] RNUM"
+        description: "RNG Data Valid Register bit[0] RNUM"
         fields:
           - {name: RNUM, bit_offset: 0, bit_width: 1, description: "Random data valid flag"}
       - name: LFSRSTT
@@ -3939,7 +3939,7 @@ peripherals:
         size: 32
         access: rw
         reset: 0x00A0D800
-        description: "Extended DDR command configuration; unused in legacy SPI mode"
+        description: "SPI Extended Command Configuration; unused in legacy SPI mode"
         fields:
           - {name: DDR,       bit_offset: 0,  bit_width: 2, description: "00=SDR, 01=instruction SDR and remaining phases DDR, 11=DDR"}
           - {name: INST,      bit_offset: 2,  bit_width: 8, description: "Instruction byte"}
@@ -4082,7 +4082,7 @@ peripherals:
         description: "DMA RX Control Register bit[0] ENABLE | bit[2:1] MAX_BURST_LEN | bit[3] BURST_MODE | bit[19:4] TOTAL_BYTES | bit[20] CIRCULAR_MODE | bit[21] CLEAR"
         fields:
           - {name: ENABLE,        bit_offset: 0, bit_width: 1,  description: "Enable the DMA RX channel"}
-          - {name: MAX_BURST_LEN, bit_offset: 1, bit_width: 2,  description: "Singles-per-burst code: 0/1/2/3 correspond to 2/4/8/16"}
+          - {name: MAX_BURST_LEN, bit_offset: 1, bit_width: 2,  description: "Singles-per-burst code: 0=2, 1=4, 2=8, 3=16 (do not use; FIFO depth is 8)"}
           - {name: BURST_MODE,    bit_offset: 3, bit_width: 1,  description: "0=SINGLE only, 1=BURST"}
           - {name: TOTAL_BYTES,   bit_offset: 4, bit_width: 16, description: "Total DMA RX bytes; DTI requires a multiple of 4"}
           - {name: CIRCULAR_MODE, bit_offset: 20, bit_width: 1, description: "0=one-shot transfer, 1=continuous transfers"}
@@ -4095,7 +4095,7 @@ peripherals:
         description: "DMA TX Control Register bit[0] ENABLE | bit[2:1] MAX_BURST_LEN | bit[3] BURST_MODE | bit[19:4] TOTAL_BYTES | bit[20] CIRCULAR_MODE | bit[21] CLEAR"
         fields:
           - {name: ENABLE,        bit_offset: 0, bit_width: 1,  description: "Enable the DMA TX channel"}
-          - {name: MAX_BURST_LEN, bit_offset: 1, bit_width: 2,  description: "Singles-per-burst code: 0/1/2/3 correspond to 2/4/8/16"}
+          - {name: MAX_BURST_LEN, bit_offset: 1, bit_width: 2,  description: "Singles-per-burst code: 0=2, 1=4, 2=8, 3=16 (do not use; FIFO depth is 8)"}
           - {name: BURST_MODE,    bit_offset: 3, bit_width: 1,  description: "0=SINGLE only, 1=BURST"}
           - {name: TOTAL_BYTES,   bit_offset: 4, bit_width: 16, description: "Total DMA TX bytes; DTI requires a multiple of 4"}
           - {name: CIRCULAR_MODE, bit_offset: 20, bit_width: 1, description: "0=one-shot transfer, 1=continuous transfers"}
@@ -4755,7 +4755,7 @@ peripherals:
         fields:
           - {name: POWERDOWN, bit_offset: 0, bit_width: 1, description: "Power down PLL"}
           - {name: BYPASS, bit_offset: 1, bit_width: 1, description: "Bypass PLL"}
-          - {name: LKEN, bit_offset: 2, bit_width: 1, description: "Enable lock detector"}
+          - {name: LKEN, bit_offset: 2, bit_width: 1, description: "Forces PLL lock signal to 1; keep clear"}
           - {name: LOCK_TYPE, bit_offset: 3, bit_width: 1, description: "Lock type"}
           - {name: COUNT, bit_offset: 4, bit_width: 10, description: "Lock counter"}
           - {name: OE, bit_offset: 14, bit_width: 1, description: "PLL output enable"}
@@ -4940,7 +4940,7 @@ peripherals:
         size: 32
         access: ro
         reset: 0x00000000
-        description: "Latched reset requests"
+        description: "CRM Reset Source"
         fields:
           - {name: GLOBAL, bit_offset: 0, bit_width: 1, description: "Global reset request"}
           - {name: SYSTEM, bit_offset: 1, bit_width: 1, description: "System reset request"}
@@ -5076,7 +5076,7 @@ peripherals:
         reset: 0x00000000
         description: "RW I2C Byte Count Register bit[7:0] BYTE_COUNT"
         fields:
-          - {name: BYTE_COUNT, bit_offset: 0, bit_width: 8, description: "Number of bytes transmitted/received in the transaction; hardware encoding range 0..255"}
+          - {name: BYTE_COUNT, bit_offset: 0, bit_width: 8, description: "Number of bytes transmitted/received in the transaction (1..255; do not program 0)"}
       - name: ISPTR
         offset: 0x020
         size: 32
@@ -5437,9 +5437,9 @@ peripherals:
         reset: 0x20040C00
         description: "ADC timing configuration"
         fields:
-          - {name: SAMPCLK_LOW, bit_offset: 8, bit_width: 8, description: "Sample clock low time"}
-          - {name: SAMPCLK_HIGH, bit_offset: 16, bit_width: 8, description: "Sample clock high time"}
-          - {name: SETUP_WAIT, bit_offset: 24, bit_width: 8, description: "Setup wait time"}
+          - {name: SAMPCLK_LOW, bit_offset: 8, bit_width: 8, description: "Sample clock low time (12..255 cycles)"}
+          - {name: SAMPCLK_HIGH, bit_offset: 16, bit_width: 8, description: "Sample clock high time (4..255 cycles)"}
+          - {name: SETUP_WAIT, bit_offset: 24, bit_width: 8, description: "Setup wait time (32..255 cycles)"}
       - name: SAMPLE_CFG
         offset: 0x018
         size: 32
@@ -5447,7 +5447,7 @@ peripherals:
         reset: 0x00000001
         description: "Sample averaging count"
         fields:
-          - {name: SAMPLE_COUNT, bit_offset: 0, bit_width: 5, description: "Number of samples"}
+          - {name: SAMPLE_COUNT, bit_offset: 0, bit_width: 5, description: "Number of samples (1..16; 0 and 17..31 reserved)"}
       - {name: SAMPLE0,  offset: 0x01C, size: 32, access: ro, reset: 0x00000000, description: "12-bit sample slot 0",  fields: [{name: VALUE, bit_offset: 0, bit_width: 12, description: "12-bit sample value"}]}
       - {name: SAMPLE1,  offset: 0x020, size: 32, access: ro, reset: 0x00000000, description: "12-bit sample slot 1",  fields: [{name: VALUE, bit_offset: 0, bit_width: 12, description: "12-bit sample value"}]}
       - {name: SAMPLE2,  offset: 0x024, size: 32, access: ro, reset: 0x00000000, description: "12-bit sample slot 2",  fields: [{name: VALUE, bit_offset: 0, bit_width: 12, description: "12-bit sample value"}]}
@@ -5566,7 +5566,7 @@ peripherals:
         size: 32
         access: rw
         reset: 0x00000000
-        description: "Alarm 0 duration register bit[15:0] ALARM_TIME"
+        description: "RTC Alarm Active Time register bit[15:0] ALARM_TIME"
         fields:
           - {name: ALARM_TIME, bit_offset: 0, bit_width: 16, description: "Alarm active duration"}
       - name: ALAR1_INS0
@@ -5598,23 +5598,23 @@ peripherals:
         size: 32
         access: rw
         reset: 0x00000000
-        description: "Event interrupt channel 0 register bit[7:0] INT_SECOND | bit[15:8] INT_MINUTE | bit[23:16] INT_HOUR | bit[24] INTERRUPT_EN"
+        description: "Event interrupt channel 0 register bit[7:0] INT_SECOND | bit[15:8] INT_MINUTE | bit[23:16] INT_HOUR | bit[24] INT_EN"
         fields:
           - {name: INT_SECOND,   bit_offset: 0,  bit_width: 8, description: "Event interrupt seconds"}
           - {name: INT_MINUTE,   bit_offset: 8,  bit_width: 8, description: "Event interrupt minutes"}
           - {name: INT_HOUR,     bit_offset: 16, bit_width: 8, description: "Event interrupt hours"}
-          - {name: INTERRUPT_EN, bit_offset: 24, bit_width: 1, description: "Event interrupt enable"}
+          - {name: INT_EN,       bit_offset: 24, bit_width: 1, description: "Event interrupt enable"}
       - name: INTR_INS1
         offset: 0x024
         size: 32
         access: rw
         reset: 0x00000000
-        description: "Event interrupt channel 1 register bit[7:0] INT_SECOND | bit[15:8] INT_MINUTE | bit[23:16] INT_HOUR | bit[24] INTERRUPT_EN"
+        description: "Event interrupt channel 1 register bit[7:0] INT_SECOND | bit[15:8] INT_MINUTE | bit[23:16] INT_HOUR | bit[24] INT_EN"
         fields:
           - {name: INT_SECOND,   bit_offset: 0,  bit_width: 8, description: "Event interrupt seconds"}
           - {name: INT_MINUTE,   bit_offset: 8,  bit_width: 8, description: "Event interrupt minutes"}
           - {name: INT_HOUR,     bit_offset: 16, bit_width: 8, description: "Event interrupt hours"}
-          - {name: INTERRUPT_EN, bit_offset: 24, bit_width: 1, description: "Event interrupt enable"}
+          - {name: INT_EN,       bit_offset: 24, bit_width: 1, description: "Event interrupt enable"}
       - name: CSTW
         offset: 0x028
         size: 32

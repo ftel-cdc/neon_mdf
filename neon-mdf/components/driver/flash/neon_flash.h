@@ -113,9 +113,10 @@ neon_status_t neon_flash_get_config(neon_flash_config_t *config);
  * @param[in] sysclk_hz Target system clock frequency in Hz (1..60000000).
  * @return NEON_OK on success, NEON_INVALID_PARAM if out of range, or NEON_TIMEOUT.
  * @details
- * Applies TRM Table 4-7 defaults (SET0 profile for <= 20 MHz, SET1 profile for > 20..60 MHz)
+ * Applies TRM Table 4-11 defaults (SET0 profile for <= 20 MHz, SET1 profile for > 20..60 MHz)
  * from SRAM with interrupts masked while the controller is idle (TRM §4.4.3).
- * Call before increasing system clock frequency or after decreasing it.
+ * Call before increasing system clock frequency, after decreasing it, or after
+ * waking from Standby (re-verify STATUS.INIT_DONE and timing per TRM §4.4.11).
  */
 neon_status_t neon_flash_configure_timing_for_clock(uint32_t sysclk_hz);
 

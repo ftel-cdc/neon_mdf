@@ -186,7 +186,7 @@ neon_status_t neon_tim_get_mode(TIM_TypeDef *instance, uint8_t channel, neon_tim
 neon_status_t neon_tim_is_running(TIM_TypeDef *instance, uint8_t channel, uint32_t *running);
 
 /**
- * @brief Set channel prescaler (must be stopped per TRM §9.4.6).
+ * @brief Set channel prescaler (must be stopped per TRM §9.4.3).
  * @param[in] instance Peripheral register block.
  * @param[in] channel Channel index (0 or 1).
  * @param[in] value 32-bit prescaler value; tick frequency = clock / (value + 1).
@@ -232,7 +232,7 @@ neon_status_t neon_tim_get_auto_reload(TIM_TypeDef *instance, uint8_t channel, u
 neon_status_t neon_tim_get_counter(TIM_TypeDef *instance, uint8_t channel, uint32_t *value);
 
 /**
- * @brief Set counting direction (UP or DOWN; channel must be stopped per TRM §9.4.6).
+ * @brief Set counting direction (UP or DOWN; channel must be stopped per TRM §9.4.3).
  * @param[in] instance Peripheral register block.
  * @param[in] channel Channel index (0 or 1).
  * @param[in] mode Counting direction.
@@ -300,7 +300,7 @@ neon_status_t neon_tim_disable_auto_reload(TIM_TypeDef *instance, uint8_t channe
 neon_status_t neon_tim_is_auto_reload_enabled(TIM_TypeDef *instance, uint8_t channel, uint32_t *enabled);
 
 /**
- * @brief Set compare register value `CCR1..CCR4` (channel must be stopped per TRM §9.4.6).
+ * @brief Set compare register value `CCR1..CCR4` (channel must be stopped per TRM §9.4.4).
  * @param[in] instance Peripheral register block.
  * @param[in] channel Channel index (0 or 1).
  * @param[in] compare_channel Compare slot (NEON_TIM_COMPARE_1..NEON_TIM_COMPARE_4).
@@ -322,7 +322,7 @@ neon_status_t neon_tim_get_compare_value(TIM_TypeDef *instance, uint8_t channel,
                                          uint32_t *value);
 
 /**
- * @brief Enable compare slot `CC1..CC4` (channel must be stopped per TRM §9.4.6).
+ * @brief Enable compare slot `CC1..CC4` (channel must be stopped per TRM §9.4.4).
  * @param[in] instance Peripheral register block.
  * @param[in] channel Channel index (0 or 1).
  * @param[in] compare_channel Compare slot (NEON_TIM_COMPARE_1..NEON_TIM_COMPARE_4).
@@ -331,7 +331,7 @@ neon_status_t neon_tim_get_compare_value(TIM_TypeDef *instance, uint8_t channel,
 neon_status_t neon_tim_enable_compare_channel(TIM_TypeDef *instance, uint8_t channel, uint8_t compare_channel);
 
 /**
- * @brief Disable compare slot `CC1..CC4` (channel must be stopped per TRM §9.4.6).
+ * @brief Disable compare slot `CC1..CC4` (channel must be stopped per TRM §9.4.4).
  * @param[in] instance Peripheral register block.
  * @param[in] channel Channel index (0 or 1).
  * @param[in] compare_channel Compare slot (NEON_TIM_COMPARE_1..NEON_TIM_COMPARE_4).
@@ -415,7 +415,7 @@ neon_status_t neon_tim_is_active_flag(TIM_TypeDef *instance, uint8_t channel, ui
 neon_status_t neon_tim_get_pending_interrupts(TIM_TypeDef *instance, uint8_t channel, uint32_t *pending);
 
 /**
- * @brief Inspect pending enabled interrupts across a shared-IRQ timer pair (TRM §9.4.11).
+ * @brief Inspect pending enabled interrupts across a shared-IRQ timer pair (TRM §9.4.7).
  * @param[in] first First instance of the shared pair (TIM2, TIM4, or TIM6).
  * @param[in] second Second instance of the shared pair (TIM3, TIM5, or TIM7).
  * @param[out] status Receives pending enabled flags for both channels of both instances.
@@ -436,7 +436,7 @@ neon_status_t neon_tim_get_shared_irq_status(TIM_TypeDef *first, TIM_TypeDef *se
 neon_status_t neon_tim_get_irqn(const TIM_TypeDef *instance, IRQn_Type *irqn);
 
 /**
- * @brief Configure TIM0 channel interrupt for Standby wake-up (TRM §9.4.13).
+ * @brief Configure TIM0 channel interrupt for Standby wake-up (TRM §9.4.9).
  * @param[in] instance Must be `TIM0` (only TIM0 is wired to the Standby wake-up controller).
  * @param[in] channel Channel index (0 or 1).
  * @param[in] interrupts Non-zero bitmask of `NEON_TIM_INTERRUPT_*` wake-up sources.

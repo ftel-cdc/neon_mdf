@@ -124,7 +124,7 @@ neon_status_t neon_gpio_clock_enable(GPIO_TypeDef *instance);
  * @return NEON_OK on success, NEON_NOT_SUPPORTED if interrupts are requested on GPIOE/GPIOF,
  *         or NEON_INVALID_PARAM for unbonded pins or invalid settings.
  * @details
- * Per TRM §3.4.8 and §14.4.3, this function does NOT modify SYSCSR->SYS_CTRL.
+ * Per TRM §3.4.10 and §14.4.3, this function does NOT modify SYSCSR->SYS_CTRL.
  * WARNING: PA0..PA4 default to JTAG after reset; configuring any of PA0..PA4 as GPIO
  * switches its SYSCSR mux away from JTAG and disconnects an attached debugger.
  *

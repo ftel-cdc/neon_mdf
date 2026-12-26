@@ -14,8 +14,14 @@
 *                                        DEFINES AND MACROS
 ==================================================================================================*/
 #define CRM_PLL_OD_MAX (CRM_PLL_OD_Msk >> CRM_PLL_OD_Pos)
+#define CRM_PLL_M_DIV_MIN 2UL
 #define CRM_PLL_M_DIV_MAX (CRM_PLL_M_DIV_Msk >> CRM_PLL_M_DIV_Pos)
+#define CRM_PLL_N_DIV_MIN 1UL
 #define CRM_PLL_N_DIV_MAX (CRM_PLL_N_DIV_Msk >> CRM_PLL_N_DIV_Pos)
+#define CRM_PLL_PFD_MIN_HZ 4000000UL
+#define CRM_PLL_PFD_MAX_HZ 16000000UL
+#define CRM_PLL_VCO_MIN_HZ 80000000UL
+#define CRM_PLL_VCO_MAX_HZ 120000000UL
 #define CRM_PLL_LOCK_COUNT_MAX (CRM_PLL_CTRL_COUNT_Msk >> CRM_PLL_CTRL_COUNT_Pos)
 #define CRM_CLOCK_DIVIDER_MAX (CRM_CLK_DIV_Msk >> CRM_CLK_DIV_Pos)
 #define CRM_FLASH_IDLE_TIMEOUT 1000000UL
@@ -111,7 +117,7 @@ static const gt32u2086_crm_peripheral_map_t gt32u2086_crm_peripheral_map[NEON_CR
                                    CRM_CLK_GATE_1_GPIO2_OSC_CLK_EN_Msk, CRM_SW_RST_N_2_GPIO2_OSC_CLK_SWRST_Msk},
     [NEON_CRM_PERIPHERAL_GPIOD] = {GT32U2086_CRM_CLOCK_REGISTER_GATE_1, GT32U2086_CRM_RESET_REGISTER_GROUP_2,
                                    CRM_CLK_GATE_1_GPIO3_OSC_CLK_EN_Msk, CRM_SW_RST_N_2_GPIO3_OSC_CLK_SWRST_Msk},
-    /* GPIOE and GPIOF have no dedicated clock gate or reset bit in CRM (TRM §2.4.3). */
+    /* GPIOE and GPIOF have no dedicated clock gate or reset bit in CRM (TRM §2.4.4). */
     [NEON_CRM_PERIPHERAL_GPIOE] = {GT32U2086_CRM_CLOCK_REGISTER_NONE, GT32U2086_CRM_RESET_REGISTER_NONE, 0U, 0U},
     [NEON_CRM_PERIPHERAL_GPIOF] = {GT32U2086_CRM_CLOCK_REGISTER_NONE, GT32U2086_CRM_RESET_REGISTER_NONE, 0U, 0U},
     [NEON_CRM_PERIPHERAL_RTC] = {GT32U2086_CRM_CLOCK_REGISTER_NONE, GT32U2086_CRM_RESET_REGISTER_GROUP_1, 0U,
@@ -340,7 +346,7 @@ uint8_t neon_crm_is_raw_interrupt_pending(void) {
 
 /** @copydoc neon_crm_clear_interrupt */
 void neon_crm_clear_interrupt(void) {
-    /* TRM §2.4.6 / Reg 19: INT_RAW is cleared by writing 1; preserve other bits. */
+    /* TRM §2.4.7: INT_RAW is cleared by writing 1; preserve other bits. */
     uint32_t primask = neon_irq_save();
     CRM_INT_REG |= CRM_CRM_INT_RAW_Msk;
     neon_irq_restore(primask);
@@ -559,9 +565,21 @@ static uint8_t crm_config_is_valid(const neon_crm_config_t *config) {
     }
 
     if (config->pll_state == NEON_CRM_PLL_ENABLE) {
-        if ((config->plln_divider == 0U) || ((config->pll_bypass == 0U) && (config->pllm_divider == 0U)) ||
-            (config->pll_timeout_polls == 0UL)) {
+        uint32_t n = (uint32_t)config->plln_divider;
+        uint32_t m = (uint32_t)config->pllm_divider;
+        if ((n < CRM_PLL_N_DIV_MIN) || (config->pll_timeout_polls == 0UL)) {
             return 0U;
+        }
+        if (config->pll_bypass == 0U) {
+            /* TRM §2.4.2 / Table 2-4: M_DIV in [2..63], PFD Fin/N in [4..16 MHz], VCO Fin*M/N in [80..120 MHz]. */
+            if ((m < CRM_PLL_M_DIV_MIN) || ((n * CRM_PLL_PFD_MIN_HZ) > NEON_CRM_HSI_HZ) ||
+                ((n * CRM_PLL_PFD_MAX_HZ) < NEON_CRM_HSI_HZ)) {
+                return 0U;
+            }
+            uint32_t fin_mul_m = NEON_CRM_HSI_HZ * m;
+            if ((fin_mul_m < (CRM_PLL_VCO_MIN_HZ * n)) || (fin_mul_m > (CRM_PLL_VCO_MAX_HZ * n))) {
+                return 0U;
+            }
         }
     }
 
@@ -595,16 +613,27 @@ static neon_status_t crm_solve_clock_config(uint32_t target_hz, neon_crm_config_
         }
     }
 
-    /* Search exact PLL parameters: target_hz = 20 MHz * M / (N * 2^OD).
-     * Prefer smaller N and higher OD (e.g. 60 MHz -> M=12, N=1, OD=2) for clean VCO ratios. */
-    for (uint32_t n = 1UL; n <= CRM_PLL_N_DIV_MAX; ++n) {
+    /* Search exact PLL parameters within TRM §2.4.2 operating limits:
+     *   PFD Fin/N in [4..16 MHz], VCO Fin*M/N in [80..120 MHz], M in [2..63].
+     * Scanning smallest valid N first reproduces TRM Table 2-5 presets
+     * (60 MHz: N=2,M=12,OD=1; 50 MHz: N=2,M=10,OD=1; 48 MHz: N=5,M=24,OD=1; 40 MHz: N=2,M=8,OD=1). */
+    for (uint32_t n = CRM_PLL_N_DIV_MIN; n <= CRM_PLL_N_DIV_MAX; ++n) {
+        if (((n * CRM_PLL_PFD_MIN_HZ) > NEON_CRM_HSI_HZ) || ((n * CRM_PLL_PFD_MAX_HZ) < NEON_CRM_HSI_HZ)) {
+            continue;
+        }
+        uint32_t vco_min = CRM_PLL_VCO_MIN_HZ * n;
+        uint32_t vco_max = CRM_PLL_VCO_MAX_HZ * n;
         for (int32_t od = (int32_t)CRM_PLL_OD_MAX; od >= 0; --od) {
             uint32_t denom = n << (uint32_t)od;
-            for (uint32_t m = 1UL; m <= CRM_PLL_M_DIV_MAX; ++m) {
-                if (((NEON_CRM_HSI_HZ * m) % denom) != 0UL) {
+            for (uint32_t m = CRM_PLL_M_DIV_MIN; m <= CRM_PLL_M_DIV_MAX; ++m) {
+                uint32_t fin_mul_m = NEON_CRM_HSI_HZ * m;
+                if ((fin_mul_m < vco_min) || (fin_mul_m > vco_max)) {
                     continue;
                 }
-                if (((NEON_CRM_HSI_HZ * m) / denom) == target_hz) {
+                if ((fin_mul_m % denom) != 0UL) {
+                    continue;
+                }
+                if ((fin_mul_m / denom) == target_hz) {
                     config->pll_state = NEON_CRM_PLL_ENABLE;
                     config->pll_output_divider = (uint8_t)od;
                     config->pllm_divider = (uint8_t)m;
@@ -644,7 +673,7 @@ static NEON_RAMFUNC neon_status_t crm_apply_flash_timing_for_clock(uint32_t sysc
         return NEON_TIMEOUT;
     }
 
-    /* Apply TRM Table 4-7 defaults: SET0 values for <= 20 MHz, SET1 values for > 20..60 MHz.
+    /* Apply TRM Table 4-11 defaults: SET0 values for <= 20 MHz, SET1 values for > 20..60 MHz.
      * Both register sets are programmed so Flash timing is valid regardless of clock mux bank. */
     if (sysclk_hz <= NEON_CRM_HSI_HZ) {
         FLASH_CTRL->SET0_RD_TIMING = 0x00002224UL;
